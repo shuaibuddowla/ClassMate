@@ -88,6 +88,8 @@ const geminiModels = new Set([
 
   "gemini-3.5-flash-lite",
 
+  "gemini-3.1-flash-lite",
+
   "gemini-3.5-transcribe",
 
   "gemini-flash-latest",
@@ -213,6 +215,12 @@ export default {
       if (url.pathname === "/v1/ai/gemini" && request.method === "POST") {
 
         return cors(await proxyGemini(request, env));
+
+      }
+
+      if (url.pathname === "/v1/ai/gemini/live") {
+
+        return await proxyGeminiLive(request, env);
 
       }
 
@@ -781,12 +789,25 @@ async function proxyGemini(request: Request, env: Env): Promise<Response> {
   const bodyText = await request.text();
   console.log(`[proxyGemini] RequestedModel=${requestedModel}, BodyLen=${bodyText.length}`);
 
-  // Build candidate order: prioritize stable models if requestedModel is subject to Google 503 / hang
+  // Build candidate order: prioritize fast, stable 3.x models (avoid deprecated 2.5 404s)
   const candidates: string[] = [];
   if (requestedModel === "gemini-3.8-flash" || requestedModel === "gemini-3.5-flash") {
-    candidates.push("gemini-3.5-flash-lite", "gemini-3.5-transcribe", "gemini-3.5-flash", "gemini-3.8-flash");
+    candidates.push(
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.6-flash",
+      "gemini-3.1-flash-lite",
+      "gemini-3.5-flash"
+    );
   } else {
-    candidates.push(requestedModel, "gemini-3.5-flash-lite", "gemini-3.5-transcribe");
+    candidates.push(
+      requestedModel,
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.1-flash-lite"
+    );
   }
 
   const modelsToTry = [...new Set(candidates.filter(m => geminiModels.has(m)))];
@@ -806,6 +827,7 @@ async function proxyGemini(request: Request, env: Env): Promise<Response> {
           "x-goog-api-key": env.GEMINI_API_KEY,
         },
         body: bodyText,
+        signal: AbortSignal.timeout(12000),
       });
 
       lastStatus = response.status;
@@ -836,6 +858,95 @@ async function proxyGemini(request: Request, env: Env): Promise<Response> {
     },
   });
 
+}
+
+async function proxyGeminiLive(request: Request, env: Env): Promise<Response> {
+  const upgradeHeader = request.headers.get("Upgrade");
+  if (!upgradeHeader || upgradeHeader.toLowerCase() !== "websocket") {
+    return new Response(JSON.stringify({ error: "Expected Upgrade: websocket" }), {
+      status: 426,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  if (!env.GEMINI_API_KEY) {
+    throw new HttpError(500, "GEMINI_API_KEY is not configured");
+  }
+
+  const targetUrl = `https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+  const upstreamResp = await fetch(targetUrl, {
+    headers: {
+      Upgrade: "websocket",
+    },
+  });
+
+  const upstreamSocket = upstreamResp.webSocket;
+  if (!upstreamSocket) {
+    const errText = await upstreamResp.text().catch(() => "Failed to open upstream Gemini Live WebSocket");
+    return new Response(errText, {
+      status: upstreamResp.status || 502,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  const pair = new WebSocketPair();
+  const [clientSocket, serverSocket] = Object.values(pair);
+
+  serverSocket.accept();
+  upstreamSocket.accept();
+
+  const safeClose = (ws: WebSocket, code = 1000, reason = "Closed") => {
+    try {
+      ws.close(code, reason.slice(0, 120));
+    } catch {
+      try {
+        ws.close();
+      } catch {
+        // Ignore already-closed socket
+      }
+    }
+  };
+
+  serverSocket.addEventListener("message", (event) => {
+    try {
+      upstreamSocket.send(event.data);
+    } catch (err) {
+      console.error("[proxyGeminiLive] Failed forwarding client -> upstream", err);
+      safeClose(upstreamSocket, 1011, "Upstream send failed");
+      safeClose(serverSocket, 1011, "Upstream send failed");
+    }
+  });
+
+  upstreamSocket.addEventListener("message", (event) => {
+    try {
+      serverSocket.send(event.data);
+    } catch (err) {
+      console.error("[proxyGeminiLive] Failed forwarding upstream -> client", err);
+      safeClose(serverSocket, 1011, "Client send failed");
+      safeClose(upstreamSocket, 1011, "Client send failed");
+    }
+  });
+
+  serverSocket.addEventListener("close", (event) => {
+    safeClose(upstreamSocket, event.code || 1000, event.reason || "Client closed");
+  });
+
+  upstreamSocket.addEventListener("close", (event) => {
+    safeClose(serverSocket, event.code || 1000, event.reason || "Upstream closed");
+  });
+
+  serverSocket.addEventListener("error", () => {
+    safeClose(upstreamSocket, 1011, "Client socket error");
+  });
+
+  upstreamSocket.addEventListener("error", () => {
+    safeClose(serverSocket, 1011, "Upstream socket error");
+  });
+
+  return new Response(null, {
+    status: 101,
+    webSocket: clientSocket,
+  });
 }
 
 

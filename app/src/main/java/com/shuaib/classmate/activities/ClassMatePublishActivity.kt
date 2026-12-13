@@ -152,6 +152,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
         )
     }
     private var composeVoiceTimerText by mutableStateOf("0:00")
+    private var composeVoiceAmplitude by mutableStateOf(0f)
     private var composeIsSubmitting by mutableStateOf(false)
     private var composeSubmissionStepText by mutableStateOf("")
     private var composeShowAiProgressDialog by mutableStateOf(false)
@@ -167,6 +168,14 @@ class ClassMatePublishActivity : AppCompatActivity() {
     private var voiceRecordStartTime = 0L
     private var voiceAmplitudeJob: kotlinx.coroutines.Job? = null
     private var onAudioPermissionGranted: (() -> Unit)? = null
+
+    // Gemini Live WebSocket Streaming State
+    private var liveAudioRecord: android.media.AudioRecord? = null
+    private var livePcmStreamJob: kotlinx.coroutines.Job? = null
+    private var liveTranscribeClient: com.shuaib.classmate.ai.GeminiLiveTranscribeClient? = null
+    private var liveFallbackPcmBuffer: java.io.ByteArrayOutputStream? = null
+    private var liveBaseMessageText: String = ""
+    private var liveReceivedAnyTranscript = false
 
     private val requestAudioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -588,6 +597,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
                         onAddPdfClick = { checkAndRequestPdfPermission() },
                         voiceState = composeVoiceState,
                         voiceTimerText = composeVoiceTimerText,
+                        voiceAmplitude = composeVoiceAmplitude,
                         onVoiceClick = { handleVoiceClick() },
                         manualTitle = composeManualTitle,
                         onManualTitleChange = { composeManualTitle = it },
@@ -1048,6 +1058,14 @@ class ClassMatePublishActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         voiceAmplitudeJob?.cancel()
+        livePcmStreamJob?.cancel()
+        liveTranscribeClient?.close()
+        liveTranscribeClient = null
+        try {
+            liveAudioRecord?.stop()
+            liveAudioRecord?.release()
+        } catch (_: Exception) {}
+        liveAudioRecord = null
         try {
             if (isRecordingVoice) {
                 mediaRecorder?.stop()
@@ -3128,28 +3146,58 @@ class ClassMatePublishActivity : AppCompatActivity() {
         }
     }
 
+    @Suppress("MissingPermission")
     private fun startVoiceRecordingCompose() {
         try {
-            val cacheDir = externalCacheDir ?: cacheDir
-            audioRecordFile = java.io.File(cacheDir, "gemini_voice_${System.currentTimeMillis()}.m4a")
+            val sampleRate = 16000
+            val channelConfig = android.media.AudioFormat.CHANNEL_IN_MONO
+            val audioFormat = android.media.AudioFormat.ENCODING_PCM_16BIT
+            val minBuf = android.media.AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat)
+            val bufferSize = maxOf(minBuf * 2, 6400)
 
-            mediaRecorder = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                android.media.MediaRecorder(this@ClassMatePublishActivity)
-            } else {
-                @Suppress("DEPRECATION")
-                android.media.MediaRecorder()
-            }).apply {
-                setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
-                setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
-                setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
-                setAudioSamplingRate(16000)
-                setAudioEncodingBitRate(16000)
-                setAudioChannels(1)
-                setOutputFile(audioRecordFile!!.absolutePath)
-                prepare()
-                start()
+            val recorder = android.media.AudioRecord(
+                android.media.MediaRecorder.AudioSource.MIC,
+                sampleRate,
+                channelConfig,
+                audioFormat,
+                bufferSize
+            )
+            if (recorder.state != android.media.AudioRecord.STATE_INITIALIZED) {
+                recorder.release()
+                throw IllegalStateException("AudioRecord failed to initialize")
             }
 
+            liveAudioRecord = recorder
+            liveBaseMessageText = composeMessageText.trim()
+            liveReceivedAnyTranscript = false
+            liveFallbackPcmBuffer = java.io.ByteArrayOutputStream()
+
+            val client = com.shuaib.classmate.services.AIService.createLiveTranscribeClient(
+                onTranscriptUpdate = { finalized, interim ->
+                    val combinedLive = listOf(finalized, interim)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" ")
+                        .trim()
+                    if (combinedLive.isNotBlank()) {
+                        liveReceivedAnyTranscript = true
+                        runOnUiThread {
+                            if (isRecordingVoice || composeVoiceState == VoiceRecordingState.TRANSCRIBING) {
+                                composeMessageText = if (liveBaseMessageText.isEmpty()) {
+                                    combinedLive
+                                } else {
+                                    "$liveBaseMessageText $combinedLive"
+                                }
+                            }
+                        }
+                    }
+                },
+                onError = { err ->
+                    android.util.Log.w("ClassMateVoice", "Live WS error (fallback ready): $err")
+                }
+            )
+            liveTranscribeClient = client
+
+            recorder.startRecording()
             isRecordingVoice = true
             voiceRecordStartTime = System.currentTimeMillis()
             composeVoiceState = VoiceRecordingState.RECORDING
@@ -3165,10 +3213,49 @@ class ClassMatePublishActivity : AppCompatActivity() {
                     delay(300)
                 }
             }
+
+            livePcmStreamJob?.cancel()
+            livePcmStreamJob = lifecycleScope.launch(Dispatchers.IO) {
+                launch {
+                    ClassMateAuthApi.restoreSession()
+                    val connected = client.connect()
+                    android.util.Log.d("ClassMateVoice", "Gemini Live WS connected=$connected")
+                }
+                val chunk = ByteArray(3200) // ~100ms at 16kHz 16-bit mono
+                while (isRecordingVoice) {
+                    val read = recorder.read(chunk, 0, chunk.size)
+                    if (read > 0) {
+                        val fallbackBuf = liveFallbackPcmBuffer
+                        if (fallbackBuf != null && fallbackBuf.size() < 5_000_000) {
+                            fallbackBuf.write(chunk, 0, read)
+                        }
+                        // Compute real-time RMS level from 16-bit little-endian PCM samples
+                        var sumSquares = 0.0
+                        var sampleCount = 0
+                        var idx = 0
+                        while (idx + 1 < read) {
+                            val lo = chunk[idx].toInt() and 0xFF
+                            val hi = chunk[idx + 1].toInt()
+                            val sample = (hi shl 8) or lo
+                            sumSquares += sample.toDouble() * sample.toDouble()
+                            sampleCount++
+                            idx += 2
+                        }
+                        val rms = if (sampleCount > 0) kotlin.math.sqrt(sumSquares / sampleCount) else 0.0
+                        // Normalize with noise floor (~250) and speech ceiling (~6500)
+                        val normalized = ((rms - 250.0) / 6250.0).toFloat().coerceIn(0f, 1f)
+                        composeVoiceAmplitude = composeVoiceAmplitude * 0.35f + normalized * 0.65f
+                        client.sendPcmChunk(chunk, read)
+                    }
+                }
+            }
         } catch (e: Exception) {
-            android.util.Log.e("ClassMateVoice", "Failed to start recording: ${e.message}")
+            android.util.Log.e("ClassMateVoice", "Failed to start live recording: ${e.message}", e)
             Toast.makeText(this, "Could not start microphone recording", Toast.LENGTH_SHORT).show()
-            mediaRecorder = null
+            try { liveAudioRecord?.release() } catch (_: Exception) {}
+            liveAudioRecord = null
+            liveTranscribeClient?.close()
+            liveTranscribeClient = null
             isRecordingVoice = false
             composeVoiceState = VoiceRecordingState.IDLE
         }
@@ -3177,24 +3264,34 @@ class ClassMatePublishActivity : AppCompatActivity() {
     private fun stopVoiceRecordingAndTranscribeCompose() {
         if (!isRecordingVoice) return
         isRecordingVoice = false
+        composeVoiceAmplitude = 0f
         voiceAmplitudeJob?.cancel()
         voiceAmplitudeJob = null
 
         val elapsed = System.currentTimeMillis() - voiceRecordStartTime
+        val recorder = liveAudioRecord
+        liveAudioRecord = null
         try {
-            mediaRecorder?.apply {
-                stop()
-                release()
-            }
+            recorder?.stop()
         } catch (e: Exception) {
-            android.util.Log.w("ClassMateVoice", "MediaRecorder stop failed: ${e.message}")
+            android.util.Log.w("ClassMateVoice", "AudioRecord stop failed: ${e.message}")
         }
-        mediaRecorder = null
+        try {
+            recorder?.release()
+        } catch (_: Exception) {}
 
-        val file = audioRecordFile
-        if (elapsed < 500 || file == null || !file.exists() || file.length() < 100) {
+        val streamJob = livePcmStreamJob
+        livePcmStreamJob = null
+        val client = liveTranscribeClient
+        liveTranscribeClient = null
+        val pcmBytes = liveFallbackPcmBuffer?.toByteArray() ?: ByteArray(0)
+        liveFallbackPcmBuffer = null
+
+        if (elapsed < 500 || pcmBytes.size < 1600) {
+            streamJob?.cancel()
+            client?.close()
+            composeMessageText = liveBaseMessageText
             composeVoiceState = VoiceRecordingState.IDLE
-            file?.delete()
             Toast.makeText(this, "Tap to speak, tap again to finish", Toast.LENGTH_SHORT).show()
             return
         }
@@ -3202,46 +3299,117 @@ class ClassMatePublishActivity : AppCompatActivity() {
         composeVoiceState = VoiceRecordingState.TRANSCRIBING
 
         lifecycleScope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                try { file.readBytes() } catch (_: Exception) { ByteArray(0) }
-            }
-            withContext(Dispatchers.IO) {
-                try { file.delete() } catch (_: Exception) {}
-            }
-
-            if (bytes.isEmpty()) {
-                withContext(Dispatchers.Main) {
-                    composeVoiceState = VoiceRecordingState.IDLE
-                    Toast.makeText(this@ClassMatePublishActivity, "Could not capture audio", Toast.LENGTH_SHORT).show()
+            try {
+                withContext(Dispatchers.IO) {
+                    streamJob?.cancel()
                 }
-                return@launch
-            }
 
-            withContext(Dispatchers.IO) {
-                ClassMateAuthApi.restoreSession()
-            }
+                val finalLiveText = withContext(Dispatchers.IO) {
+                    client?.finishAndAwaitFinal(timeoutMs = 1200L).orEmpty().trim()
+                }
 
-            val result = withContext(Dispatchers.IO) {
-                com.shuaib.classmate.services.AIService.transcribeAudio(bytes, "audio/mp4")
-            }
-
-            withContext(Dispatchers.Main) {
-                composeVoiceState = VoiceRecordingState.IDLE
-                if (result.isSuccess) {
-                    val text = result.getOrNull().orEmpty().trim()
-                    if (text.isNotBlank()) {
-                        val existing = composeMessageText.trim()
-                        composeMessageText = if (existing.isEmpty()) text else "$existing $text"
+                if (finalLiveText.isNotBlank() || liveReceivedAnyTranscript) {
+                    val rawDictated = finalLiveText.ifBlank {
+                        composeMessageText.removePrefix(liveBaseMessageText).trim()
+                    }
+                    val polished = if (rawDictated.isNotBlank()) {
+                        kotlinx.coroutines.withTimeoutOrNull(8500L) {
+                            withContext(Dispatchers.IO) {
+                                ClassMateAuthApi.restoreSession()
+                                com.shuaib.classmate.services.AIService.polishVoiceTranscript(rawDictated)
+                                    .getOrNull()
+                                    ?.trim()
+                                    ?.takeIf { it.isNotBlank() }
+                            }
+                        } ?: rawDictated
                     } else {
-                        Toast.makeText(this@ClassMatePublishActivity, "No speech recognized in audio", Toast.LENGTH_SHORT).show()
+                        ""
+                    }
+                    withContext(Dispatchers.Main) {
+                        if (polished.isNotBlank()) {
+                            composeMessageText = if (liveBaseMessageText.isEmpty()) {
+                                polished
+                            } else {
+                                "$liveBaseMessageText $polished"
+                            }
+                        }
+                    }
+                    return@launch
+                }
+
+                // Seamless fallback to REST Gemini transcription if Live WS could not connect
+                val wavBytes = withContext(Dispatchers.IO) {
+                    pcm16ToWav(pcmBytes, sampleRate = 16000, channels = 1, bitsPerSample = 16)
+                }
+                withContext(Dispatchers.IO) {
+                    ClassMateAuthApi.restoreSession()
+                }
+                val result = kotlinx.coroutines.withTimeoutOrNull(20000L) {
+                    withContext(Dispatchers.IO) {
+                        com.shuaib.classmate.services.AIService.transcribeAudio(wavBytes, "audio/wav")
+                    }
+                }
+
+                if (result != null && result.isSuccess) {
+                    val rawText = result.getOrNull().orEmpty().trim()
+                    val polished = if (rawText.isNotBlank()) {
+                        kotlinx.coroutines.withTimeoutOrNull(8500L) {
+                            withContext(Dispatchers.IO) {
+                                com.shuaib.classmate.services.AIService.polishVoiceTranscript(rawText)
+                                    .getOrNull()
+                                    ?.trim()
+                                    ?.takeIf { it.isNotBlank() }
+                            }
+                        } ?: rawText
+                    } else {
+                        ""
+                    }
+                    withContext(Dispatchers.Main) {
+                        if (polished.isNotBlank()) {
+                            composeMessageText = if (liveBaseMessageText.isEmpty()) polished else "$liveBaseMessageText $polished"
+                        } else {
+                            Toast.makeText(this@ClassMatePublishActivity, "No speech recognized in audio", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 } else {
-                    val err = result.exceptionOrNull()?.message ?: "Voice transcription failed"
-                    android.util.Log.e("ClassMateVoice", "Gemini transcription error: $err", result.exceptionOrNull())
-                    Toast.makeText(this@ClassMatePublishActivity, "Gemini transcription error: $err", Toast.LENGTH_LONG).show()
+                    withContext(Dispatchers.Main) {
+                        val err = result?.exceptionOrNull()?.message ?: "Voice transcription timed out"
+                        android.util.Log.e("ClassMateVoice", "Gemini transcription error: $err", result?.exceptionOrNull())
+                        Toast.makeText(this@ClassMatePublishActivity, "Voice transcription error: $err", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    composeVoiceState = VoiceRecordingState.IDLE
                 }
             }
         }
+    }
+
+    private fun pcm16ToWav(pcmData: ByteArray, sampleRate: Int, channels: Int, bitsPerSample: Int): ByteArray {
+        val byteRate = sampleRate * channels * bitsPerSample / 8
+        val blockAlign = channels * bitsPerSample / 8
+        val dataSize = pcmData.size
+        val totalDataLen = dataSize + 36
+        val header = ByteArray(44)
+        header[0] = 'R'.code.toByte(); header[1] = 'I'.code.toByte(); header[2] = 'F'.code.toByte(); header[3] = 'F'.code.toByte()
+        header[4] = (totalDataLen and 0xff).toByte(); header[5] = (totalDataLen shr 8 and 0xff).toByte()
+        header[6] = (totalDataLen shr 16 and 0xff).toByte(); header[7] = (totalDataLen shr 24 and 0xff).toByte()
+        header[8] = 'W'.code.toByte(); header[9] = 'A'.code.toByte(); header[10] = 'V'.code.toByte(); header[11] = 'E'.code.toByte()
+        header[12] = 'f'.code.toByte(); header[13] = 'm'.code.toByte(); header[14] = 't'.code.toByte(); header[15] = ' '.code.toByte()
+        header[16] = 16; header[17] = 0; header[18] = 0; header[19] = 0
+        header[20] = 1; header[21] = 0
+        header[22] = channels.toByte(); header[23] = 0
+        header[24] = (sampleRate and 0xff).toByte(); header[25] = (sampleRate shr 8 and 0xff).toByte()
+        header[26] = (sampleRate shr 16 and 0xff).toByte(); header[27] = (sampleRate shr 24 and 0xff).toByte()
+        header[28] = (byteRate and 0xff).toByte(); header[29] = (byteRate shr 8 and 0xff).toByte()
+        header[30] = (byteRate shr 16 and 0xff).toByte(); header[31] = (byteRate shr 24 and 0xff).toByte()
+        header[32] = blockAlign.toByte(); header[33] = 0
+        header[34] = bitsPerSample.toByte(); header[35] = 0
+        header[36] = 'd'.code.toByte(); header[37] = 'a'.code.toByte(); header[38] = 't'.code.toByte(); header[39] = 'a'.code.toByte()
+        header[40] = (dataSize and 0xff).toByte(); header[41] = (dataSize shr 8 and 0xff).toByte()
+        header[42] = (dataSize shr 16 and 0xff).toByte(); header[43] = (dataSize shr 24 and 0xff).toByte()
+        return header + pcmData
     }
 
     private fun submitComposeCourseFile(isEditing: Boolean) {

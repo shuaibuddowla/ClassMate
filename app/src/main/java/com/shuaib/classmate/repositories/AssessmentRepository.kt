@@ -154,45 +154,55 @@ class AssessmentRepository private constructor(private val context: Context) {
         }
     }
 
-    suspend fun saveAssessment(item: AssessmentItem, targetBatchId: String = ""): Result<AssessmentItem> = withContext(Dispatchers.IO) {
+    suspend fun saveAssessment(
+        item: AssessmentItem,
+        targetBatchId: String = "",
+        alsoPostNotice: Boolean = false
+    ): Result<AssessmentItem> = withContext(Dispatchers.IO) {
         runCatching {
             val batchId = targetBatchId.ifBlank { item.batchId.ifBlank { currentBatchId() } }
             if (batchId.isNotBlank() && isUuid(batchId)) activeBatchId = batchId
             val id = item.id.ifBlank { "assessment_${System.currentTimeMillis()}" }
-            val realItem = item.copy(id = id, batchId = batchId, isMock = false)
+            var finalItem = item.copy(id = id, batchId = batchId, isMock = false)
 
-            // 1. Update local cache (real list only)
+            // 1. Optimistic local cache update (real list only)
             val currentReal = getStoredRealAssessments(batchId).filterNot { it.id == id }.toMutableList()
-            currentReal.add(realItem)
+            currentReal.add(finalItem)
             saveStoredRealAssessments(batchId, currentReal)
-
-            // Update UI flow immediately
             _assessmentsFlow.value = currentReal.sortedBy { it.getDeadlineDateTime() }
 
-            // 2. Sync to Supabase before returning so follow-up notice linking never races
+            // 2. Sync atomically via server RPC (handles assessment upsert + template-driven notice posting)
             if (isUuid(batchId)) {
                 runCatching {
-                    val payload = JSONObject().apply {
-                        put("id", id)
-                        put("batch_id", batchId)
-                        if (isUuid(realItem.courseId)) {
-                            put("course_id", realItem.courseId)
+                    val rpcPayload = JSONObject().apply {
+                        put("p_id", id)
+                        put("p_batch_id", batchId)
+                        if (isUuid(finalItem.courseId)) {
+                            put("p_course_id", finalItem.courseId)
                         } else {
-                            put("course_id", JSONObject.NULL)
+                            put("p_course_id", JSONObject.NULL)
                         }
-                        put("course_code", realItem.courseCode)
-                        put("course_title", realItem.courseTitle)
-                        put("type", if (realItem.type == "ct") "class_test" else realItem.type)
-                        put("title", realItem.title)
-                        put("deadline_date", realItem.deadlineDate)
-                        put("deadline_time", realItem.deadlineTime)
-                        put("room", realItem.room)
-                        put("syllabus", realItem.syllabus)
-                        if (isUuid(realItem.noticeId)) put("notice_id", realItem.noticeId) else put("notice_id", JSONObject.NULL)
-                        put("posted_by", realItem.postedBy)
-                        put("created_at", realItem.createdAt)
+                        put("p_course_code", finalItem.courseCode)
+                        put("p_course_title", finalItem.courseTitle)
+                        put("p_type", if (finalItem.type == "ct") "class_test" else finalItem.type)
+                        put("p_title", finalItem.title)
+                        put("p_deadline_date", finalItem.deadlineDate)
+                        put("p_deadline_time", finalItem.deadlineTime)
+                        put("p_room", finalItem.room)
+                        put("p_syllabus", finalItem.syllabus)
+                        put("p_posted_by", finalItem.postedBy)
+                        put("p_created_at", finalItem.createdAt)
+                        put("p_also_post_notice", alsoPostNotice)
                     }
-                    ClassMateAuthApi.upsert("assessments", payload)
+                    val res = ClassMateAuthApi.rpc("save_assessment_and_notice", rpcPayload)
+                    val returnedNoticeId = res?.optString("notice_id", "")?.takeIf { isUuid(it) }
+                    if (returnedNoticeId != null && returnedNoticeId != finalItem.noticeId) {
+                        finalItem = finalItem.copy(noticeId = returnedNoticeId)
+                        val updatedReal = getStoredRealAssessments(batchId).filterNot { it.id == id }.toMutableList()
+                        updatedReal.add(finalItem)
+                        saveStoredRealAssessments(batchId, updatedReal)
+                        _assessmentsFlow.value = updatedReal.sortedBy { it.getDeadlineDateTime() }
+                    }
                 }.onFailure { Log.e(TAG, "Supabase assessment sync omitted: ${it.message}", it) }
             }
 
@@ -203,18 +213,18 @@ class AssessmentRepository private constructor(private val context: Context) {
                     val firestoreMap = hashMapOf<String, Any>(
                         "id" to id,
                         "batchId" to batchId,
-                        "courseId" to realItem.courseId,
-                        "courseCode" to realItem.courseCode,
-                        "courseTitle" to realItem.courseTitle,
-                        "type" to realItem.type,
-                        "title" to realItem.title,
-                        "deadlineDate" to realItem.deadlineDate,
-                        "deadlineTime" to realItem.deadlineTime,
-                        "room" to realItem.room,
-                        "syllabus" to realItem.syllabus,
-                        "noticeId" to realItem.noticeId,
-                        "postedBy" to realItem.postedBy,
-                        "createdAt" to realItem.createdAt
+                        "courseId" to finalItem.courseId,
+                        "courseCode" to finalItem.courseCode,
+                        "courseTitle" to finalItem.courseTitle,
+                        "type" to finalItem.type,
+                        "title" to finalItem.title,
+                        "deadlineDate" to finalItem.deadlineDate,
+                        "deadlineTime" to finalItem.deadlineTime,
+                        "room" to finalItem.room,
+                        "syllabus" to finalItem.syllabus,
+                        "noticeId" to finalItem.noticeId,
+                        "postedBy" to finalItem.postedBy,
+                        "createdAt" to finalItem.createdAt
                     )
                     db.collection("batches").document(batchId)
                         .collection("assessments").document(id)
@@ -222,7 +232,7 @@ class AssessmentRepository private constructor(private val context: Context) {
                 }.onFailure { Log.d(TAG, "Firestore assessment sync omitted: ${it.message}") }
             }
 
-            realItem
+            finalItem
         }
     }
 

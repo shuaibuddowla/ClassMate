@@ -609,30 +609,64 @@ export function Schedule({ ctx }: { ctx: Context }) {
             )}
             <div>
               {mode === "calendar" ? (
-                <span className="eyebrow">YOUR UNIVERSITY, MONTH BY MONTH</span>
+                <span className="eyebrow">ACADEMIC SCHEDULE</span>
               ) : mode === "bus" ? (
                 <span className="eyebrow">MBSTU WHEELS · LIVE SYNC</span>
               ) : null}
               {mode === "calendar" ? (
                 <h1>Academic calendar</h1>
               ) : mode === "bus" ? (
-                <h1>বিশ্ববিদ্যালয় বাস শিডিউল</h1>
+                <div className="schedule-date-row">
+                  <h1 className="schedule-date-heading">Bus Schedule</h1>
+                  {date !== dhakaToday() && (
+                    <button
+                      type="button"
+                      className="today-jump-pill"
+                      onClick={() => {
+                        const t = dhakaToday();
+                        setDate(t);
+                        setMonth(parseDate(t));
+                      }}
+                    >
+                      Today
+                    </button>
+                  )}
+                </div>
               ) : (
-                <h1 className="schedule-brand-title">
-                  classmate<span className="brand-dot">.</span>
-                </h1>
+                <div className="schedule-date-row">
+                  <h1 className="schedule-date-heading">
+                    {parseDate(date).toLocaleDateString("en", {
+                      weekday: "long",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </h1>
+                  {date !== dhakaToday() && (
+                    <button
+                      type="button"
+                      className="today-jump-pill"
+                      onClick={() => {
+                        const t = dhakaToday();
+                        setDate(t);
+                        setMonth(parseDate(t));
+                      }}
+                    >
+                      Today
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
           {mode === "routine" &&
             Object.values(editable.data || {}).some(Boolean) && (
-              <button className="primary" onClick={() => setEditing({})}>
-                <Plus size={18} />
-                Add Period
+              <button className="secondary compact-add-btn" onClick={() => setEditing({})}>
+                <Plus size={16} />
+                Add period
               </button>
             )}
         </div>
-        <div className="segment modes">
+        <div className={`segment modes ${!isTeacherViewer && hasTransit ? "" : "two-up"}`}>
           {[
             ["routine", "Class Routine"],
             ...(!isTeacherViewer && hasTransit ? [["bus", "Bus Schedule"]] : []),
@@ -809,7 +843,7 @@ export function Schedule({ ctx }: { ctx: Context }) {
             </h3>
             <span>
               {mode === "bus" ? (
-                `${Object.keys(mbstuSchedules).length}টি সক্রিয় বাস · রুটিন`
+                `${Object.keys(mbstuSchedules).length} buses`
               ) : (
                 <>
                   {sortedEntries.length}{" "}
@@ -915,249 +949,164 @@ export function Schedule({ ctx }: { ctx: Context }) {
               ) : (
                 <>
                   {mode === "bus" ? (
-                    <div className="bus-schedule-view">
-                      <div className="bus-filter-bar">
-                        <button
-                          type="button"
-                          className={busFilter === "all" ? "selected" : ""}
-                          onClick={() => setBusFilter("all")}
-                        >
-                          <Bus size={15} /> সব বাস ({Object.keys(mbstuSchedules).length}টি)
-                        </button>
-                        <button
-                          type="button"
-                          className={busFilter === "campus" ? "selected" : ""}
-                          onClick={() => setBusFilter("campus")}
-                        >
-                          🏛️ ক্যাম্পাস ➔ শহর
-                        </button>
-                        <button
-                          type="button"
-                          className={busFilter === "city" ? "selected" : ""}
-                          onClick={() => setBusFilter("city")}
-                        >
-                          🏙️ শহর ➔ ক্যাম্পাস
-                        </button>
-                      </div>
+                    <div className="android-bus-list">
+                      {(() => {
+                        const defaultOrder = ["SB0001", "SB0002", "SB0003", "SB0005", "SB0009", "SB0010", "SB5442", "SB5448"];
+                        const fleetList = Object.values(mbstuSchedules).sort((a, b) => {
+                          const ia = defaultOrder.indexOf(a.busId);
+                          const ib = defaultOrder.indexOf(b.busId);
+                          if (ia !== -1 && ib !== -1) return ia - ib;
+                          if (ia !== -1) return -1;
+                          if (ib !== -1) return 1;
+                          return a.busId.localeCompare(b.busId);
+                        });
+                        const currentMin = getTangailMinutes();
+                        const isTodaySchedule = date === dhakaToday();
 
-                      <div className="bus-fleet-grid">
-                        {(() => {
-                          const defaultOrder = ["SB0001", "SB0002", "SB0003", "SB0005", "SB0009", "SB0010", "SB5442", "SB5448"];
-                          const fleetList = Object.values(mbstuSchedules).sort((a, b) => {
-                            const ia = defaultOrder.indexOf(a.busId);
-                            const ib = defaultOrder.indexOf(b.busId);
-                            if (ia !== -1 && ib !== -1) return ia - ib;
-                            if (ia !== -1) return -1;
-                            if (ib !== -1) return 1;
-                            return a.busId.localeCompare(b.busId);
-                          });
-                          const currentMin = getTangailMinutes();
-
-                          return fleetList.map((bus) => {
-                            const info = KNOWN_BUS_INFO[bus.busId] || {
-                              nameBn: bus.nameBn,
-                              nameEn: bus.busId,
-                              color: "#6366f1",
-                              defaultRoute: "মাভাবিপ্রবি পরিবহন করিডোর",
-                            };
-                            const campusTimes = bus.campusToDistrict || [];
-                            const cityTimes = bus.districtToCampus || [];
-
-                            const campusParsed = campusTimes
-                              .map((t) => ({ str: t, min: parseScheduleTimeToMinutes(t) }))
-                              .filter((x): x is { str: string; min: number } => x.min !== null)
-                              .sort((a, b) => a.min - b.min);
-                            const nextCampusTrip = campusParsed.find((x) => x.min >= currentMin);
-                            const isCampusDone = campusParsed.length > 0 && !nextCampusTrip;
-
-                            const cityParsed = cityTimes
-                              .map((t) => ({ str: t, min: parseScheduleTimeToMinutes(t) }))
-                              .filter((x): x is { str: string; min: number } => x.min !== null)
-                              .sort((a, b) => a.min - b.min);
-                            const nextCityTrip = cityParsed.find((x) => x.min >= currentMin);
-                            const isCityDone = cityParsed.length > 0 && !nextCityTrip;
-
-                            const getCountdownBadge = (tripMin: number) => {
-                              const diff = tripMin - currentMin;
-                              if (diff <= 0) return "এখন ছাড়বে";
-                              if (diff < 60) return `${diff} মি. পর`;
-                              return `${Math.floor(diff / 60)}ঘ ${diff % 60}মি পর`;
-                            };
-
-                            return (
-                              <div className="bus-fleet-card" key={bus.busId}>
-                                <div className="bus-card-top">
-                                  <div className="bus-card-title-group">
-                                    <div
-                                      className="bus-badge-avatar"
-                                      style={{
-                                        backgroundColor: `${info.color}1a`,
-                                        color: info.color,
-                                      }}
-                                    >
-                                      <Bus size={20} />
-                                    </div>
-                                    <div>
-                                      <div className="bus-card-name-row">
-                                        <strong className="bus-name-bn">
-                                          {bus.nameBn || info.nameBn}
-                                        </strong>
-                                      </div>
-                                      <span className="bus-name-en">{info.nameEn}</span>
-                                    </div>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className="bus-track-action-btn"
-                                    title={`${info.nameBn} লাইভ ম্যাপে ট্র্যাক করুন`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (typeof window !== "undefined") {
-                                        (window as any).__classmateInitialBusId = bus.busId;
-                                        if ((window as any).__classmateSelectBus) {
-                                          (window as any).__classmateSelectBus(bus.busId);
-                                        }
-                                        window.location.hash = `#transit?bus=${encodeURIComponent(bus.busId)}`;
-                                        window.dispatchEvent(
-                                          new CustomEvent("classmate-select-bus", {
-                                            detail: { busId: bus.busId }
-                                          })
-                                        );
-                                      }
-                                    }}
-                                  >
-                                    <Navigation size={13} />
-                                    <span>ট্র্যাক</span>
-                                  </button>
-                                </div>
-
-                                <div className="bus-route-strip">
-                                  <MapPin size={13} />
-                                  <span>{info.defaultRoute}</span>
-                                </div>
-
-                                <div className="bus-card-timings">
-                                  {(busFilter === "all" || busFilter === "campus") && (
-                                    <div className="bus-timing-column">
-                                      <div className="bus-timing-heading">
-                                        <span>🏛️ ক্যাম্পাস হতে প্রস্থান</span>
-                                        {nextCampusTrip && (
-                                          <span className="bus-timing-status-badge live">
-                                            {getCountdownBadge(nextCampusTrip.min)}
-                                          </span>
-                                        )}
-                                        {isCampusDone && (
-                                          <span className="bus-timing-status-badge done">
-                                            সম্পন্ন
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="bus-prominent-departure">
-                                        {nextCampusTrip ? (
-                                          <>
-                                            <div className="bus-departure-time-primary">{nextCampusTrip.str}</div>
-                                            <div className="bus-departure-subhint">পরবর্তী ট্রিপ</div>
-                                          </>
-                                        ) : isCampusDone ? (
-                                          <>
-                                            <div className="bus-departure-time-done">সূচি সম্পন্ন</div>
-                                            <div className="bus-departure-subhint">
-                                              শেষ ট্রিপ ছিল {campusParsed[campusParsed.length - 1].str}
-                                            </div>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <div className="bus-departure-time-primary">{campusTimes[0] || "--:--"}</div>
-                                            <div className="bus-departure-subhint">১ম ট্রিপ</div>
-                                          </>
-                                        )}
-                                      </div>
-                                      <div className="bus-chip-list">
-                                        {campusTimes.length ? (
-                                          campusTimes.map((time) => {
-                                            const isNext = nextCampusTrip ? time === nextCampusTrip.str : false;
-                                            const isPast = isDeparturePast(time, currentMin) && !isNext;
-                                            return (
-                                              <span
-                                                key={time}
-                                                className={`bus-departure-chip ${isNext ? "is-next" : ""} ${isPast ? "is-past" : ""}`}
-                                              >
-                                                {time}
-                                                {isNext && <span className="chip-badge">পরবর্তী</span>}
-                                              </span>
-                                            );
-                                          })
-                                        ) : (
-                                          <span className="bus-no-timing">কোনো সময়সূচি নেই</span>
-                                        )}
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {(busFilter === "all" || busFilter === "city") && (
-                                    <div className="bus-timing-column">
-                                      <div className="bus-timing-heading">
-                                        <span>🏙️ শহর হতে প্রস্থান</span>
-                                        {nextCityTrip && (
-                                          <span className="bus-timing-status-badge live">
-                                            {getCountdownBadge(nextCityTrip.min)}
-                                          </span>
-                                        )}
-                                        {isCityDone && (
-                                          <span className="bus-timing-status-badge done">
-                                            সম্পন্ন
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="bus-prominent-departure">
-                                        {nextCityTrip ? (
-                                          <>
-                                            <div className="bus-departure-time-primary">{nextCityTrip.str}</div>
-                                            <div className="bus-departure-subhint">পরবর্তী ট্রিপ</div>
-                                          </>
-                                        ) : isCityDone ? (
-                                          <>
-                                            <div className="bus-departure-time-done">সূচি সম্পন্ন</div>
-                                            <div className="bus-departure-subhint">
-                                              শেষ ট্রিপ ছিল {cityParsed[cityParsed.length - 1].str}
-                                            </div>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <div className="bus-departure-time-primary">{cityTimes[0] || "--:--"}</div>
-                                            <div className="bus-departure-subhint">১ম ট্রিপ</div>
-                                          </>
-                                        )}
-                                      </div>
-                                      <div className="bus-chip-list">
-                                        {cityTimes.length ? (
-                                          cityTimes.map((time) => {
-                                            const isNext = nextCityTrip ? time === nextCityTrip.str : false;
-                                            const isPast = isDeparturePast(time, currentMin) && !isNext;
-                                            return (
-                                              <span
-                                                key={time}
-                                                className={`bus-departure-chip ${isNext ? "is-next" : ""} ${isPast ? "is-past" : ""}`}
-                                              >
-                                                {time}
-                                                {isNext && <span className="chip-badge">পরবর্তী</span>}
-                                              </span>
-                                            );
-                                          })
-                                        ) : (
-                                          <span className="bus-no-timing">কোনো সময়সূচি নেই</span>
-                                        )}
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
+                        const openTransitForBus = (busId: string) => {
+                          if (typeof window !== "undefined") {
+                            (window as any).__classmateInitialBusId = busId;
+                            if ((window as any).__classmateSelectBus) {
+                              (window as any).__classmateSelectBus(busId);
+                            }
+                            window.dispatchEvent(
+                              new CustomEvent("classmate-select-bus", {
+                                detail: { busId },
+                              }),
                             );
-                          });
-                        })()}
-                      </div>
+                          }
+                          if (ctx.transit) {
+                            ctx.transit();
+                          } else if (typeof window !== "undefined") {
+                            window.location.hash = `#transit?bus=${encodeURIComponent(busId)}`;
+                          }
+                        };
+
+                        const renderDirection = (times: string[], label: string) => {
+                          const parsedList = times
+                            .map((str) => ({ str, min: parseScheduleTimeToMinutes(str) }))
+                            .sort((a, b) => (a.min ?? 9999) - (b.min ?? 9999));
+
+                          const nextPair = isTodaySchedule
+                            ? parsedList.find((x) => x.min !== null && x.min >= currentMin)
+                            : parsedList[0];
+
+                          const allDoneToday = isTodaySchedule && parsedList.length > 0 && !nextPair;
+
+                          let badgeText: string | null = null;
+                          let badgeType: "next" | "done" | null = null;
+                          if (isTodaySchedule && nextPair?.min != null) {
+                            const mins = nextPair.min - currentMin;
+                            badgeType = "next";
+                            badgeText =
+                              mins <= 0
+                                ? "Now"
+                                : mins < 60
+                                  ? `Next in ${mins}m`
+                                  : `Next in ${Math.floor(mins / 60)}h ${mins % 60}m`;
+                          } else if (allDoneToday) {
+                            badgeType = "done";
+                            badgeText = "Done today";
+                          }
+
+                          return (
+                            <div className="android-bus-direction">
+                              <div className="android-bus-direction-head">
+                                <span className="android-bus-direction-label">{label}</span>
+                                {badgeText && (
+                                  <span className={`android-bus-badge is-${badgeType}`}>
+                                    {badgeText}
+                                  </span>
+                                )}
+                              </div>
+                              {parsedList.length === 0 ? (
+                                <p className="android-bus-empty">No scheduled trips</p>
+                              ) : (
+                                <div className="android-bus-chips">
+                                  {parsedList.map(({ str, min }) => {
+                                    const isNext = Boolean(nextPair && str === nextPair.str);
+                                    const isPassed = Boolean(
+                                      isTodaySchedule && min !== null && min < currentMin,
+                                    );
+                                    return (
+                                      <span
+                                        key={str}
+                                        className={`android-bus-chip ${
+                                          isNext ? "is-next" : isPassed ? "is-passed" : ""
+                                        }`}
+                                      >
+                                        {str}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        };
+
+                        return fleetList.map((bus) => {
+                          const info = KNOWN_BUS_INFO[bus.busId] || {
+                            nameBn: bus.nameBn,
+                            nameEn: bus.busId,
+                            color: "#6366f1",
+                            defaultRoute: "",
+                          };
+                          const busNameBn = bus.nameBn || info.nameBn || bus.busId;
+                          const busNameEn = info.nameEn || "";
+                          const showSubtitle =
+                            Boolean(busNameEn) &&
+                            busNameEn.toLowerCase() !== bus.busId.toLowerCase() &&
+                            busNameEn.toLowerCase() !== busNameBn.toLowerCase();
+
+                          return (
+                            <div
+                              className="android-bus-card"
+                              key={bus.busId}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => openTransitForBus(bus.busId)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  openTransitForBus(bus.busId);
+                                }
+                              }}
+                            >
+                              <div className="android-bus-header">
+                                <div className="android-bus-icon">
+                                  <Bus size={18} />
+                                </div>
+                                <div className="android-bus-title-wrap">
+                                  <h3 className="android-bus-name">{busNameBn}</h3>
+                                  {showSubtitle && (
+                                    <p className="android-bus-subtitle">{busNameEn}</p>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  className="android-bus-track-pill"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openTransitForBus(bus.busId);
+                                  }}
+                                >
+                                  <MapPin size={13} />
+                                  <span>Track</span>
+                                </button>
+                              </div>
+
+                              <div className="android-bus-divider" />
+                              {renderDirection(bus.campusToDistrict || [], "Campus → City")}
+                              <div className="android-bus-divider" />
+                              {renderDirection(bus.districtToCampus || [], "City → Campus")}
+                            </div>
+                          );
+                        });
+                      })()}
                     </div>
                   ) : (
+                  <>
                   <div className="schedule-list">
                     {sortedEntries.map((s) => {
                       const detail = details.data?.find(
@@ -1167,24 +1116,20 @@ export function Schedule({ ctx }: { ctx: Context }) {
                         mode === "bus"
                           ? busPermission.data
                           : editable.data?.[s.semester_course_id];
-                      const isToday = date === dhakaToday();
                       const isLive = isSlotLive(s);
 
-                      const isTeacher =
-                        ctx.profile.role === "teacher" &&
-                        (Boolean(editable.data?.[s.semester_course_id]) || ctx.owner);
-                      const isAdmin = Boolean(ctx.owner || ctx.profile.role === "admin");
-                      const isStudent = ctx.profile.role === "student";
-
-                      const slotSession = attendanceSessions.data?.[s.id];
-                      const hasOpenSession = Boolean(slotSession);
-                      const presentCount = slotSession
-                        ? (typeof slotSession.present_count === "number"
-                            ? slotSession.present_count
-                            : sessionCounts.data?.[slotSession.id] || 0)
-                        : 0;
-
-
+                      const isLab =
+                        s.type === "lab" ||
+                        s.type === "practical" ||
+                        s.course?.course_type === "lab" ||
+                        s.course?.course_type === "practical";
+                      const badgeLabel = detail?.cancelled
+                        ? "Cancelled"
+                        : isLive
+                          ? "Live"
+                          : isLab
+                            ? "Lab"
+                            : null;
 
                       return (
                         <div
@@ -1252,7 +1197,7 @@ export function Schedule({ ctx }: { ctx: Context }) {
                                   ? "Cancelled"
                                   : isLive
                                     ? "Live now"
-                                    : (s.type === "lab" || s.type === "practical" || s.course?.course_type === "lab" || s.course?.course_type === "practical")
+                                    : isLab
                                       ? "Practical / Lab"
                                       : "Class"}
                               </span>
@@ -1270,6 +1215,7 @@ export function Schedule({ ctx }: { ctx: Context }) {
                       );
                     })}
                   </div>
+                  </>
                   )}
                 </>
               )}

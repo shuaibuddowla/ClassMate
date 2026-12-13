@@ -251,7 +251,7 @@ class GeminiAiProvider(private val client: OkHttpClient, private val gson: Gson)
             )
         )
 
-        executeRequest(requestBody, targetModel = "gemini-3.5-flash") { responseText ->
+        executeRequest(requestBody, targetModel = "gemini-3.5-transcribe") { responseText ->
             try {
                 val text = parseTextResponse(responseText).trim()
                     .removeSurrounding("\"")
@@ -259,6 +259,63 @@ class GeminiAiProvider(private val client: OkHttpClient, private val gson: Gson)
                     .removePrefix("Transcription:")
                     .trim()
                 Result.success(text)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+    }
+
+    /**
+     * Context-aware post-processing pass after live voice dictation stops:
+     * understands disjointed/random spoken thoughts, resolves unclear or self-corrected
+     * words from academic context, removes repetitions, and outputs a clean,
+     * well-organized, unambiguous notice in the speaker's language.
+     */
+    suspend fun polishVoiceTranscript(rawText: String): Result<String> = withContext(Dispatchers.IO) {
+        val cleanedInput = rawText.trim()
+        if (cleanedInput.isBlank()) return@withContext Result.success("")
+
+        val prompt = """
+            You are ClassMate Voice Editor for university students and teachers.
+            The user just dictated a class notice out loud. Spoken dictation can be random, out of order, repetitive, or contain unclear/misheard words or mid-sentence self-corrections (e.g. "tomorrow at 10 no 11 AM").
+
+            Your job is to transform this raw dictation into a crystal-clear, well-organized notice message body:
+            1. **Understand & Reorganize**: Group scattered details into a logical, natural flow (main announcement, course/subject, date/time, venue/room, and any required student action) so readers never get confused.
+            2. **Resolve Unclear Words & Self-Corrections**: Use academic context to fix likely speech-recognition errors (course codes like CSE 2101, CT, Quiz, Lab, Midterm, Assignment, Room numbers, times) and keep only the speaker's final intended correction if they corrected themselves mid-sentence.
+            3. **Remove Noise**: Eliminate filler words, stutters, and accidental repetitions completely.
+            4. **Language Fidelity**: Preserve the speaker's primary language — if Bengali or phonetic Banglish, write natural, grammatically correct Bengali script (বাংলা); if English, write clear, polite academic English; if mixed Bengali + English academic terms, keep Bengali prose in বাংলা and English course codes/terms/times in English.
+            5. **Strict Grounding**: Do NOT invent dates, room numbers, course names, or facts that were not mentioned or clearly implied.
+            6. **No Title or Prefix**: Do NOT generate a title, heading, or label like "Notice:", "Announcement:", "Subject:", "Title:", or "নোটিশ:". The title is generated separately later. Output ONLY the clean message body text — no introductory phrases, no quotes, no markdown formatting.
+
+            Raw dictated text:
+            $cleanedInput
+        """.trimIndent()
+
+        val requestBody = mapOf(
+            "contents" to listOf(
+                mapOf(
+                    "parts" to listOf(
+                        mapOf("text" to prompt)
+                    )
+                )
+            ),
+            "generationConfig" to mapOf(
+                "temperature" to 0.15,
+                "maxOutputTokens" to 1024,
+                "thinkingConfig" to mapOf(
+                    "thinkingBudget" to 0
+                )
+            )
+        )
+
+        executeRequest(requestBody, targetModel = "gemini-3.1-flash-lite") { responseText ->
+            try {
+                val text = cleanMarkdownResponse(parseTextResponse(responseText))
+                    .trim()
+                    .removeSurrounding("\"")
+                    .replace(Regex("^(?i)(?:notice|announcement|subject|title|নোটিশ)\\s*[:\\-–—]\\s*"), "")
+                    .trim()
+                Result.success(text.ifBlank { cleanedInput })
             } catch (e: Exception) {
                 Result.failure(e)
             }

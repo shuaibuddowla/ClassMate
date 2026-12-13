@@ -41,6 +41,8 @@ import {
   GraduationCap,
   ShieldAlert,
   Menu,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { supabase, configured, rpc, rows, openFile, type Row } from "@/lib/api";
 import {
@@ -89,6 +91,7 @@ export type Context = {
   changeBatch?: (batch: string) => void;
   manageAttendance?: () => void;
   transit?: () => void;
+  teachers?: () => void;
   openDrawer?: () => void;
   openBatchFund?: () => void;
 };
@@ -1337,6 +1340,10 @@ function Home({
       history.pushState({ classmateTransit: true }, "", "/#transit");
       setTab("transit");
     } : undefined,
+    teachers: () => {
+      history.pushState({ classmateTeachers: true }, "", "/#teachers");
+      setTab("teachers");
+    },
     openDrawer: () => setDrawerOpen(true),
     openBatchFund: () => setBatchFundModal(true),
   };
@@ -1355,11 +1362,9 @@ function Home({
     : ([
         ["timetable", "Timetable", CalendarDays],
         ["upcoming", "Upcoming", Timer],
-        ...(hasBusTransit ? [["transit", "Transit", Bus] as const] : []),
         ...(isAdmin ? [["admin-attendance", "Manage Attendance", Radio] as const] : []),
         ["notices", "Notices", Bell],
         ["library", "Courses", BookOpen],
-        ["teachers", "Teachers", GraduationCap],
         ["friends", "Batch", Users],
         ["profile", "Settings", Settings],
       ] as const);
@@ -1403,7 +1408,10 @@ function Home({
     );
   };
   const navigationTab =
-    tab === "ai" || (!desktop && (tab === "admin-attendance" || tab === "teachers" || tab === "transit" || tab === "friends"))
+    tab === "ai" ||
+    tab === "teachers" ||
+    tab === "transit" ||
+    (!desktop && (tab === "admin-attendance" || tab === "friends"))
       ? "profile"
       : desktop && tab === "notices"
       ? "timetable"
@@ -1448,23 +1456,35 @@ function Home({
               }
               onClick={() => select(value)}
             >
-              <span className="nav-icon"><Icon size={21} />{value === "transit" && <span className="nav-transit-live-dot" />}{unreadCount(value)>0 && <span className="unread-badge" aria-label={`${unreadCount(value)} unread`}>{unreadCount(value)>99 ? "99+" : unreadCount(value)}</span>}</span>
+              <span className="nav-icon"><Icon size={21} />{unreadCount(value)>0 && <span className="unread-badge" aria-label={`${unreadCount(value)} unread`}>{unreadCount(value)>99 ? "99+" : unreadCount(value)}</span>}</span>
               <span>{label}</span>
             </button>
           ))}
         </nav>
-        <button
-          className="sidebar-android"
-          onClick={() => setAndroidDownload(true)}
-        >
-          <Smartphone size={20} />
-          <span>Try Android app</span>
-        </button>
-        <InstallWebApp />
+        <div className="sidebar-apps-group">
+          <span className="sidebar-label">Apps</span>
+          <button
+            className="sidebar-android"
+            onClick={() => setAndroidDownload(true)}
+          >
+            <Smartphone size={19} />
+            <span>Try Android app</span>
+          </button>
+          <InstallWebApp />
+        </div>
         <div className="sidebar-foot">
+          <button
+            type="button"
+            className="sidebar-theme-btn"
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+            <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+          </button>
           <div className="sidebar-account-actions">
             <button onClick={() => setAboutDeveloper(true)}>
-              <Info size={18} />
+              <Info size={17} />
               <span>About developer</span>
             </button>
             <button
@@ -1479,14 +1499,26 @@ function Home({
                 }
               }}
             >
-              <LogOut size={18} />
+              <LogOut size={17} />
               <span>{signingOut ? "Signing out…" : "Sign out"}</span>
             </button>
           </div>
-          <span>
-            <strong>CLASSMATE WEB</strong>
-            <small>Your academic day, organized.</small>
-          </span>
+          {profile?.full_name && (
+            <button
+              type="button"
+              className="sidebar-profile-chip"
+              onClick={() => select("profile")}
+              title="Open settings"
+            >
+              <span className="sidebar-profile-avatar">
+                {String(profile.full_name).trim().charAt(0).toUpperCase() || "C"}
+              </span>
+              <span className="sidebar-profile-meta">
+                <strong>{profile.full_name}</strong>
+                <small>{profile.roll || profile.role || "Student"}</small>
+              </span>
+            </button>
+          )}
         </div>
       </aside>
       <ResizeHandle {...panels.sidebar} className="sidebar-resizer" />

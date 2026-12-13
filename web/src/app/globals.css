@@ -91,31 +91,31 @@ body:has(.public-site) {
 @media(max-width:500px){.blood-intro{flex-wrap:wrap;padding:16px}.blood-intro>button{width:100%}.blood-request{padding:16px;gap:10px}.blood-request>svg{display:none}}
 :root {
   color-scheme: light;
-  --bg: #f4f7fc;
-  --surface: #fff;
-  --card: #fff;
-  --soft: #eaf0f8;
-  --text: #12203a;
-  --muted: #65738b;
-  --border: #dfe7f2;
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --soft: #eef1f6;
+  --text: #0f172a;
+  --muted: #5c677d;
+  --border: #e4e8f0;
   --primary: #2563eb;
-  --blue-soft: #eaf2ff;
-  --shadow: 0 5px 24px #18376a08;
-  --red: #c43e52;
-  --green: #168266;
+  --blue-soft: #eff5ff;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  --red: #dc3545;
+  --green: #0f8a65;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0a0c;
-  --surface: #131316;
-  --card: #131316;
-  --soft: #1c1c21;
-  --text: #f2f2f5;
-  --muted: #8e8e98;
-  --border: #26262c;
+  --bg: #0b0c0f;
+  --surface: #13151a;
+  --card: #13151a;
+  --soft: #1b1e25;
+  --text: #f3f4f6;
+  --muted: #8f96a3;
+  --border: rgba(255, 255, 255, 0.09);
   --primary: #60a5fa;
-  --blue-soft: rgba(59, 130, 246, 0.12);
-  --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  --blue-soft: rgba(59, 130, 246, 0.14);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
   --red: #f87171;
   --green: #34d399;
 }
@@ -5244,9 +5244,9 @@ dialog:has(.friend-profile-content) {
   background: #4388ee;
 }
 .routine-row .period-time {
-  min-width: 83px;
-  width: 83px;
-  padding-right: 8px;
+  min-width: 92px;
+  width: 92px;
+  padding-right: 10px;
   gap: 18px;
   position: relative;
   align-self: center;
@@ -5323,31 +5323,33 @@ dialog:has(.friend-profile-content) {
   flex-shrink: 0;
 }
 .schedule-screen .routine-row > div.period-status {
-  flex: 0 0 59px;
+  flex: 0 0 auto;
+  min-width: 72px;
+  width: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-self: stretch;
-  align-items: center;
+  align-items: flex-end;
   gap: 18px;
   padding: 10px 0;
-  width: 59px;
 }
 .routine-row .period-tag {
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   border-radius: 20px;
   border: 1px solid var(--border);
-  padding: 3px 8px;
-  min-width: 59px;
+  padding: 3px 10px;
+  min-width: 60px;
   text-align: center;
+  white-space: nowrap;
 }
 .routine-row .period-duration {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -5359,8 +5361,28 @@ dialog:has(.friend-profile-content) {
 .routine-row .desktop-schedule-label {
   display: none;
 }
+@media (min-width: 1001px) {
+  .routine-row .mobile-schedule-label {
+    display: none;
+  }
+  .routine-row .desktop-schedule-label {
+    display: inline;
+  }
+}
+.schedule-screen .routine-card-container.cancelled,
 .schedule-screen .routine-row.cancelled {
-  background: color-mix(in srgb, var(--red) 9%, var(--surface));
+  background: color-mix(in srgb, var(--red) 6%, var(--surface));
+  border-color: color-mix(in srgb, var(--red) 24%, var(--border));
+  border-left: 4px solid var(--red);
+}
+.schedule-screen .routine-card-container.cancelled .period-time strong,
+.schedule-screen .routine-card-container.cancelled .period-start-icon {
+  color: var(--red);
+}
+.schedule-screen .routine-card-container.cancelled .period-course h3 {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--red) 55%, transparent);
+  opacity: 0.78;
 }
 .library-screen.syllabus-view .library-files {
   order: 3;
@@ -12557,44 +12579,28 @@ dialog:has(.notice-detail-modal-shell) > header {
    CLASSMATE NOTICES - WHATSAPP SKIN & TEXT MARKUP
    ========================================================================== */
 
-/* Universal WhatsApp Doodle Wallpaper Skin */
+/* Cohesive Slate-Glass Notice Feed Surface (Unified with Workspace) */
 .notices-screen {
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-  background-color: #efeae2;
-  background-image: url('/bg_doodle_tile_light.png');
-  background-repeat: repeat;
-  background-size: 410px auto;
-  background-attachment: local;
+  background-color: var(--bg);
 }
 
 :root[data-theme="dark"] .notices-screen {
-  background-color: #0b141a;
-  background-image: url('/bg_doodle_tile_dark.png');
-  background-repeat: repeat;
-  background-size: 410px auto;
-  background-attachment: local;
+  background-color: var(--bg);
 }
 
 @media (min-width: 1001px) {
   .notice-pane {
-    background-color: #efeae2;
-    background-image: url('/bg_doodle_tile_light.png');
-    background-repeat: repeat;
-    background-size: 410px auto;
-    background-attachment: local;
-    border-radius: 20px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    background: color-mix(in srgb, var(--surface) 62%, var(--bg));
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
   }
 
   :root[data-theme="dark"] .notice-pane {
-    background-color: #0b141a;
-    background-image: url('/bg_doodle_tile_dark.png');
-    background-repeat: repeat;
-    background-size: 410px auto;
-    background-attachment: local;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    background: color-mix(in srgb, var(--surface) 75%, var(--bg));
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.36);
   }
 
   .notice-pane .notices-screen {
@@ -12604,20 +12610,24 @@ dialog:has(.notice-detail-modal-shell) > header {
   }
 
   .notice-pane .page-heading.transparent {
-    background: rgba(239, 234, 226, 0.88);
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     padding: 10px 14px;
     border-radius: 14px;
-    border: 1px solid rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--border);
     margin: 0 0 14px 0;
   }
 
   :root[data-theme="dark"] .notice-pane .page-heading.transparent {
-    background: rgba(11, 20, 26, 0.88);
+    background: color-mix(in srgb, var(--surface) 84%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+  }
+
+  .notice-pane .notice-illustration {
+    display: none;
   }
 }
 
@@ -14343,4 +14353,820 @@ dialog:has(.notice-detail-modal-shell) > header {
 .fund-slide-amount {
   font-size: 14px;
   font-weight: 800;
+}
+
+
+/* ==========================================================================
+   HIERARCHY, COMPACT TIMELINE & QUIET CHROME REFINEMENTS
+   ========================================================================== */
+
+/* 1. Date-led Timetable Header & Quiet Secondary Actions */
+.schedule-date-heading {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--text);
+}
+
+.compact-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 10px !important;
+  min-height: 34px !important;
+}
+
+.segment.modes.two-up {
+  max-width: 240px;
+}
+
+/* 2. Soft Red Closed Weekend Days (Thu & Fri) */
+.week .day.closed:not(.selected),
+.schedule-header .day.closed:not(.selected) {
+  background: #fff3f3;
+  color: #dd5464;
+  border-color: color-mix(in srgb, #dd5464 22%, transparent);
+}
+.week .day.closed:not(.selected) small,
+.schedule-header .day.closed:not(.selected) small {
+  color: #dd5464;
+}
+.schedule-header .day.closed:not(.selected) i {
+  background: color-mix(in srgb, #dd5464 45%, transparent);
+}
+[data-theme="dark"] .week .day.closed:not(.selected),
+[data-theme="dark"] .schedule-header .day.closed:not(.selected) {
+  background: color-mix(in srgb, var(--red) 12%, var(--surface));
+  color: #ff7b88;
+  border-color: color-mix(in srgb, var(--red) 28%, transparent);
+}
+[data-theme="dark"] .week .day.closed:not(.selected) small,
+[data-theme="dark"] .schedule-header .day.closed:not(.selected) small {
+  color: #ff7b88;
+}
+[data-theme="dark"] .schedule-header .day.closed:not(.selected) i {
+  background: color-mix(in srgb, #ff7b88 45%, transparent);
+}
+
+/* 3. Now / Next Timeline Strip */
+.now-next-strip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
+  color: var(--text);
+}
+.now-next-strip.is-live {
+  background: color-mix(in srgb, var(--green) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--green) 32%, var(--border));
+  color: color-mix(in srgb, var(--green) 88%, var(--text));
+}
+.now-next-strip.is-next {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+}
+.now-next-strip.is-done {
+  color: var(--muted);
+  font-size: 12px;
+}
+.now-next-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--primary);
+}
+.now-next-strip.is-live .now-next-dot {
+  background: var(--green);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 22%, transparent);
+}
+
+/* 4. Restored Period Card Styling & Cancelled Fix */
+.routine-card-container {
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.routine-card-container:hover {
+  border-color: color-mix(in srgb, var(--text) 14%, var(--border));
+}
+.routine-card-container.cancelled {
+  border-left: 3.5px solid var(--red);
+  background: color-mix(in srgb, var(--red) 4.5%, var(--surface));
+  border-color: color-mix(in srgb, var(--red) 24%, var(--border));
+}
+.routine-card-container.cancelled .period-time::before {
+  background: var(--red);
+}
+.routine-card-container.cancelled .period-time strong {
+  color: var(--red);
+}
+
+/* 5. Consistent Sidebar Navigation & Apps Group */
+.sidebar-apps-group {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+}
+.sidebar-apps-group button,
+.sidebar-apps-group .sidebar-android,
+.sidebar-apps-group .install-web-app {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.sidebar-apps-group button:hover,
+.sidebar-apps-group .sidebar-android:hover,
+.sidebar-apps-group .install-web-app:hover {
+  background: color-mix(in srgb, var(--muted) 8%, transparent);
+  color: var(--text);
+}
+.sidebar-apps-group button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+@media (min-width: 1001px) {
+  .sidebar nav {
+    gap: 2px;
+  }
+  .sidebar nav button {
+    min-height: 40px;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}
+
+/* 6. Compact Notices Header, Icon-Only Search Toggle, Faded Red Cancelled Notices & Quieter Footer */
+.notices-screen .page-heading.transparent,
+.notice-pane .page-heading.transparent {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 0 8px !important;
+  margin: 0 0 6px !important;
+  border-radius: 0 !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+.notices-screen .page-heading.transparent .eyebrow,
+.notice-pane .page-heading.transparent .eyebrow {
+  display: none !important;
+}
+.notices-screen .page-heading.transparent h1,
+.notice-pane .page-heading.transparent h1 {
+  font-size: 20px !important;
+  line-height: 1.15 !important;
+  margin: 0 !important;
+}
+.notices-screen .page-heading.transparent p,
+.notice-pane .page-heading.transparent p {
+  font-size: 11px !important;
+  margin: 1px 0 0 !important;
+  line-height: 1.2 !important;
+}
+.notice-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.notice-heading-actions .notice-refresh-btn,
+.notice-heading-actions .notice-search-toggle,
+.notices-screen .notice-search-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.notice-heading-actions .notice-refresh-btn:hover,
+.notice-heading-actions .notice-search-toggle:hover,
+.notices-screen .notice-search-toggle:hover {
+  color: var(--text) !important;
+  border-color: color-mix(in srgb, var(--text) 22%, var(--border)) !important;
+}
+.notice-heading-actions .notice-search-toggle.active {
+  color: var(--surface) !important;
+  background: var(--text) !important;
+  border-color: var(--text) !important;
+}
+.notice-heading-actions .primary,
+.notices-screen .page-heading .primary {
+  height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  gap: 5px !important;
+}
+.notices-screen .notice-search {
+  display: none !important;
+}
+.notices-screen .notice-search.open {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px !important;
+  margin-bottom: 10px !important;
+  border-radius: 11px !important;
+}
+.notice-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.notice-search-clear:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+}
+.notice-refresh-btn.spinning svg {
+  animation: notice-spin 0.85s linear infinite;
+}
+@keyframes notice-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.notices-screen .notice-card.cancelled,
+.notice-pane .notice-card.cancelled {
+  background: color-mix(in srgb, var(--red) 5.5%, var(--surface));
+  border-color: color-mix(in srgb, var(--red) 24%, var(--border));
+}
+
+.assessment-single-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  color: var(--primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.notices-screen .notice-card footer {
+  opacity: 0.78;
+  transition: opacity 0.15s ease;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  padding-top: 9px;
+  margin-top: 10px;
+}
+.notices-screen .notice-card:hover footer {
+  opacity: 1;
+}
+.notices-screen .notice-card footer .seen .avatar.small {
+  width: 18px;
+  height: 18px;
+}
+.notices-screen .notice-card footer .reactions {
+  gap: 2px;
+}
+.notices-screen .notice-card footer .reactions button {
+  padding: 4px 7px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+
+/* 7. Toned-down Notice Background & Category Filter Chips */
+@media (max-width: 700px) {
+  .notices-screen {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--bg) 92%, transparent),
+        color-mix(in srgb, var(--bg) 92%, transparent)
+      ),
+      url('/bg_doodle_tile_light.png');
+  }
+  :root[data-theme="dark"] .notices-screen {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(
+        color-mix(in srgb, var(--bg) 90%, transparent),
+        color-mix(in srgb, var(--bg) 90%, transparent)
+      ),
+      url('/bg_doodle_tile_dark.png');
+  }
+}
+@media (min-width: 1001px) {
+  .notice-pane,
+  .notice-pane.mobile-active {
+    background: color-mix(in srgb, var(--surface) 45%, var(--bg));
+  }
+}
+
+.notice-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.notice-filter-row::-webkit-scrollbar {
+  display: none;
+}
+.notice-filter-chip {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.notice-filter-chip:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 24%, var(--border));
+}
+.notice-filter-chip.active {
+  background: var(--text);
+  color: var(--surface);
+  border-color: var(--text);
+}
+
+.notice-empty-filter {
+  text-align: center;
+  padding: 28px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--border);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  color: var(--muted);
+  font-size: 13px;
+}
+.notice-empty-filter p {
+  margin: 0 0 10px;
+}
+.notice-filter-reset {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 8. Sidebar Footer Theme/Profile, Today Pill, Live Progress & Notice Type Pills */
+.sidebar-theme-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 75%, var(--bg));
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.sidebar-theme-btn:hover {
+  border-color: color-mix(in srgb, var(--text) 20%, var(--border));
+}
+
+.sidebar-profile-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease;
+}
+.sidebar-profile-chip:hover {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+.sidebar-profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.sidebar-profile-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sidebar-profile-meta strong {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-profile-meta small {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.schedule-date-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.today-jump-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+.today-jump-pill:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.now-next-strip.is-live {
+  flex-wrap: wrap;
+}
+.now-next-copy {
+  flex: 1;
+  min-width: 180px;
+}
+.now-next-progress {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  overflow: hidden;
+  margin-top: 2px;
+}
+.now-next-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+  transition: width 0.3s ease;
+}
+
+.notice-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 6px;
+}
+.notice-type-pill.is-cancelled {
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  color: var(--red);
+}
+.notice-type-pill.is-exam {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+.notice-type-pill.is-poll {
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  color: var(--text);
+}
+
+.notices-screen .notice-card {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.notices-screen .notice-card:hover {
+  border-color: color-mix(in srgb, var(--text) 16%, var(--border));
+}
+
+/* 9. Premium Design System, Color Restraint & Tactile Micro-Craft */
+html, body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.period-time,
+.week .day strong,
+.now-next-strip,
+.timestamp {
+  font-variant-numeric: tabular-nums;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Elevated Segmented Control (Quiet Track + Floating Active Pill) */
+.segment.modes {
+  background: var(--soft);
+  padding: 4px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  gap: 4px;
+}
+.segment.modes button {
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, box-shadow 0.18s ease;
+}
+.segment.modes button.selected {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
+}
+[data-theme="dark"] .segment.modes button.selected {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Week Strip Restraint: Deep Ink Selected Day */
+.week .day {
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.week .day:not(.selected):hover {
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+}
+.week .day.selected,
+.schedule-header .day.selected {
+  background: var(--text) !important;
+  color: var(--surface) !important;
+  border-color: var(--text) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+.week .day.selected small,
+.schedule-header .day.selected small {
+  color: color-mix(in srgb, var(--surface) 78%, transparent) !important;
+}
+[data-theme="dark"] .week .day.selected,
+[data-theme="dark"] .schedule-header .day.selected {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* Crisp Card & Row Surfaces */
+.card,
+.routine-card-container.compact,
+.notices-screen .notice-card {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 14px rgba(15, 23, 42, 0.02);
+}
+.routine-card-container.compact {
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.routine-card-container.compact:hover {
+  border-color: color-mix(in srgb, var(--text) 15%, var(--border));
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 8px 20px rgba(15, 23, 42, 0.04);
+}
+[data-theme="dark"] .card,
+[data-theme="dark"] .routine-card-container.compact,
+[data-theme="dark"] .notices-screen .notice-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Refined Sidebar Active Item & Desktop Pane Cohesion */
+@media (min-width: 1001px) {
+  .sidebar {
+    background: color-mix(in srgb, var(--surface) 78%, var(--bg));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .sidebar nav button.selected {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 0 0 1px var(--border);
+  }
+  [data-theme="dark"] .sidebar nav button.selected {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  }
+  .notice-pane,
+  .notice-pane.mobile-active {
+    background: color-mix(in srgb, var(--surface) 62%, var(--bg)) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* Crisp Focus Rings */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 65%, transparent);
+  outline-offset: 2px;
+}
+
+/* 10. Android-Matched Bus Schedule Cards (item_student_bus_schedule) */
+.android-bus-list {
+  display: grid;
+  gap: 12px;
+}
+.android-bus-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 14px rgba(15, 23, 42, 0.02);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.15s ease;
+}
+.android-bus-card:hover {
+  border-color: color-mix(in srgb, var(--text) 14%, var(--border));
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 8px 20px rgba(15, 23, 42, 0.04);
+}
+.android-bus-card:active {
+  transform: scale(0.992);
+}
+.android-bus-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.android-bus-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.android-bus-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.android-bus-name {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.android-bus-subtitle {
+  margin: 1px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.android-bus-track-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: none;
+  background: var(--blue-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease;
+}
+.android-bus-track-pill:hover {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+.android-bus-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 12px 0;
+}
+.android-bus-direction-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.android-bus-direction-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.android-bus-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.android-bus-badge.is-next {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+.android-bus-badge.is-done {
+  background: var(--soft);
+  color: var(--muted);
+}
+.android-bus-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.android-bus-chips::-webkit-scrollbar {
+  display: none;
+}
+.android-bus-chip {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.android-bus-chip.is-next {
+  background: var(--blue-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+.android-bus-chip.is-passed {
+  color: var(--muted);
+  opacity: 0.45;
+}
+.android-bus-empty {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
 }

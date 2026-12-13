@@ -31,12 +31,27 @@ object AIService {
 
     val geminiProvider by lazy { GeminiAiProvider(client, gson) }
 
+    fun createLiveTranscribeClient(
+        onTranscriptUpdate: (finalized: String, interim: String) -> Unit,
+        onError: (String) -> Unit
+    ): com.shuaib.classmate.ai.GeminiLiveTranscribeClient {
+        return com.shuaib.classmate.ai.GeminiLiveTranscribeClient(
+            client = client,
+            onTranscriptUpdate = onTranscriptUpdate,
+            onError = onError
+        )
+    }
+
     /**
      * Multimodal Audio Transcription powered by Gemini AI.
      * High precision for Bengali (বাংলা), English, and mixed academic speech.
      */
     suspend fun transcribeAudio(audioBytes: ByteArray, mimeType: String = "audio/mp4"): Result<String> {
         return geminiProvider.transcribeAudio(audioBytes, mimeType)
+    }
+
+    suspend fun polishVoiceTranscript(rawText: String): Result<String> {
+        return geminiProvider.polishVoiceTranscript(rawText)
     }
 
     /**

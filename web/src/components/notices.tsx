@@ -32,6 +32,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Menu,
+  RefreshCw,
 } from "lucide-react";
 import { WhatsAppText } from "@/lib/whatsapp-formatter";
 import { trackEvent } from "@/lib/analytics";
@@ -58,6 +59,23 @@ type Page = {
   attachmentsList?: Record<string, NoticeAttachmentItem[]>;
   hasMore: boolean;
 };
+type NoticeFilter = "all" | "exams" | "cancelled" | "general";
+
+function matchesNoticeFilter(n: Row, filter: NoticeFilter): boolean {
+  if (filter === "all") return true;
+  const title = String(n.title || "");
+  const body = String(n.body || "");
+  const isCancelled = Boolean(n.class_change_id) || /\bcancel(led|ed)?\b/i.test(title);
+  if (filter === "cancelled") return isCancelled;
+  const isExam =
+    body.includes("[assessment_id:") ||
+    /\b(class test|quiz|exam|assignment|midterm|final|viva|lab test|assessment)\b/i.test(
+      `${title} ${body}`,
+    );
+  if (filter === "exams") return isExam;
+  return !isCancelled && !isExam;
+}
+
 export function Notices({
   ctx,
   scrollContainer,
@@ -76,7 +94,9 @@ export function Notices({
     [detailNotice, setDetailNotice] = useState<Row | null>(null),
     [error, setError] = useState<unknown>(null),
     [reminder, setReminder] = useState<Row | null>(null),
-    [noticeAssessmentId, setNoticeAssessmentId] = useState<string | null>(null);
+    [noticeAssessmentId, setNoticeAssessmentId] = useState<string | null>(null),
+    [filter, setFilter] = useState<"all" | "exams" | "cancelled" | "general">("all");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const noticeAssessmentQuery = useQuery({
     queryKey: [ctx.user, ctx.batch, "notice-assessment-detail", noticeAssessmentId],
@@ -406,27 +426,42 @@ export function Notices({
             <h1>Notices</h1>
             <p>
               {notices.length}
-              {feed.hasNextPage ? "+" : ""} updates ·{" "}
-              <button className="inline" onClick={() => feed.refetch()}>
-                <span className="notice-desktop-label">Refresh</span>
-                <span className="notice-mobile-label">Pull to refresh</span>
-              </button>
+              {feed.hasNextPage ? "+" : ""} updates
             </p>
           </div>
         </div>
         <div className="notice-heading-actions">
           <button
-            className="icon notice-search-toggle"
-            aria-label="Search notices"
-            aria-expanded={searchOpen}
-            onClick={() => setSearchOpen(!searchOpen)}
+            type="button"
+            className={`icon notice-refresh-btn ${feed.isFetching ? "spinning" : ""}`}
+            aria-label="Refresh notices"
+            title="Refresh notices"
+            onClick={() => feed.refetch()}
           >
-            <Search size={22} />
+            <RefreshCw size={17} />
+          </button>
+          <button
+            type="button"
+            className={`icon notice-search-toggle ${searchOpen || search ? "active" : ""}`}
+            aria-label={searchOpen || search ? "Close search" : "Search notices"}
+            title="Search notices"
+            aria-expanded={searchOpen || Boolean(search)}
+            onClick={() => {
+              if (searchOpen || search) {
+                setSearch("");
+                setSearchOpen(false);
+              } else {
+                setSearchOpen(true);
+                setTimeout(() => searchInputRef.current?.focus(), 0);
+              }
+            }}
+          >
+            <Search size={17} />
           </button>
           {(permissions.data?.general ||
             Object.values(permissions.data?.courses || {}).some(Boolean)) && (
             <button className="primary" onClick={() => setComposer(true)}>
-              <Plus size={18} />
+              <Plus size={16} />
               Post
             </button>
           )}
@@ -435,15 +470,57 @@ export function Notices({
       <label
         className={`search notice-search ${searchOpen || search ? "open" : ""}`}
       >
-        <Search size={19} />
+        <Search size={16} />
         <input
+          ref={searchInputRef}
           value={search}
           maxLength={100}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search loaded notices"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setSearch("");
+              setSearchOpen(false);
+            }
+          }}
+          placeholder="Search notices..."
           aria-label="Search notices"
         />
+        {(searchOpen || search) && (
+          <button
+            type="button"
+            className="notice-search-clear"
+            aria-label="Close search"
+            onClick={(e) => {
+              e.preventDefault();
+              setSearch("");
+              setSearchOpen(false);
+            }}
+          >
+            <X size={15} />
+          </button>
+        )}
       </label>
+      <div className="notice-filter-row" role="tablist" aria-label="Filter notices">
+        {(
+          [
+            { id: "all", label: "All" },
+            { id: "exams", label: "Exams" },
+            { id: "cancelled", label: "Cancelled" },
+            { id: "general", label: "General" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === tab.id}
+            className={`notice-filter-chip ${filter === tab.id ? "active" : ""}`}
+            onClick={() => setFilter(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
       <ErrorBox error={error || feed.error} retry={() => feed.refetch()} />
       {feed.isPending ? (
         <>
@@ -452,11 +529,32 @@ export function Notices({
         </>
       ) : null}
       <div className="notice-list">
-        {notices
-          .filter((n) =>
-            `${n.title} ${n.body}`.toLowerCase().includes(search.toLowerCase()),
-          )
-          .map((n) => (
+        {(() => {
+          const filtered = notices
+            .filter((n) => matchesNoticeFilter(n, filter))
+            .filter((n) =>
+              `${n.title} ${n.body}`.toLowerCase().includes(search.toLowerCase()),
+            );
+          if (!feed.isPending && filtered.length === 0) {
+            return (
+              <div className="notice-empty-filter">
+                <p>No matching notices.</p>
+                {(filter !== "all" || search) && (
+                  <button
+                    type="button"
+                    className="notice-filter-reset"
+                    onClick={() => {
+                      setFilter("all");
+                      setSearch("");
+                    }}
+                  >
+                    Show all notices
+                  </button>
+                )}
+              </div>
+            );
+          }
+          return filtered.map((n) => (
             <NoticeCard
               key={n.id}
               notice={n}
@@ -528,7 +626,8 @@ export function Notices({
                   .catch(() => {});
               }}
             />
-          ))}
+          ));
+        })()}
       </div>
       {!feed.isPending && !notices.length && (
         <Empty
@@ -1772,7 +1871,10 @@ function NoticeCard({
   const rawBody = String((showTranslation ? translated?.body : n.body) || "");
   const assessmentMatch = rawBody.match(/\[assessment_id:([^\]]+)\]/);
   const assessmentId = assessmentMatch ? assessmentMatch[1] : null;
-  const body = rawBody.replace(/\s*\[assessment_id:[^\]]*\]\s*/g, "").trimEnd();
+  const body = rawBody
+    .replace(/\s*\[assessment_id:[^\]]*\]\s*/g, "")
+    .replace(/\n*Tap below to view full syllabus & details\.?/gi, "")
+    .trimEnd();
   const rawLines = body.split("\n");
   const hasLineOverflow = rawLines.length > 5;
   const isCharOverflow = body.length > 350;
@@ -1839,6 +1941,19 @@ function NoticeCard({
         </div>
       )}
       <div className="notice-content">
+        {(kind === "cancelled" || kind === "poll" || Boolean(assessmentId)) && (
+          <span
+            className={`notice-type-pill ${
+              kind === "cancelled"
+                ? "is-cancelled"
+                : assessmentId
+                ? "is-exam"
+                : "is-poll"
+            }`}
+          >
+            {kind === "cancelled" ? "Cancelled" : assessmentId ? "Exam" : "Poll"}
+          </span>
+        )}
         <h2
           className={`${isOverflow ? "clickable" : ""} ${
             poll ? "poll-title-unfold" : ""
@@ -1880,36 +1995,17 @@ function NoticeCard({
         {assessmentId && (
           <button
             type="button"
-            className="quick-file"
-            style={{
-              borderColor: "rgba(99, 102, 241, 0.25)",
-              color: "var(--accent, #6366f1)",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              width: "100%",
-              padding: "10px 14px",
-              borderRadius: 12,
-              marginTop: 10,
-              cursor: "pointer",
-              background: "rgba(99, 102, 241, 0.05)",
-              textAlign: "left",
-            }}
+            className="quick-file assessment-single-link"
             onClick={(e) => {
               e.stopPropagation();
               onOpenAssessment ? onOpenAssessment(assessmentId) : (window.location.hash = `#upcoming?id=${assessmentId}`);
             }}
           >
-            <CalendarClock size={20} style={{ flexShrink: 0, color: "var(--accent, #6366f1)" }} />
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", flex: 1, minWidth: 0 }}>
-              <span style={{ fontWeight: 600, fontSize: "0.88rem", color: "var(--foreground)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", width: "100%" }}>
-                {n.title?.split("•")?.[1]?.trim() || n.title || "Assessment Details"}
-              </span>
-              <span style={{ opacity: 0.75, fontSize: "0.75rem", color: "var(--muted)" }}>
-                Click to view syllabus & deadline
-              </span>
-            </div>
-            <ExternalLink size={16} style={{ flexShrink: 0, opacity: 0.7 }} />
+            <CalendarClock size={16} style={{ flexShrink: 0, color: "var(--primary)" }} />
+            <span style={{ fontWeight: 600, fontSize: "0.82rem", flex: 1 }}>
+              View syllabus &amp; deadline
+            </span>
+            <ExternalLink size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
           </button>
         )}
         {poll && (
@@ -2041,6 +2137,10 @@ function NoticeCard({
           const effectiveSeenCount = Math.max(0, (read.read_count || 0) - (authorRead ? 1 : 0));
           const avatarPreviews = previews.filter((x: Row) => x.profile_id !== n.author_id);
 
+          if (effectiveSeenCount === 0 && avatarPreviews.length === 0) {
+            return null;
+          }
+
           return canViewReaders ? (
             <button
               ref={seenBtnRef}
@@ -2100,18 +2200,21 @@ function NoticeCard({
             }}
           >
             <Heart size={19} fill={liked ? "currentColor" : "none"} />
-            <span>
-              {Math.max(
+            {(() => {
+              const count = Math.max(
                 0,
                 Number(state.like_count || 0) +
                   (liked !== !!state.is_liked ? (liked ? 1 : -1) : 0),
-              )}
-            </span>
+              );
+              return count > 0 ? <span>{count}</span> : null;
+            })()}
           </button>
           <button aria-label="View comments" onClick={onComments}>
             <MessageCircle className="notice-desktop-label" size={19} />
             <MessageSquare className="notice-mobile-label" size={19} />
-            <span>{state.comment_count || 0}</span>
+            {Number(state.comment_count || 0) > 0 && (
+              <span>{state.comment_count}</span>
+            )}
           </button>
           <button
             aria-label="Share notice"

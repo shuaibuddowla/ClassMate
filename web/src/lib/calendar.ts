@@ -54,4 +54,7 @@ export const formatStamp = (value: string) =>
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+    hour12: true,
+  })
+    .format(new Date(value))
+    .replace(/\b(am|pm)\b/i, (m) => m.toUpperCase());

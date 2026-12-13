@@ -605,27 +605,15 @@ fun UpcomingAssessmentsScreen(
                     editingAssessment = null
                 },
                 onSubmit = { item, alsoPostNotice ->
-                    // 1. Save to repository with batch isolation (instant UI update)
-                    repository.saveAssessment(item, currentBatchId).getOrThrow()
+                    // 1. Save atomically via server RPC (server formats & posts companion notice from template when requested)
+                    repository.saveAssessment(
+                        item = item,
+                        targetBatchId = currentBatchId,
+                        alsoPostNotice = alsoPostNotice && editingAssessment == null
+                    ).getOrThrow()
 
-                    // 2. Post notice in background if checked and update noticeId on assessment
-                    //    (publish_batch_notice -> post_notice already triggers the Supabase FCM push)
-                    if (alsoPostNotice) {
-                        scope.launch(Dispatchers.IO) {
-                            val validAssessmentId = item.id.ifBlank { java.util.UUID.randomUUID().toString() }
-                            val typeName = item.assessmentType.displayName
-                            val courseName = item.courseTitle.ifBlank { item.courseCode }
-                            val noticeTitle = "$typeName • $courseName"
-                            val article = if (typeName.firstOrNull()?.lowercaseChar() in listOf('a', 'e', 'i', 'o', 'u')) "An" else "A"
-                            val noticeBody = "$article $typeName has been announced. Click below to view details.\n\n[assessment_id:$validAssessmentId]"
-                            onPostNotice(noticeTitle, noticeBody, item.courseId) { noticeId ->
-                                scope.launch(Dispatchers.IO) {
-                                    repository.updateAssessmentNoticeId(validAssessmentId, noticeId, currentBatchId)
-                                }
-                            }
-                        }
-                    } else if (editingAssessment == null) {
-                        // 3. Only send standalone push alert for new assessments when not already posting a notice
+                    if (!alsoPostNotice && editingAssessment == null) {
+                        // 2. Only send standalone push alert for new assessments when not already posting a notice
                         scope.launch(Dispatchers.IO) {
                             onBroadcastPush(
                                 "📝 New ${item.assessmentType.displayName}: ${item.courseCode}",

@@ -526,7 +526,7 @@ export function Profile({
         {Boolean(ctx.transit) && (
           <button
             type="button"
-            className="settings-row mobile-hidden"
+            className="settings-row"
             onClick={() => {
               if (ctx.transit) {
                 ctx.transit();
@@ -541,6 +541,29 @@ export function Profile({
             <div className="settings-row-text">
               <span>{((ctx.batchInfo?.institution as Row)?.short_name as string) || "Campus"} Bus Transit</span>
               <small>Live bus radar, stoppage routes &amp; schedules</small>
+            </div>
+            <ChevronRight size={18} className="chevron" />
+          </button>
+        )}
+
+        {ctx.profile.role !== "teacher" && (
+          <button
+            type="button"
+            className="settings-row"
+            onClick={() => {
+              if (ctx.teachers) {
+                ctx.teachers();
+              } else {
+                location.hash = "teachers";
+              }
+            }}
+          >
+            <div className="setting-icon-box blue">
+              <GraduationCap size={18} />
+            </div>
+            <div className="settings-row-text">
+              <span>Teachers Directory</span>
+              <small>Faculty profiles, designations &amp; contact details</small>
             </div>
             <ChevronRight size={18} className="chevron" />
           </button>

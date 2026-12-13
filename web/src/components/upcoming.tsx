@@ -1021,49 +1021,24 @@ function PostAssessmentModal({
       const posterName =
         ctx.profile?.full_name?.trim() ||
         (ctx.profile?.role === "teacher" ? "Instructor" : "CR / Admin");
+      const createdAtMs = initial?.created_at || Date.now();
+      const normalizedType = type === "ct" ? "class_test" : type;
 
-      let linkedNoticeId: string | null = initial?.notice_id || null;
-
-      // Post notice first if requested so its generated notice ID is linked atomically to the assessment
-      if (alsoPostNotice && !initial) {
-        try {
-          const typeLabel =
-            ASSESSMENT_CONFIGS[type]?.label || "Assessment";
-          const courseDisplay = courseTitle || courseCode;
-          const noticeTitle = `${typeLabel} • ${courseDisplay}`;
-          const article = /^[aeiou]/i.test(typeLabel) ? "An" : "A";
-          const noticeBody = `${article} ${typeLabel} has been announced. Click below to view details.\n\n[assessment_id:${assessmentId}]`;
-
-          const noticeRow = await rpc<Row>("post_notice", {
-            title: noticeTitle,
-            body: noticeBody,
-            semester_course_id: courseOfferingId,
-            target_batch_id: ctx.batch,
-          });
-          if (noticeRow && noticeRow.id) {
-            linkedNoticeId = String(noticeRow.id);
-          }
-          qc.invalidateQueries({ queryKey: [ctx.user, ctx.batch, "notices"] });
-        } catch (noticeErr) {
-          console.warn("Could not post companion notice:", noticeErr);
-        }
-      }
-
-      const itemToSave: Assessment = {
+      const optimisticItem: Assessment = {
         id: assessmentId,
         batch_id: ctx.batch,
         course_id: courseOfferingId,
         course_code: courseCode,
         course_title: courseTitle,
-        type: type === "ct" ? "class_test" : type,
+        type: normalizedType,
         title: title.trim(),
         deadline_date: deadlineDate,
         deadline_time: deadlineTime.trim(),
         room: room.trim(),
         syllabus: syllabus.trim(),
-        notice_id: linkedNoticeId,
+        notice_id: initial?.notice_id || null,
         posted_by: initial?.posted_by || posterName,
-        created_at: initial?.created_at || Date.now(),
+        created_at: createdAtMs,
       };
 
       // Optimistic cache update for instant responsiveness
@@ -1071,21 +1046,41 @@ function PostAssessmentModal({
         [ctx.user, ctx.batch, "assessments"],
         (old = []) => {
           if (initial) {
-            return old.map((a) => (a.id === initial.id ? itemToSave : a));
+            return old.map((a) => (a.id === initial.id ? optimisticItem : a));
           }
-          return [...old, itemToSave].sort((a, b) =>
+          return [...old, optimisticItem].sort((a, b) =>
             a.deadline_date.localeCompare(b.deadline_date)
           );
         }
       );
 
-      // Upsert to classmate.assessments table in Supabase
-      const { error: upsertError } = await supabase()
-        .schema("classmate")
-        .from("assessments")
-        .upsert(itemToSave);
+      // Atomic server-side save + template-driven notice posting
+      const saved = await rpc<Assessment>("save_assessment_and_notice", {
+        p_id: assessmentId,
+        p_batch_id: ctx.batch,
+        p_course_id: courseOfferingId || null,
+        p_course_code: courseCode,
+        p_course_title: courseTitle,
+        p_type: normalizedType,
+        p_title: title.trim(),
+        p_deadline_date: deadlineDate,
+        p_deadline_time: deadlineTime.trim(),
+        p_room: room.trim(),
+        p_syllabus: syllabus.trim(),
+        p_posted_by: initial?.posted_by || posterName,
+        p_created_at: createdAtMs,
+        p_also_post_notice: Boolean(alsoPostNotice && !initial),
+      });
 
-      if (upsertError) throw upsertError;
+      if (saved?.id) {
+        qc.setQueryData<Assessment[]>(
+          [ctx.user, ctx.batch, "assessments"],
+          (old = []) => old.map((a) => (a.id === saved.id ? saved : a))
+        );
+      }
+      if (alsoPostNotice && !initial) {
+        qc.invalidateQueries({ queryKey: [ctx.user, ctx.batch, "notices"] });
+      }
 
       onSuccess();
     } catch (err: any) {

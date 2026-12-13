@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -50,50 +51,39 @@ import com.shuaib.classmate.R
 import com.shuaib.classmate.ui.assessment.PlusJakartaBold
 
 /**
- * Premium dual-frequency harmonic audio waveform visualizer for real-time voice recording.
+ * Voice-reactive, layout-stable audio level meter for real-time voice recording.
  */
 @Composable
 fun PremiumVoiceRecordingWaveform(
+    amplitude: Float,
     modifier: Modifier = Modifier,
     barCount: Int = 9,
     accentColor: Color = Color(0xFFEF4444)
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "audioWaveform")
-
-    val animProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 2f * Math.PI.toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1300, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "phase"
-    )
-
-    // Harmonic soundwave bars
-    val phaseOffsets = listOf(0.0f, 0.7f, 1.4f, 2.1f, 2.8f, 2.2f, 1.5f, 0.8f, 0.2f)
-    val minHeights = listOf(6f, 8f, 10f, 12f, 14f, 12f, 10f, 8f, 6f)
-    val maxHeights = listOf(14f, 20f, 25f, 28f, 26f, 24f, 20f, 16f, 12f)
+    val clampedAmp = amplitude.coerceIn(0f, 1f)
+    // Symmetric bell curve weights so center bars respond most strongly, outer bars gently
+    val weights = listOf(0.35f, 0.55f, 0.78f, 0.92f, 1.0f, 0.92f, 0.78f, 0.55f, 0.35f)
+    val minHeightDp = 4f
+    val maxHeightDp = 20f
 
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(3.2.dp),
+        modifier = modifier.height(22.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         for (i in 0 until barCount) {
-            val phase = phaseOffsets.getOrElse(i) { i * 0.6f }
-            val minH = minHeights.getOrElse(i) { 8f }
-            val maxH = maxHeights.getOrElse(i) { 24f }
-
-            val sin1 = kotlin.math.sin(animProgress + phase)
-            val sin2 = kotlin.math.sin(animProgress * 1.6f + phase * 1.2f)
-            val normalized = ((sin1 * 0.65f + sin2 * 0.35f + 1f) / 2f).coerceIn(0f, 1f)
-            val currentH = (minH + (maxH - minH) * normalized).dp
+            val weight = weights.getOrElse(i) { 0.6f }
+            val targetH = minHeightDp + (maxHeightDp - minHeightDp) * (clampedAmp * weight)
+            val animatedH by animateFloatAsState(
+                targetValue = targetH,
+                animationSpec = tween(durationMillis = 95, easing = FastOutSlowInEasing),
+                label = "voiceBar$i"
+            )
 
             Box(
                 modifier = Modifier
-                    .width(3.2.dp)
-                    .height(currentH)
+                    .width(3.dp)
+                    .height(animatedH.dp)
                     .clip(CircleShape)
                     .background(
                         Brush.verticalGradient(
@@ -110,7 +100,7 @@ fun PremiumVoiceRecordingWaveform(
 }
 
 /**
- * Pulsing glowing core with breathing ambient halo ring for active recording.
+ * Calm, layout-stable pulsing recording indicator dot.
  */
 @Composable
 fun GlowingRecordingDot(
@@ -119,45 +109,30 @@ fun GlowingRecordingDot(
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "dotGlow")
 
-    val haloScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 2.1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(850, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "haloScale"
-    )
     val haloAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 0.05f,
+        initialValue = 0.45f,
+        targetValue = 0.12f,
         animationSpec = infiniteRepeatable(
-            animation = tween(850, easing = FastOutSlowInEasing),
+            animation = tween(900, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "haloAlpha"
     )
 
     Box(
-        modifier = modifier.size(18.dp),
+        modifier = modifier.size(14.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Ambient outer breathing aura
         Box(
             modifier = Modifier
-                .size(9.dp)
-                .graphicsLayer {
-                    scaleX = haloScale
-                    scaleY = haloScale
-                    alpha = haloAlpha
-                }
+                .size(14.dp)
+                .graphicsLayer { alpha = haloAlpha }
                 .clip(CircleShape)
                 .background(dotColor)
         )
-        // Inner solid glowing core
         Box(
             modifier = Modifier
-                .size(9.dp)
+                .size(8.dp)
                 .clip(CircleShape)
                 .background(dotColor)
         )
@@ -170,6 +145,7 @@ fun NoticeComposerBar(
     onMessageChange: (String) -> Unit,
     voiceState: VoiceRecordingState,
     voiceTimerText: String,
+    voiceAmplitude: Float = 0f,
     onAttachDoc: () -> Unit,
     onAttachPhoto: () -> Unit,
     onVoiceClick: () -> Unit,
@@ -195,15 +171,16 @@ fun NoticeComposerBar(
         ) {
             // Main Input Bubble
             Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = if (isDark) Color(0xFF131A2A) else Color(0xFFFFFFFF),
+                shape = RoundedCornerShape(24.dp),
+                color = if (isDark) Color(0xFF141C2E) else Color(0xFFFFFFFF),
                 border = BorderStroke(
-                    width = if (voiceState == VoiceRecordingState.RECORDING || hasContent) 1.25.dp else 1.dp,
+                    width = if (voiceState != VoiceRecordingState.IDLE || hasContent) 1.35.dp else 1.dp,
                     color = when {
-                        voiceState == VoiceRecordingState.RECORDING -> accentRed.copy(alpha = 0.7f)
-                        hasContent -> primaryColor.copy(alpha = if (isDark) 0.55f else 0.4f)
-                        isDark -> Color(0x2EFFFFFF)
-                        else -> Color(0x1A0F172A)
+                        voiceState == VoiceRecordingState.RECORDING -> accentRed.copy(alpha = 0.72f)
+                        voiceState == VoiceRecordingState.TRANSCRIBING -> primaryColor.copy(alpha = 0.65f)
+                        hasContent -> primaryColor.copy(alpha = if (isDark) 0.5f else 0.35f)
+                        isDark -> Color(0x28FFFFFF)
+                        else -> Color(0x1F0F172A)
                     }
                 ),
                 shadowElevation = if (isDark) 4.dp else 2.dp,
@@ -214,145 +191,172 @@ fun NoticeComposerBar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                        .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    // Left / Middle Content: Text Field OR Voice State
-                    Box(
+                    // Left / Middle Content: Live Text Field + Status Strip
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(start = 6.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .padding(end = 6.dp)
                     ) {
-                        when (voiceState) {
-                            VoiceRecordingState.IDLE -> {
-                                BasicTextField(
-                                    value = messageText,
-                                    onValueChange = onMessageChange,
-                                    textStyle = TextStyle(
-                                        fontSize = 15.sp,
-                                        fontFamily = PlusJakartaBold,
-                                        fontWeight = FontWeight.Normal,
-                                        color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-                                        lineHeight = 21.sp
-                                    ),
-                                    cursorBrush = SolidColor(primaryColor),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 24.dp, max = 130.dp),
-                                    decorationBox = { innerTextField ->
-                                        if (messageText.isEmpty()) {
-                                            Text(
-                                                text = if (hasAttachments) "Add a caption (optional)…" else "Notice message · English, Banglish…",
-                                                fontSize = 14.5.sp,
-                                                fontFamily = PlusJakartaBold,
-                                                fontWeight = FontWeight.Normal,
-                                                color = if (isDark) Color(0xFF64748B) else Color(0xFF94A3B8),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        innerTextField()
-                                    }
-                                )
-                            }
-
-                            VoiceRecordingState.RECORDING -> {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    GlowingRecordingDot(dotColor = accentRed)
-                                    Spacer(modifier = Modifier.width(8.dp))
+                        BasicTextField(
+                            value = messageText,
+                            onValueChange = onMessageChange,
+                            enabled = voiceState != VoiceRecordingState.TRANSCRIBING,
+                            readOnly = voiceState == VoiceRecordingState.RECORDING,
+                            textStyle = TextStyle(
+                                fontSize = 15.sp,
+                                fontFamily = PlusJakartaBold,
+                                fontWeight = FontWeight.Normal,
+                                color = when {
+                                    voiceState == VoiceRecordingState.TRANSCRIBING ->
+                                        (if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569))
+                                    isDark -> Color(0xFFF8FAFC)
+                                    else -> Color(0xFF0F172A)
+                                },
+                                lineHeight = 22.sp
+                            ),
+                            cursorBrush = SolidColor(primaryColor),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 26.dp, max = 136.dp)
+                                .padding(vertical = 2.dp),
+                            decorationBox = { innerTextField ->
+                                if (messageText.isEmpty()) {
                                     Text(
-                                        text = voiceTimerText,
+                                        text = when {
+                                            voiceState == VoiceRecordingState.RECORDING -> "Listening… speak naturally"
+                                            voiceState == VoiceRecordingState.TRANSCRIBING -> "Organizing your notice…"
+                                            hasAttachments -> "Add a caption (optional)…"
+                                            else -> "Write notice · English or বাংলা…"
+                                        },
                                         fontSize = 14.5.sp,
                                         fontFamily = PlusJakartaBold,
-                                        fontWeight = FontWeight.Bold,
-                                        color = accentRed
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    // Smooth premium dynamic soundwave animation
-                                    PremiumVoiceRecordingWaveform(
-                                        barCount = 9,
-                                        accentColor = accentRed
-                                    )
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    Text(
-                                        text = "Recording…",
-                                        fontSize = 12.sp,
-                                        fontFamily = PlusJakartaBold,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+                                        fontWeight = FontWeight.Normal,
+                                        color = when {
+                                            voiceState == VoiceRecordingState.RECORDING -> accentRed.copy(alpha = 0.8f)
+                                            voiceState == VoiceRecordingState.TRANSCRIBING -> primaryColor.copy(alpha = 0.85f)
+                                            isDark -> Color(0xFF64748B)
+                                            else -> Color(0xFF94A3B8)
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                innerTextField()
                             }
+                        )
 
-                            VoiceRecordingState.TRANSCRIBING -> {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        color = primaryColor,
-                                        strokeWidth = 2.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "✨ Transcribing with Gemini…",
-                                        fontSize = 13.5.sp,
-                                        fontFamily = PlusJakartaBold,
-                                        fontWeight = FontWeight.Bold,
-                                        color = primaryColor
-                                    )
-                                }
+                        if (voiceState == VoiceRecordingState.RECORDING) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                GlowingRecordingDot(dotColor = accentRed)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = voiceTimerText,
+                                    fontSize = 12.sp,
+                                    fontFamily = PlusJakartaBold,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accentRed
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                PremiumVoiceRecordingWaveform(
+                                    amplitude = voiceAmplitude,
+                                    barCount = 9,
+                                    accentColor = accentRed
+                                )
+                                Spacer(modifier = Modifier.weight(1f))
+                                Text(
+                                    text = "Live",
+                                    fontSize = 11.sp,
+                                    fontFamily = PlusJakartaBold,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = accentRed.copy(alpha = 0.85f)
+                                )
+                            }
+                        } else if (voiceState == VoiceRecordingState.TRANSCRIBING) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    color = primaryColor,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Organizing & polishing with AI…",
+                                    fontSize = 12.sp,
+                                    fontFamily = PlusJakartaBold,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primaryColor
+                                )
                             }
                         }
                     }
 
-                    // Inside Bubble Action Icons (📎 Document & 📷 Photos, plus 🎙️ if text present)
+                    // Inside Bubble Action Icons (PDF, Photos, and 1-tap Mic when content exists)
                     if (voiceState == VoiceRecordingState.IDLE) {
+                        val pillBg = if (isDark) Color(0xFF1E293B) else Color(0xFFF1F5F9)
+                        val iconTint = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(bottom = 1.dp)
                         ) {
-                            IconButton(
+                            Surface(
                                 onClick = onAttachDoc,
-                                modifier = Modifier.size(36.dp)
+                                shape = CircleShape,
+                                color = pillBg,
+                                modifier = Modifier.size(34.dp)
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_attach),
-                                    contentDescription = "Attach PDF",
-                                    tint = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            IconButton(
-                                onClick = onAttachPhoto,
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_gallery_photo),
-                                    contentDescription = "Attach Photos",
-                                    tint = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            // If user already typed text or attached media, keep mic icon 1-tap accessible
-                            if (hasContent) {
-                                IconButton(
-                                    onClick = onVoiceClick,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
+                                Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_mic),
-                                        contentDescription = "Voice Dictation",
-                                        tint = primaryColor,
-                                        modifier = Modifier.size(20.dp)
+                                        painter = painterResource(R.drawable.ic_attach),
+                                        contentDescription = "Attach PDF",
+                                        tint = iconTint,
+                                        modifier = Modifier.size(18.dp)
                                     )
+                                }
+                            }
+
+                            Surface(
+                                onClick = onAttachPhoto,
+                                shape = CircleShape,
+                                color = pillBg,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_gallery_photo),
+                                        contentDescription = "Attach Photos",
+                                        tint = iconTint,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            if (hasContent) {
+                                Surface(
+                                    onClick = onVoiceClick,
+                                    shape = CircleShape,
+                                    color = primaryColor.copy(alpha = if (isDark) 0.18f else 0.12f),
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_mic),
+                                            contentDescription = "Voice Dictation",
+                                            tint = primaryColor,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
