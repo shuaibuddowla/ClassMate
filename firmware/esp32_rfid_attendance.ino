@@ -19,10 +19,10 @@ struct WiFiNetwork {
 };
 
 // ⚠️ CONFIGURED WI-FI NETWORKS (Automatically loops if signal lost):
+// Replace placeholders with your local Wi-Fi credentials before flashing.
 const WiFiNetwork CONFIGURED_WIFIS[] = {
-  { "Aaa",            "12345678", "Mobile hotspot"    },
-  { "CSE Class Zone", "csembstu", "CSE Class Zone"    },
-  { "CSE Lab",        "csembstu", "Dept Campus Wi-Fi" }
+  { "YOUR_PRIMARY_WIFI_SSID",   "YOUR_PRIMARY_WIFI_PASSWORD",   "Primary Wi-Fi"   },
+  { "YOUR_SECONDARY_WIFI_SSID", "YOUR_SECONDARY_WIFI_PASSWORD", "Secondary Wi-Fi" }
 };
 const size_t WIFI_NETWORK_COUNT = sizeof(CONFIGURED_WIFIS) / sizeof(CONFIGURED_WIFIS[0]);
 
