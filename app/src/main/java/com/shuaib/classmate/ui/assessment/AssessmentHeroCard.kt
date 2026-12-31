@@ -9,7 +9,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import com.shuaib.classmate.ui.design.tgPressScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,16 +108,23 @@ fun AssessmentHeroCard(
         )
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .tgPressScale(interactionSource, pressedScale = 0.975f)
             .shadow(
                 elevation = if (isDark) 8.dp else 4.dp,
                 shape = RoundedCornerShape(22.dp),
                 spotColor = if (isDark) Color(0x604F46E5) else Color(0x254F46E5)
             )
             .clip(RoundedCornerShape(22.dp))
-            .clickable { onClick() },
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true),
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.Transparent

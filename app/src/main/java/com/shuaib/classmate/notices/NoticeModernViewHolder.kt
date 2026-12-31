@@ -176,10 +176,11 @@ class NoticeModernViewHolder(
         currentModel = model
         tvTitle.text = model.title
 
-        // Expand/Collapse click
+        // Expand/Collapse click (restored clean tap behavior — no unwanted long-press menu)
         noticeCardSurface.setOnClickListener {
             callbacks.onCardClick(model)
         }
+        noticeCardSurface.setOnLongClickListener(null)
 
         // Options Menu
         btnOptions.visibility = View.VISIBLE
@@ -237,7 +238,15 @@ class NoticeModernViewHolder(
                     .into(ivPreview)
 
                 ivPreview.setOnClickListener {
-                    callbacks.onOpenImages(imageUrls, 0)
+                    if (imageUrls.size == 1) {
+                        com.shuaib.classmate.ui.design.TelegramPhotoViewerDialog.show(
+                            context = itemView.context,
+                            imageUrl = imageUrls.first(),
+                            title = model.title
+                        )
+                    } else {
+                        callbacks.onOpenImages(imageUrls, 0)
+                    }
                 }
             }
         } else {

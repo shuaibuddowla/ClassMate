@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Recorded by Batch Admin"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Entry time"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
@@ -56,7 +56,7 @@
         android:layout_height="wrap_content"
         android:hint="Amount *"
         app:prefixText="৳ "
-        app:prefixTextColor="@color/cm_primary"
+        app:prefixTextColor="?attr/cmPrimary"
         app:boxBackgroundMode="outline">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:inputType="numberDecimal"
             android:imeOptions="actionNext"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -81,7 +81,7 @@
             android:layout_height="wrap_content"
             android:inputType="textCapSentences"
             android:imeOptions="actionNext"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -97,7 +97,7 @@
             android:layout_height="wrap_content"
             android:inputType="textPersonName"
             android:imeOptions="actionDone"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
 </LinearLayout>

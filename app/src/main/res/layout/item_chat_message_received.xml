@@ -30,7 +30,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:gravity="center"
-                android:textColor="@color/cm_on_primary"
+                android:textColor="?attr/cmOnPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -69,7 +69,7 @@
                 android:id="@+id/tvForwarded"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11sp"
                 android:textStyle="italic"
                 android:visibility="gone" />
@@ -96,7 +96,7 @@
                 <View
                     android:layout_width="3dp"
                     android:layout_height="match_parent"
-                    android:background="@color/cm_primary" />
+                    android:background="?attr/cmPrimary" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -109,7 +109,7 @@
                         android:id="@+id/tvReplySender"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -119,7 +119,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -150,7 +150,7 @@
                 android:id="@+id/tvMessageText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="15sp" />
 
             <FrameLayout
@@ -174,7 +174,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"
                     android:text="edited"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="9sp"
                     android:visibility="gone" />
 
@@ -182,7 +182,7 @@
                     android:id="@+id/tvTimestamp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="10sp" />
 
                 <!-- Add hidden tvTicks to satisfy adapter -->

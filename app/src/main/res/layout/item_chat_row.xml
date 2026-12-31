@@ -23,7 +23,7 @@
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:gravity="center"
-            android:textColor="@color/cm_on_primary"
+            android:textColor="?attr/cmOnPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -34,7 +34,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_users"
-            android:tint="@color/cm_on_primary"
+            android:tint="?attr/cmOnPrimary"
             android:visibility="gone" />
 
         <View
@@ -61,7 +61,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -72,7 +72,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -87,7 +87,7 @@
             android:id="@+id/tvTimestamp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="12sp" />
 
         <FrameLayout
@@ -103,7 +103,7 @@
                 android:gravity="center"
                 android:minWidth="22dp"
                 android:paddingHorizontal="6dp"
-                android:textColor="@color/cm_on_primary"
+                android:textColor="?attr/cmOnPrimary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -113,7 +113,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_send"
-                android:tint="@color/cm_primary"
+                android:tint="?attr/cmPrimary"
                 android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>

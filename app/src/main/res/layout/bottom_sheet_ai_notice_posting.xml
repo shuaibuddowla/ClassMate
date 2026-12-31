@@ -51,7 +51,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Publishing Notice"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -62,7 +62,7 @@
         android:layout_marginTop="2dp"
         android:layout_marginBottom="16dp"
         android:text="ClassMate AI is preparing and broadcasting your notice"
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="13sp" />
 
     <!-- Step 1: Content Analysis -->
@@ -83,7 +83,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/cm_primary" />
+                android:indeterminateTint="?attr/cmPrimary" />
             <ImageView
                 android:id="@+id/ivStep1Done"
                 android:layout_width="22dp"
@@ -107,14 +107,14 @@
                 android:text="Analyzing notice text"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_primary" />
+                android:textColor="?attr/cmTextPrimary" />
             <TextView
                 android:id="@+id/tvStep1Sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Understanding content, intent, and language"
                 android:textSize="12sp"
-                android:textColor="@color/cm_text_muted" />
+                android:textColor="?attr/cmTextMuted" />
         </LinearLayout>
     </LinearLayout>
 
@@ -136,7 +136,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/cm_primary"
+                android:indeterminateTint="?attr/cmPrimary"
                 android:visibility="gone" />
             <ImageView
                 android:id="@+id/ivStep2Pending"
@@ -144,7 +144,7 @@
                 android:layout_height="16dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_sparkle"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
             <ImageView
                 android:id="@+id/ivStep2Done"
                 android:layout_width="22dp"
@@ -168,14 +168,14 @@
                 android:text="Detecting title with ClassMate AI"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_secondary" />
+                android:textColor="?attr/cmTextSecondary" />
             <TextView
                 android:id="@+id/tvStep2Sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Generating concise title and formatting message"
                 android:textSize="12sp"
-                android:textColor="@color/cm_text_muted" />
+                android:textColor="?attr/cmTextMuted" />
         </LinearLayout>
     </LinearLayout>
 
@@ -223,7 +223,7 @@
                 android:layout_height="wrap_content"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_primary" />
+                android:textColor="?attr/cmTextPrimary" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -246,7 +246,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/cm_primary"
+                android:indeterminateTint="?attr/cmPrimary"
                 android:visibility="gone" />
             <ImageView
                 android:id="@+id/ivStep3Pending"
@@ -254,7 +254,7 @@
                 android:layout_height="16dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_open_external"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
             <ImageView
                 android:id="@+id/ivStep3Done"
                 android:layout_width="22dp"
@@ -278,14 +278,14 @@
                 android:text="Uploading attachments"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_muted" />
+                android:textColor="?attr/cmTextMuted" />
             <TextView
                 android:id="@+id/tvStep3Sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Uploading document or photo..."
                 android:textSize="12sp"
-                android:textColor="@color/cm_text_muted" />
+                android:textColor="?attr/cmTextMuted" />
         </LinearLayout>
     </LinearLayout>
 
@@ -307,7 +307,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/cm_primary"
+                android:indeterminateTint="?attr/cmPrimary"
                 android:visibility="gone" />
             <ImageView
                 android:id="@+id/ivStep4Pending"
@@ -339,14 +339,14 @@
                 android:text="Broadcasting to batch"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_muted" />
+                android:textColor="?attr/cmTextMuted" />
             <TextView
                 android:id="@+id/tvStep4Sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Publishing notice and notifying batch members"
                 android:textSize="12sp"
-                android:textColor="@color/cm_text_muted" />
+                android:textColor="?attr/cmTextMuted" />
         </LinearLayout>
     </LinearLayout>
 
@@ -358,7 +358,7 @@
         android:layout_height="48dp"
         android:text="Continue in background"
         android:textSize="13sp"
-        android:textColor="@color/cm_primary"
+        android:textColor="?attr/cmPrimary"
         app:cornerRadius="12dp" />
 
 </LinearLayout>

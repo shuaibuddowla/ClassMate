@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -65,5 +65,5 @@
         android:layout_width="match_parent"
         android:layout_height="0.6dp"
         android:layout_marginStart="70dp"
-        android:background="@color/cm_divider" />
+        android:background="?attr/cmDivider" />
 </LinearLayout>

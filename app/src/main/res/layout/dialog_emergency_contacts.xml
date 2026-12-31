@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/plus_jakarta_sans_bold"
                 android:text="Emergency Hotlines"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="20sp" />
 
             <TextView
@@ -45,7 +45,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="One-tap direct dial for campus &amp; medical emergencies"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -60,7 +60,7 @@
             android:focusable="true"
             android:padding="6dp"
             android:src="@drawable/ic_close"
-            app:tint="@color/cm_text_secondary"
+            app:tint="?attr/cmTextSecondary"
             android:contentDescription="Close" />
     </RelativeLayout>
 

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_bg">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -39,7 +39,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@string/back"
                     android:src="@drawable/ic_chevron_left"
-                    app:tint="@color/cm_text_primary" />
+                    app:tint="?attr/cmTextPrimary" />
             </FrameLayout>
 
             <LinearLayout
@@ -54,7 +54,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Question Bank"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
@@ -64,7 +64,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:text="Past exam &amp; CT questions"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -81,11 +81,11 @@
                 android:paddingStart="9dp"
                 android:paddingEnd="11dp"
                 android:text="Upload"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="13.5sp"
                 android:textStyle="bold"
                 android:visibility="gone"
-                app:drawableTint="@color/cm_primary"
+                app:drawableTint="?attr/cmPrimary"
                 tools:visibility="visible" />
         </LinearLayout>
 
@@ -178,7 +178,7 @@
                         android:layout_height="64dp"
                         android:alpha="0.35"
                         android:src="@drawable/ic_result"
-                        app:tint="@color/cm_text_secondary" />
+                        app:tint="?attr/cmTextSecondary" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -186,7 +186,7 @@
                         android:layout_marginTop="16dp"
                         android:gravity="center"
                         android:text="No question papers yet.\nBe the first to upload one!"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="14sp" />
                 </LinearLayout>
             </FrameLayout>

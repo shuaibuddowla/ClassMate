@@ -46,4 +46,18 @@ object BlurHelper {
      * Radius is smaller to avoid overwhelming card content.
      */
     fun applyCardBlur(view: View) = applyBackdropBlur(view, radiusX = 12f, radiusY = 12f)
+
+    /**
+     * Apply a Telegram-style frosted glass surface to top headers or floating bars.
+     * Uses native RenderEffect blur on Android 12+ and clean translucent tinting on older APIs.
+     */
+    fun applyGlassHeader(view: View, isDark: Boolean) {
+        val tint = if (isDark) {
+            android.graphics.Color.argb(214, 10, 15, 26)
+        } else {
+            android.graphics.Color.argb(222, 255, 255, 255)
+        }
+        view.setBackgroundColor(tint)
+        applyBackdropBlur(view, radiusX = 24f, radiusY = 24f)
+    }
 }

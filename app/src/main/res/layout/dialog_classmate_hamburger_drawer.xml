@@ -66,7 +66,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.03"
                     android:text="classmate"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
@@ -77,7 +77,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.03"
                     android:text="."
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="24sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -93,7 +93,7 @@
                 android:focusable="true"
                 android:padding="6dp"
                 android:src="@drawable/ic_close"
-                app:tint="@color/cm_text_secondary"
+                app:tint="?attr/cmTextSecondary"
                 android:contentDescription="Close drawer" />
         </RelativeLayout>
 
@@ -106,8 +106,8 @@
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/cm_border"
-            app:cardBackgroundColor="@color/cm_background">
+            app:strokeColor="?attr/cmBorder"
+            app:cardBackgroundColor="?attr/cmBg">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -137,7 +137,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/plus_jakarta_sans_bold"
                         android:textSize="15sp"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:maxLines="1"
                         android:ellipsize="end"
                         tools:text="Khosh Afroza Akter" />
@@ -148,7 +148,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:textSize="12sp"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:maxLines="1"
                         android:ellipsize="end"
                         tools:text="CE25057 · cse 22" />
@@ -176,7 +176,7 @@
             android:textSize="11sp"
             android:fontFamily="@font/plus_jakarta_sans_bold"
             android:letterSpacing="0.08"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:layout_marginBottom="8dp" />
 
         <!-- Item: Batchmates -->
@@ -218,7 +218,7 @@
                     android:text="Batchmates"
                     android:textSize="14.5sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -226,14 +226,14 @@
                     android:layout_marginTop="1dp"
                     android:text="Student roster, rolls &amp; contact info"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
         </LinearLayout>
 
         <!-- Item: Student Fund -->
@@ -275,7 +275,7 @@
                     android:text="Student Fund"
                     android:textSize="14.5sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -283,21 +283,21 @@
                     android:layout_marginTop="1dp"
                     android:text="Treasury balance, collections &amp; expenses"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
         </LinearLayout>
 
         <!-- Divider -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="@color/cm_border"
+            android:background="?attr/cmBorder"
             android:layout_marginVertical="10dp" />
 
         <!-- SECTION: CAMPUS & ACADEMIC -->
@@ -308,7 +308,7 @@
             android:textSize="11sp"
             android:fontFamily="@font/plus_jakarta_sans_bold"
             android:letterSpacing="0.08"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:layout_marginBottom="8dp" />
 
         <!-- Item: MBSTU Bus Transit -->
@@ -350,7 +350,7 @@
                     android:text="MBSTU Bus Transit"
                     android:textSize="14.5sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -358,14 +358,14 @@
                     android:layout_marginTop="1dp"
                     android:text="Live bus radar, schedule &amp; routes"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
         </LinearLayout>
 
         <!-- Item: Teachers Directory -->
@@ -407,7 +407,7 @@
                     android:text="Teachers Directory"
                     android:textSize="14.5sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -415,21 +415,21 @@
                     android:layout_marginTop="1dp"
                     android:text="Faculty contacts &amp; assigned courses"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
         </LinearLayout>
 
         <!-- Divider -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="@color/cm_border"
+            android:background="?attr/cmBorder"
             android:layout_marginVertical="10dp" />
 
         <!-- SECTION: CAMPUS TOOLS -->
@@ -440,7 +440,7 @@
             android:textSize="11sp"
             android:fontFamily="@font/plus_jakarta_sans_bold"
             android:letterSpacing="0.08"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:layout_marginBottom="8dp" />
 
         <!-- Item: Routine Export -->
@@ -482,7 +482,7 @@
                     android:text="Export Class Routine"
                     android:textSize="14.5sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -490,14 +490,14 @@
                     android:layout_marginTop="1dp"
                     android:text="Share weekly routine via WhatsApp"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
         </LinearLayout>
 
         <!-- Item: Blood Donor Directory -->
@@ -539,7 +539,7 @@
                     android:text="Blood Donor Directory"
                     android:textSize="14.5sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -547,14 +547,14 @@
                     android:layout_marginTop="1dp"
                     android:text="Campus emergency blood donors"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
         </LinearLayout>
 
         <!-- Item: Emergency Hotlines -->
@@ -596,7 +596,7 @@
                     android:text="Emergency Hotlines"
                     android:textSize="14.5sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -604,14 +604,14 @@
                     android:layout_marginTop="1dp"
                     android:text="Proctor, Medical Center &amp; Ambulance"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <ImageView
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
         </LinearLayout>
 
         <!-- Footer -->
@@ -623,7 +623,7 @@
             android:layout_marginTop="24dp"
             android:text="ClassMate · MBSTU Student Companion"
             android:textSize="11.5sp"
-            android:textColor="@color/cm_text_muted" />
+            android:textColor="?attr/cmTextMuted" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

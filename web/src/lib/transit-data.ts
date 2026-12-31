@@ -44,7 +44,7 @@ export const MBSTU_BUS_SCHEDULES: Record<string, MbstuBusSchedule> = {
     toCampusMin: 8 * 60 + 30,
     campusToDistrict: ["8:00 AM", "9:00 AM", "1:10 PM", "2:30 PM"],
     districtToCampus: ["8:30 AM", "9:30 AM", "1:40 PM", "3:00 PM"],
-    pilotContact: "",
+    pilotContact: "01732102369",
   },
   SB0002: {
     busId: "SB0002",
@@ -123,18 +123,71 @@ export const MBSTU_BUS_SCHEDULES: Record<string, MbstuBusSchedule> = {
     districtToCampus: ["3:00 PM", "4:40 PM", "5:45 PM", "7:00 PM"],
     pilotContact: "01710802028",
   },
-  SB5488: {
-    busId: "SB5488",
-    nameBn: "রাখালী",
-    fromCampus: "2:30 PM",
-    toCampus: "3:00 PM",
-    fromCampusMin: 14 * 60 + 30,
-    toCampusMin: 15 * 60,
-    campusToDistrict: ["2:30 PM", "4:10 PM", "5:15 PM", "6:20 PM"],
-    districtToCampus: ["3:00 PM", "4:40 PM", "5:45 PM", "7:00 PM"],
-    pilotContact: "01710802028",
-  },
 };
+
+/**
+ * Official MBSTU Wheels Off-Day / Holiday bus schedule
+ * Verified directly from https://transport.mbstu.ac.bd/api/bus-schedule/
+ * Applied on all weekends (Thu/Fri) AND all university/class holidays in the calendar.
+ */
+export const MBSTU_OFFDAY_TRIPS: Record<string, { campus: string[]; city: string[]; pilotContact?: string }> = {
+  SB0001: { campus: [], city: [], pilotContact: "01732102369" },
+  SB0002: {
+    campus: ["9:00 AM", "12:00 PM", "4:30 PM", "6:00 PM"],
+    city: ["9:30 AM", "12:30 PM", "5:30 PM", "7:00 PM"],
+    pilotContact: "01721162819",
+  },
+  SB0003: { campus: ["4:30 PM"], city: ["5:00 PM"], pilotContact: "01716658738" },
+  SB0005: { campus: [], city: [], pilotContact: "01799148449" },
+  SB0009: { campus: ["2:30 PM", "8:20 PM"], city: ["3:00 PM", "9:00 PM"], pilotContact: "01719221530" },
+  SB0010: {
+    campus: ["9:00 AM", "12:00 PM", "4:30 PM", "6:00 PM"],
+    city: ["9:30 AM", "12:30 PM", "5:30 PM", "7:00 PM"],
+    pilotContact: "01688686781",
+  },
+  SB5442: { campus: [], city: [], pilotContact: "01710802028" },
+  SB5448: { campus: [], city: [], pilotContact: "01710802028" },
+};
+
+export function normalizeBusId(rawId: string): string {
+  const id = String(rawId || "").trim().toUpperCase();
+  return id === "SB5488" ? "SB5448" : id;
+}
+
+export function buildOffDayBusSchedules(nowMin: number = getTangailMinutes()): Record<string, MbstuBusSchedule> {
+  const out: Record<string, MbstuBusSchedule> = {};
+  for (const [id, trips] of Object.entries(MBSTU_OFFDAY_TRIPS)) {
+    const base = MBSTU_BUS_SCHEDULES[id];
+    if (!base) continue;
+    const nf = computeNextDeparture(trips.campus, nowMin);
+    const nt = computeNextDeparture(trips.city, nowMin);
+    out[id] = {
+      ...base,
+      fromCampus: nf.str,
+      toCampus: nt.str,
+      fromCampusMin: nf.min,
+      toCampusMin: nt.min,
+      campusToDistrict: trips.campus,
+      districtToCampus: trips.city,
+      pilotContact: trips.pilotContact || base.pilotContact || "",
+    };
+  }
+  return out;
+}
+
+export function sanitizeBusScheduleMap(
+  input: Record<string, MbstuBusSchedule> | null | undefined,
+): Record<string, MbstuBusSchedule> {
+  if (!input || typeof input !== "object") return {};
+  const out: Record<string, MbstuBusSchedule> = {};
+  for (const [rawKey, val] of Object.entries(input)) {
+    const key = normalizeBusId(rawKey);
+    if (!key || !val) continue;
+    if (key === "SB5448" && rawKey.toUpperCase() === "SB5488" && out.SB5448) continue;
+    out[key] = { ...val, busId: key };
+  }
+  return out;
+}
 
 export function parseScheduleTimeToMinutes(tStr: string): number | null {
   const m = tStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);

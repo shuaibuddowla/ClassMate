@@ -3,10 +3,10 @@
     android:color="#40FFFFFF">
     <item>
         <shape android:shape="oval">
-            <solid android:color="@color/cm_primary" />
+            <solid android:color="?attr/cmPrimary" />
             <stroke
                 android:width="2.5dp"
-                android:color="@color/cm_surface" />
+                android:color="?attr/cmSurface" />
         </shape>
     </item>
 </ripple>

@@ -99,16 +99,16 @@ class LibrarySearchFragment : Fragment() {
         binding.btnBack.applyClickAnimation {
             findNavController().navigateUp()
         }
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                currentQuery = s?.toString().orEmpty().trim()
+        com.shuaib.classmate.ui.search.ClassMateSearchUi.attach(
+            container = binding.searchContainer,
+            input = binding.etSearch,
+            icon = binding.ivLibrarySearchIcon,
+            clearButton = binding.btnClearSearch,
+            onQueryChanged = { raw ->
+                currentQuery = raw.trim()
                 updateResults()
             }
-
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
+        )
     }
 
     private fun setupFilters() {

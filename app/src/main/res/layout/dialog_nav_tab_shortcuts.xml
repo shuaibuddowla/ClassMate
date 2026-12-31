@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Shortcuts"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
             android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_close"
-            app:tint="@color/cm_text_muted"
+            app:tint="?attr/cmTextMuted"
             android:contentDescription="Close" />
     </LinearLayout>
 

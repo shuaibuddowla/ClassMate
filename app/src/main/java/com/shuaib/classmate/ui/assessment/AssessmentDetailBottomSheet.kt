@@ -79,8 +79,9 @@ fun AssessmentDetailBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-        containerColor = if (isDark) Color(0xFF0B1120) else Color(0xFFFFFFFF),
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        containerColor = if (isDark) Color(0xFF111827) else Color(0xFFF3F4F6),
+        tonalElevation = 0.dp,
         modifier = Modifier
             .statusBarsPadding()
             .padding(top = 24.dp),

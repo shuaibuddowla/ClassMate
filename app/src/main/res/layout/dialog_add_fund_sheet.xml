@@ -19,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Record Transaction"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
                     android:layout_weight="1"
                     android:checked="true"
                     android:text="Deposit (+)"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
 
                 <RadioButton
                     android:id="@+id/rbManualExpense"
@@ -56,7 +56,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Expense (-)"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
             </RadioGroup>
 
             <!-- Student selection (Deposit mode only) -->
@@ -77,7 +77,7 @@
                     android:inputType="text"
                     android:imeOptions="actionNext"
                     android:completionThreshold="1"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Amount input -->
@@ -88,7 +88,7 @@
                 android:layout_marginTop="8dp"
                 android:hint="Amount *"
                 app:prefixText="৳ "
-                app:prefixTextColor="@color/cm_primary"
+                app:prefixTextColor="?attr/cmPrimary"
                 app:boxBackgroundMode="outline">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -97,7 +97,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="numberDecimal"
                     android:imeOptions="actionNext"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Title / Reason input -->
@@ -115,7 +115,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="textCapSentences"
                     android:imeOptions="actionDone"
-                    android:textColor="@color/cm_text_primary" />
+                    android:textColor="?attr/cmTextPrimary" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Quick reason chips -->

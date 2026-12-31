@@ -2,7 +2,7 @@
 <!-- C:/Users/USER/AndroidStudioProjects/ClassMate/app/src/main/res/drawable/bg_icon_container.xml -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <gradient
-        android:startColor="@color/cm_primary"
+        android:startColor="?attr/cmPrimary"
         android:endColor="@color/cm_accent"
         android:angle="135"/>
     <corners android:radius="14dp"/>

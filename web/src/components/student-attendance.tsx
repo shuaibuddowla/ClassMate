@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ChevronRight, Menu, RefreshCw } from "lucide-react";
 import { rpc } from "@/lib/api";
 import { type Context } from "./app";
 import { ErrorBox, Skeleton } from "./ui";
@@ -34,14 +35,33 @@ interface StudentAttendanceResponse {
   courses: StudentCourseAttendance[];
 }
 
-function healthColor(pct: number): string {
-  if (pct >= 75) return "var(--green, #22c55e)";
-  if (pct >= 60) return "var(--amber, #f59e0b)";
-  return "var(--red, #ef4444)";
+function statusMeta(pct: number) {
+  if (pct >= 75) {
+    return {
+      color: "#059669",
+      bg: "rgba(16, 185, 129, 0.1)",
+      bar: "#10b981",
+      label: "Eligible",
+    };
+  }
+  if (pct >= 60) {
+    return {
+      color: "#b45309",
+      bg: "rgba(245, 158, 11, 0.12)",
+      bar: "#f59e0b",
+      label: "Warning",
+    };
+  }
+  return {
+    color: "#dc2626",
+    bg: "rgba(239, 68, 68, 0.1)",
+    bar: "#ef4444",
+    label: "At Risk",
+  };
 }
 
 export default function StudentAttendanceDashboard({ ctx }: { ctx: Context }) {
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [openCourseId, setOpenCourseId] = useState<string | null>(null);
   const [showAllHistory, setShowAllHistory] = useState<Record<string, boolean>>({});
 
   const query = useQuery({
@@ -66,147 +86,133 @@ export default function StudentAttendanceDashboard({ ctx }: { ctx: Context }) {
 
   const data = query.data;
   const courses = data?.courses || [];
-  const overallPercentage = data?.overall_percentage ?? 0;
+  const overallPct = data?.overall_percentage ?? 0;
   const totalHeld = data?.total_classes_held ?? 0;
   const totalAttended = data?.total_classes_attended ?? 0;
-
-  const activeCourse =
-    courses.length === 1
-      ? courses[0]
-      : courses.find((c) => c.semester_course_id === selectedCourseId);
-
-  const displayPct = activeCourse ? activeCourse.percentage : overallPercentage;
-  const displayColor = healthColor(displayPct);
-  const healthBadge =
-    displayPct >= 75
-      ? { label: "Eligible", className: "badge-eligible" }
-      : displayPct >= 60
-      ? { label: "Warning", className: "badge-warning" }
-      : { label: "At Risk", className: "badge-risk" };
-
-  const summaryText = activeCourse
-    ? activeCourse.classes_held === 0
-      ? `No classes held yet in ${activeCourse.course_code}`
-      : `${activeCourse.classes_attended} of ${activeCourse.classes_held} classes attended in ${activeCourse.course_code}`
-    : courses.length > 1
-    ? totalHeld === 0
-      ? `No classes held yet across ${courses.length} tracked courses`
-      : `${totalAttended} of ${totalHeld} classes attended across ${courses.length} tracked courses`
-    : `${totalAttended} of ${totalHeld} classes attended`;
+  const overall = statusMeta(overallPct);
 
   return (
-    <div className="attendance-student-section">
-      {/* Top Overview Hero Card */}
-      <div className="card attendance-hero-card">
-        <div className="attendance-hero-top">
-          <div className="attendance-hero-metric">
-            <span className="attendance-hero-pct" style={{ color: displayColor }}>
-              {displayPct}%
-            </span>
-            <span className={`attendance-hero-badge ${healthBadge.className}`}>
-              {healthBadge.label}
-            </span>
-          </div>
-          <span className="attendance-hero-sub">{summaryText}</span>
+    <div className="att-page">
+      <header className="att-header">
+        <div className="page-heading-left">
+          {ctx.openDrawer && (
+            <button
+              type="button"
+              className="icon hamburger-btn"
+              aria-label="Open navigation menu"
+              onClick={ctx.openDrawer}
+            >
+              <Menu size={22} strokeWidth={2.2} />
+            </button>
+          )}
+          <h1>Attendance</h1>
         </div>
-        <div className="attendance-hero-track">
-          <div
-            className="attendance-hero-fill"
-            style={{
-              width: `${Math.min(100, Math.max(0, displayPct))}%`,
-              background: displayColor,
-            }}
-          />
+        <button
+          type="button"
+          className="att-refresh-btn"
+          onClick={() => query.refetch()}
+          disabled={query.isFetching}
+          aria-label="Refresh attendance"
+        >
+          <RefreshCw size={14} className={query.isFetching ? "spin" : undefined} />
+          <span>Refresh</span>
+        </button>
+      </header>
+
+      {/* Minimal Hero Badge */}
+      <section className="att-hero-badge">
+        <div className="att-hero-left">
+          <strong className="att-hero-pct" style={{ color: overall.color }}>
+            {overallPct}%
+          </strong>
+          <span
+            className="att-status-chip"
+            style={{ color: overall.color, background: overall.bg }}
+          >
+            {overall.label}
+          </span>
         </div>
-      </div>
+        <span className="att-hero-sub">
+          {totalAttended} / {totalHeld} classes · {courses.length}{" "}
+          {courses.length === 1 ? "course" : "courses"}
+        </span>
+      </section>
 
-      <div className="attendance-section-heading">
-        <span>TRACKED COURSES</span>
-      </div>
-
-      {/* List of course cards */}
+      {/* Coursewise Collapsible List */}
       {courses.length === 0 ? (
-        <div className="card attendance-empty-msg">
-          <p>No courses are currently tracking attendance in this batch.</p>
+        <div className="att-empty-card">
+          <p>No attendance records yet.</p>
         </div>
       ) : (
-        <div className="attendance-courses-list">
+        <div className="att-course-list">
           {courses.map((c) => {
-            const isSelected = selectedCourseId === c.semester_course_id;
+            const isOpen = openCourseId === c.semester_course_id;
             const pct = c.percentage ?? 0;
-            const barColor = healthColor(pct);
-            const courseBadgeClass =
-              pct >= 75
-                ? "badge-eligible"
-                : pct >= 60
-                ? "badge-warning"
-                : "badge-risk";
+            const meta = statusMeta(pct);
             const history = c.history || [];
 
             return (
-              <div
+              <article
                 key={c.semester_course_id}
-                className={`attendance-course-card ${isSelected ? "selected" : ""}`}
-                style={{ "--accent-color": barColor } as React.CSSProperties}
+                className={`att-course-card ${isOpen ? "open" : ""}`}
               >
-                <div
-                  className="attendance-course-header"
-                  role="button"
-                  tabIndex={0}
+                <button
+                  type="button"
+                  className="att-course-btn"
                   onClick={() =>
-                    setSelectedCourseId(isSelected ? null : c.semester_course_id)
+                    setOpenCourseId(isOpen ? null : c.semester_course_id)
                   }
+                  aria-expanded={isOpen}
                 >
-                  <div className="attendance-course-info">
-                    <div className="attendance-title-row">
-                      <h3 className="attendance-course-title">
-                        {c.course_code} — {c.course_title}
-                      </h3>
-                      <span className={`attendance-pct-pill ${courseBadgeClass}`}>
+                  <div className="att-course-row">
+                    <div className="att-course-titles">
+                      <h3>{c.course_title}</h3>
+                      <span className="att-course-meta">
+                        {c.course_code}
+                        {c.teacher_name && c.teacher_name !== "null"
+                          ? ` · ${c.teacher_name}`
+                          : ""}
+                      </span>
+                    </div>
+                    <div className="att-course-right">
+                      <span
+                        className="att-pct-badge"
+                        style={{ color: meta.color, background: meta.bg }}
+                      >
                         {pct}%
                       </span>
-                    </div>
-
-                    {c.teacher_name && c.teacher_name !== "null" && (
-                      <p className="attendance-course-teacher">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline-block", verticalAlign: "middle", marginRight: "4px" }}>
-                          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                          <circle cx="12" cy="7" r="4" />
-                        </svg>
-                        {c.teacher_name}
-                      </p>
-                    )}
-
-                    <div className="attendance-bar-row">
-                      <div className="attendance-track">
-                        <div
-                          className="attendance-fill"
-                          style={{
-                            width: `${Math.min(100, Math.max(0, pct))}%`,
-                            background: barColor,
-                          }}
-                        />
-                      </div>
-                      <span className="attendance-classes-count">
-                        {c.classes_attended} / {c.classes_held} classes
-                      </span>
-                      <span className={`attendance-chevron ${isSelected ? "rotated" : ""}`}>
-                        ❯
-                      </span>
+                      <ChevronRight
+                        size={16}
+                        className={`att-chevron ${isOpen ? "rotated" : ""}`}
+                      />
                     </div>
                   </div>
-                </div>
 
-                {/* Plain chronological list on card tap */}
-                {isSelected && (
-                  <div className="attendance-history-list">
+                  <div className="att-progress-row">
+                    <div className="att-bar-track">
+                      <div
+                        className="att-bar-fill"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, pct))}%`,
+                          background: meta.bar,
+                        }}
+                      />
+                    </div>
+                    <span className="att-count">
+                      {c.classes_attended} / {c.classes_held}
+                    </span>
+                  </div>
+                </button>
+
+                {isOpen && (
+                  <div className="att-history">
                     {history.length === 0 ? (
-                      <p className="attendance-history-empty">No class sessions recorded yet.</p>
+                      <p className="att-history-empty">No sessions recorded yet.</p>
                     ) : (
                       <>
                         {(showAllHistory[c.semester_course_id]
                           ? history
-                          : history.slice(0, 4)
+                          : history.slice(0, 6)
                         ).map((h, idx) => {
                           const dObj = new Date(h.date);
                           const dateStr = !isNaN(dObj.getTime())
@@ -216,34 +222,35 @@ export default function StudentAttendanceDashboard({ ctx }: { ctx: Context }) {
                                 day: "numeric",
                               })
                             : h.date;
-                          const timeStr = h.time ? ` · ${h.time}` : "";
-                          const isPresent = h.status === "present";
-                          const isLate = h.status === "late";
-                          const statusClass = isPresent
-                            ? "status-pill-present"
-                            : isLate
-                            ? "status-pill-late"
-                            : "status-pill-absent";
-
+                          const label =
+                            h.status === "present"
+                              ? "Present"
+                              : h.status === "late"
+                              ? "Late"
+                              : "Absent";
                           return (
                             <div
                               key={h.session_id || idx}
-                              className="attendance-history-row"
+                              className="att-history-row"
                             >
-                              <span className="attendance-history-date">
-                                {dateStr}
-                                {timeStr}
-                              </span>
-                              <span className={`attendance-history-status ${statusClass}`}>
-                                {isPresent ? "✓ Present" : isLate ? "⏰ Late" : "✗ Absent"}
+                              <div className="att-history-meta">
+                                <span>{dateStr}</span>
+                                {(h.time || h.room) && (
+                                  <small>
+                                    {[h.time, h.room].filter(Boolean).join(" · ")}
+                                  </small>
+                                )}
+                              </div>
+                              <span className={`att-history-pill ${h.status}`}>
+                                {label}
                               </span>
                             </div>
                           );
                         })}
-                        {history.length > 4 && (
+                        {history.length > 6 && (
                           <button
                             type="button"
-                            className="attendance-view-all-btn"
+                            className="att-view-all"
                             onClick={() =>
                               setShowAllHistory((prev) => ({
                                 ...prev,
@@ -253,14 +260,14 @@ export default function StudentAttendanceDashboard({ ctx }: { ctx: Context }) {
                           >
                             {showAllHistory[c.semester_course_id]
                               ? "Show less"
-                              : `View all (${history.length} sessions)  ↓`}
+                              : `Show all ${history.length} sessions`}
                           </button>
                         )}
                       </>
                     )}
                   </div>
                 )}
-              </div>
+              </article>
             );
           })}
         </div>

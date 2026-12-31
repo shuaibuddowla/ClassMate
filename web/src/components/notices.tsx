@@ -33,12 +33,16 @@ import {
   ChevronRight,
   Menu,
   RefreshCw,
+  Mic,
+  MicOff,
+  Sparkles,
 } from "lucide-react";
 import { WhatsAppText } from "@/lib/whatsapp-formatter";
 import { trackEvent } from "@/lib/analytics";
 import { edge, rpc, supabase, mutation, openFile, type Row } from "@/lib/api";
 import { readAcademic, saveAcademic } from "@/lib/cache";
 import { dhakaToday, formatStamp, parseDate, dateKey } from "@/lib/calendar";
+import { TinyAsrController, TINYASR_LANGS, type TinyAsrLang } from "@/lib/tinyasr-client";
 import type { Context } from "./app";
 import { Avatar, Confirm, Empty, ErrorBox, Form, Modal, Skeleton } from "./ui";
 import { Comments } from "./notice-comments";
@@ -146,10 +150,13 @@ export function Notices({
       ctx.courses.map((c) => c.offering_id).join(","),
     ],
     queryFn: async () => {
-      const general = await rpc<boolean>("can_post", {
-        target_batch: ctx.batch,
-        target_course: null,
-      });
+      const general =
+        ctx.profile.role !== "teacher"
+          ? await rpc<boolean>("can_post", {
+              target_batch: ctx.batch,
+              target_course: null,
+            })
+          : false;
       const courses = await Promise.all(
         ctx.courses.map(
           async (c) =>
@@ -166,7 +173,12 @@ export function Notices({
     },
   });
   const feed = useInfiniteQuery({
-    queryKey: [ctx.user, ctx.batch, "notices"],
+    queryKey: [
+      ctx.user,
+      ctx.batch,
+      "notices",
+      ctx.profile.role === "teacher" ? ctx.selectedCourse?.offering_id || "" : "all",
+    ],
     networkMode: "always",
     refetchInterval: ctx.active === false ? false : 30_000,
     initialPageParam: null as Row | null,
@@ -195,7 +207,12 @@ export function Notices({
         .order("published_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(10);
-      if (ctx.profile.role === "teacher") query = query.eq("author_id", ctx.user);
+      if (ctx.profile.role === "teacher") {
+        query = query.eq("author_id", ctx.user);
+        if (ctx.selectedCourse?.offering_id) {
+          query = query.eq("semester_course_id", ctx.selectedCourse.offering_id);
+        }
+      }
       if (pageParam)
         query = query.or(
           `published_at.lt.${pageParam.published_at},and(published_at.eq.${pageParam.published_at},id.lt.${pageParam.id})`,
@@ -500,27 +517,6 @@ export function Notices({
           </button>
         )}
       </label>
-      <div className="notice-filter-row" role="tablist" aria-label="Filter notices">
-        {(
-          [
-            { id: "all", label: "All" },
-            { id: "exams", label: "Exams" },
-            { id: "cancelled", label: "Cancelled" },
-            { id: "general", label: "General" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={filter === tab.id}
-            className={`notice-filter-chip ${filter === tab.id ? "active" : ""}`}
-            onClick={() => setFilter(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
       <ErrorBox error={error || feed.error} retry={() => feed.refetch()} />
       {feed.isPending ? (
         <>
@@ -535,7 +531,7 @@ export function Notices({
             .filter((n) =>
               `${n.title} ${n.body}`.toLowerCase().includes(search.toLowerCase()),
             );
-          if (!feed.isPending && filtered.length === 0) {
+          if (!feed.isPending && notices.length > 0 && filtered.length === 0) {
             return (
               <div className="notice-empty-filter">
                 <p>No matching notices.</p>
@@ -554,10 +550,38 @@ export function Notices({
               </div>
             );
           }
-          return filtered.map((n) => (
-            <NoticeCard
-              key={n.id}
-              notice={n}
+          const formatNoticeDay = (iso?: string | null) => {
+            if (!iso) return "";
+            const d = new Date(iso);
+            if (!Number.isFinite(d.getTime())) return "";
+            const key = d.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+            const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+            if (key === todayKey) return "Today";
+            const y = new Date();
+            y.setDate(y.getDate() - 1);
+            const yesterdayKey = y.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+            if (key === yesterdayKey) return "Yesterday";
+            return d.toLocaleDateString("en", {
+              timeZone: "Asia/Dhaka",
+              month: "short",
+              day: "numeric",
+              year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined,
+            });
+          };
+          let lastDayLabel = "";
+          return filtered.map((n) => {
+            const dayLabel = formatNoticeDay(n.published_at);
+            const showDayDivider = Boolean(dayLabel && dayLabel !== lastDayLabel);
+            lastDayLabel = dayLabel;
+            return (
+              <div className="notice-feed-item" key={n.id}>
+                {showDayDivider && (
+                  <div className="notice-day-divider" aria-label={dayLabel}>
+                    <span>{dayLabel}</span>
+                  </div>
+                )}
+                <NoticeCard
+                  notice={n}
               ctx={ctx}
               batch={ctx.batch}
               search={search}
@@ -626,7 +650,9 @@ export function Notices({
                   .catch(() => {});
               }}
             />
-          ));
+              </div>
+            );
+          });
         })()}
       </div>
       {!feed.isPending && !notices.length && (
@@ -914,74 +940,504 @@ function NoticeComposer({
   allowed?: Row;
   done: (created?: Row) => Promise<void>;
 }) {
-  const [type, setType] = useState<"general" | "cancelled" | "vacation" | "poll">("general");
+  const canPostGeneral = ctx.profile.role !== "teacher" && Boolean(allowed?.general);
+  const lockedTeacherCourseId =
+    ctx.profile.role === "teacher" && !canPostGeneral
+      ? ctx.selectedCourse?.offering_id || ""
+      : "";
+  const allowedCourses = ctx.courses
+    .filter((c) => {
+      if (lockedTeacherCourseId) return c.offering_id === lockedTeacherCourseId;
+      return canPostGeneral || allowed?.courses?.[c.offering_id];
+    })
+    .sort((a, b) =>
+      String(a.course_code || "").localeCompare(String(b.course_code || ""), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      }),
+    );
 
-  // Image attachment state matching Android PostNoticeActivity
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageError, setImageError] = useState<string | null>(null);
+  const [type, setType] = useState<"general" | "cancelled" | "poll">("general");
+  const [selectedCourse, setSelectedCourse] = useState<string>(() =>
+    !canPostGeneral ? allowedCourses[0]?.offering_id || "" : "",
+  );
+  const [cancelCourse, setCancelCourse] = useState<string>(
+    () => allowedCourses[0]?.offering_id || "",
+  );
+  const [cancelDate, setCancelDate] = useState<string>(dhakaToday());
+  const [showCustomTitle, setShowCustomTitle] = useState(false);
+  const [customTitle, setCustomTitle] = useState("");
+  const [messageBody, setMessageBody] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [asrLang, setAsrLang] = useState<TinyAsrLang>("en");
+  const [asrStatus, setAsrStatus] = useState<string>("");
+  const [asrProgress, setAsrProgress] = useState<number | null>(null);
+  const [asrPartial, setAsrPartial] = useState<string>("");
+  const [asrBusy, setAsrBusy] = useState(false);
+  const tinyAsrRef = useRef<TinyAsrController | null>(null);
+  const messageBaseRef = useRef<string>("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStage, setSubmitStage] = useState<string | null>(null);
+
+  // Multi-image (up to 5) or single PDF attachment state matching Android PostNoticeScreen
+  const [attachments, setAttachments] = useState<
+    Array<{ file: File; previewUrl: string | null; isPdf: boolean; mimeType: string }>
+  >([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<any>(null);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    if (!canPostGeneral && !selectedCourse && allowedCourses.length > 0) {
+      setSelectedCourse(allowedCourses[0].offering_id);
+    }
+    if (!cancelCourse && allowedCourses.length > 0) {
+      setCancelCourse(allowedCourses[0].offering_id);
+    }
+  }, [canPostGeneral, allowedCourses.length]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
+      try {
+        tinyAsrRef.current?.dispose();
+      } catch {}
+    };
+  }, []);
+
+  const toggleVoiceDictation = async () => {
+    // Stop active recording (TinyASR or fallback Web Speech)
+    if (isListening || asrBusy) {
+      setAsrBusy(false);
+      setIsListening(false);
+      setAsrStatus("Finalizing…");
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
+      if (tinyAsrRef.current) {
+        const finalText = await tinyAsrRef.current.stop();
+        if (finalText) {
+          const base = messageBaseRef.current.trim();
+          setMessageBody(base ? `${base} ${finalText}` : finalText);
+        }
+      }
+      setAsrPartial("");
+      setAsrProgress(null);
+      setAsrStatus("");
+      return;
+    }
+
+    setSubmitError(null);
+    setAsrPartial("");
+    setAsrProgress(0);
+    setAsrBusy(true);
+    messageBaseRef.current = messageBody;
+
+    // Primary engine: Telegram's open-source TinyASR (on-device WASM + INT4 + Silero VAD)
+    try {
+      if (!tinyAsrRef.current) {
+        tinyAsrRef.current = new TinyAsrController();
+      }
+      await tinyAsrRef.current.start(asrLang, {
+        onStatus: (status, progress) => {
+          setAsrStatus(status);
+          setAsrProgress(typeof progress === "number" ? progress : null);
+        },
+        onTranscript: (committed, partial) => {
+          if (committed) {
+            const base = messageBaseRef.current.trim();
+            setMessageBody(base ? `${base} ${committed}` : committed);
+          }
+          setAsrPartial(partial);
+        },
+        onError: (msg) => {
+          setSubmitError(`TinyASR: ${msg}`);
+          setIsListening(false);
+          setAsrBusy(false);
+          setAsrStatus("");
+          setAsrProgress(null);
+        },
+      });
+      setAsrBusy(false);
+      setIsListening(true);
+      return;
+    } catch (err: any) {
+      const msg = String(err?.message || "");
+      // If user denied mic permission or has no microphone, show the error immediately
+      if (/permission|denied|no microphone|not available/i.test(msg)) {
+        setAsrBusy(false);
+        setAsrProgress(null);
+        setAsrStatus("");
+        setSubmitError(msg || "Microphone access is required for voice dictation.");
+        return;
+      }
+      // Otherwise fall back cleanly to browser Web Speech API
+      setAsrBusy(false);
+      setAsrProgress(null);
+      setAsrStatus("Falling back to browser voice…");
+    }
+
+    const SpeechRec =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setAsrStatus("");
+      setSubmitError("Voice dictation could not start in this browser.");
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.lang = asrLang === "bn" ? "bn-BD" : "en-US";
+      rec.onresult = (ev: any) => {
+        let finalChunk = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          if (ev.results[i].isFinal) {
+            finalChunk += ev.results[i][0].transcript + " ";
+          }
+        }
+        if (finalChunk.trim()) {
+          setMessageBody((prev) =>
+            prev.trim() ? `${prev.trim()} ${finalChunk.trim()}` : finalChunk.trim(),
+          );
+        }
+      };
+      rec.onerror = () => {
+        setIsListening(false);
+        setAsrStatus("");
+      };
+      rec.onend = () => {
+        setIsListening(false);
+        setAsrStatus("");
+      };
+      recognitionRef.current = rec;
+      rec.start();
+      setAsrStatus("Listening (browser speech)…");
+      setIsListening(true);
+    } catch {
+      setIsListening(false);
+      setAsrStatus("");
+      setSubmitError("Could not start microphone.");
+    }
+  };
+
+  const normalizeAttachmentMime = (file: File): string => {
+    const raw = (file.type || "").toLowerCase().trim();
+    if (["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(raw)) {
+      return raw;
+    }
+    const lower = (file.name || "").toLowerCase();
+    if (lower.endsWith(".pdf")) return "application/pdf";
+    if (lower.endsWith(".png")) return "image/png";
+    if (lower.endsWith(".webp")) return "image/webp";
+    if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+    return "";
+  };
+
+  const handlePhotosChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setAttachmentError(null);
+    if (attachments.some((a) => a.isPdf)) {
+      setAttachmentError("Remove the PDF before attaching images.");
+      if (photoInputRef.current) photoInputRef.current.value = "";
+      return;
+    }
+    const next = [...attachments];
+    for (const file of files) {
+      if (next.length >= 5) {
+        setAttachmentError("Maximum 5 images allowed per notice.");
+        break;
+      }
+      const mimeType = normalizeAttachmentMime(file);
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        setAttachmentError("Only JPG, PNG, or WebP images are supported.");
+        continue;
+      }
+      if (file.size < 1) {
+        setAttachmentError("The selected image is empty.");
+        continue;
+      }
+      if (file.size > 100 * 1024 * 1024) {
+        setAttachmentError("Choose images smaller than 100 MB.");
+        continue;
+      }
+      next.push({ file, previewUrl: URL.createObjectURL(file), isPdf: false, mimeType });
+    }
+    setAttachments(next);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  };
+
+  const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImageError(null);
-    const validTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!validTypes.includes(file.type)) {
-      setImageError("Only JPG, PNG, or WebP images are supported.");
+    setAttachmentError(null);
+    const mimeType = normalizeAttachmentMime(file);
+    if (mimeType !== "application/pdf") {
+      setAttachmentError("Only PDF documents are supported here.");
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+      return;
+    }
+    if (file.size < 1) {
+      setAttachmentError("The selected PDF file is empty.");
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
       return;
     }
     if (file.size > 100 * 1024 * 1024) {
-      setImageError("Choose an image smaller than 100 MB.");
+      setAttachmentError("Choose a PDF smaller than 100 MB.");
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
       return;
     }
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
+    attachments.forEach((a) => {
+      if (a.previewUrl) URL.revokeObjectURL(a.previewUrl);
+    });
+    setAttachments([{ file, previewUrl: null, isPdf: true, mimeType: "application/pdf" }]);
+    if (pdfInputRef.current) pdfInputRef.current.value = "";
   };
 
-  const removeImage = () => {
-    setImageFile(null);
-    if (imagePreview) {
-      URL.revokeObjectURL(imagePreview);
-      setImagePreview(null);
-    }
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    setImageError(null);
+  const removeAttachmentAt = (index: number) => {
+    setAttachments((prev) => {
+      const target = prev[index];
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((_, i) => i !== index);
+    });
+    setAttachmentError(null);
   };
+
+  const deriveNoticeTitle = (bodyText: string, courseId: string): string => {
+    const explicit = customTitle.trim();
+    if (explicit) return explicit.slice(0, 200);
+    const cleaned = bodyText.replace(/^\/silent\s*/i, "").trim();
+    const firstLine = cleaned.split(/\r?\n/)[0]?.trim() || "";
+    if (firstLine.length >= 4 && firstLine.length <= 72) return firstLine;
+    if (firstLine.length > 72) return `${firstLine.slice(0, 68).trim()}…`;
+    const c = ctx.courses.find((x) => x.offering_id === courseId);
+    if (c) return c.course_code ? `${c.course_code} Update` : `${c.course_title} Update`;
+    return "Batch Notice";
+  };
+
+  const submitGeneral = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    const body = messageBody.trim();
+    if (!body) {
+      setSubmitError("Please write a notice message.");
+      return;
+    }
+    if (!canPostGeneral && !selectedCourse) {
+      setSubmitError("Select an assigned course to post this notice.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      let titleToSend = showCustomTitle ? customTitle.trim().slice(0, 200) : "";
+      let bodyToSend = body;
+
+      if (!titleToSend) {
+        setSubmitStage("Generating title with AI…");
+        try {
+          const aiRes = await edge("classmate-ai", {
+            mode: "auto_notice",
+            request_id: crypto.randomUUID(),
+            batch_id: ctx.batch,
+            text: body,
+          });
+          const aiTitle = String(aiRes?.result?.title || "").trim();
+          const aiBody = String(aiRes?.result?.body || "").trim();
+          if (aiTitle) titleToSend = aiTitle.slice(0, 200);
+          if (aiBody) bodyToSend = aiBody;
+        } catch {
+          // Graceful fallback to local title derivation if AI is unavailable
+        }
+      }
+
+      if (!titleToSend) {
+        titleToSend = deriveNoticeTitle(bodyToSend, selectedCourse);
+      }
+
+      setSubmitStage("Publishing notice…");
+      const created = await rpc<Row>("post_notice", {
+        target_batch: ctx.batch,
+        target_course: selectedCourse || null,
+        notice_title: titleToSend,
+        notice_body: bodyToSend,
+      });
+
+      if (created?.id && attachments.length > 0) {
+        try {
+          for (let i = 0; i < attachments.length; i++) {
+            const item = attachments[i];
+            setUploadProgress(
+              `Uploading ${item.isPdf ? "PDF" : `attachment ${i + 1}/${attachments.length}`}…`,
+            );
+            const { data: prep, error: prepError } = await supabase().rpc(
+              "prepare_notice_image",
+              {
+                target_notice: created.id,
+                image_file_name: item.file.name,
+                image_mime_type: item.mimeType,
+                image_size_bytes: item.file.size,
+              },
+            );
+            if (prepError) throw prepError;
+            const storageKey = prep?.storage_key;
+            if (!storageKey) throw new Error("Could not prepare attachment upload");
+
+            const { error: upError } = await supabase()
+              .storage.from("notice-images")
+              .upload(storageKey, item.file, {
+                contentType: item.mimeType,
+                upsert: false,
+              });
+            if (upError) {
+              try {
+                await supabase().rpc("discard_failed_notice_upload", {
+                  target_notice: created.id,
+                  target_storage_key: storageKey,
+                });
+              } catch {}
+              throw upError;
+            }
+          }
+        } catch (err: any) {
+          throw new Error(
+            `Notice posted, but attachment upload failed: ${err?.message || err}`,
+          );
+        } finally {
+          setUploadProgress(null);
+        }
+      }
+
+      await done(created || undefined);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Failed to post notice.");
+    } finally {
+      setSubmitStage(null);
+      setIsSubmitting(false);
+    }
+  };
+
+  const submitCancellation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    if (!cancelCourse) {
+      setSubmitError("Please select a course.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const created = await rpc<Row>("post_cancellation_notice", {
+        target_batch: ctx.batch,
+        target_course: cancelCourse,
+        change_date: cancelDate,
+      });
+      await done(created || undefined);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Failed to post cancellation notice.");
+    } finally {
+      setSubmitStage(null);
+      setIsSubmitting(false);
+    }
+  };
+
+  const tomorrowKey = (() => {
+    const d = parseDate(dhakaToday());
+    d.setDate(d.getDate() + 1);
+    return dateKey(d);
+  })();
+
+  const todayShortLabel = (() => {
+    try {
+      return parseDate(dhakaToday()).toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      });
+    } catch {
+      return dhakaToday();
+    }
+  })();
+
+  const tomorrowShortLabel = (() => {
+    try {
+      return parseDate(tomorrowKey).toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      });
+    } catch {
+      return tomorrowKey;
+    }
+  })();
+
+  const imageCount = attachments.filter((a) => !a.isPdf).length;
+  const hasPdf = attachments.some((a) => a.isPdf);
+  const batchSubtitle =
+    ctx.batchInfo?.label && ctx.batchInfo.label.toLowerCase() !== "batch"
+      ? ctx.batchInfo.label
+      : "";
 
   return (
-    <>
-      <div className="notice-compose-subtypes">
+    <div className="cm-post-notice-redesign">
+      {(batchSubtitle || ctx.batchInfo?.semester_label || !canPostGeneral) && (
+        <div className="cm-post-notice-meta">
+          <span className="cm-post-notice-batch">
+            {batchSubtitle || (!canPostGeneral ? "Teacher" : "")}
+            {batchSubtitle && !canPostGeneral ? " · Teacher" : ""}
+          </span>
+          {ctx.batchInfo?.semester_label && (
+            <span className="cm-post-notice-sem">{ctx.batchInfo.semester_label}</span>
+          )}
+        </div>
+      )}
+
+      <div className="notice-compose-pill-track" role="tablist" aria-label="Notice type">
         <button
           type="button"
-          className={type === "general" ? "selected" : ""}
-          onClick={() => setType("general")}
+          role="tab"
+          aria-selected={type === "general"}
+          className={`notice-compose-pill ${type === "general" ? "active" : ""}`}
+          onClick={() => {
+            setSubmitError(null);
+            setType("general");
+          }}
         >
-          General Notice
+          General
         </button>
         <button
           type="button"
-          className={type === "cancelled" ? "selected" : ""}
-          onClick={() => setType("cancelled")}
+          role="tab"
+          aria-selected={type === "cancelled"}
+          className={`notice-compose-pill ${type === "cancelled" ? "active" : ""}`}
+          onClick={() => {
+            setSubmitError(null);
+            setType("cancelled");
+          }}
         >
-          Class Cancellation
+          Cancel Class
         </button>
         <button
           type="button"
-          className={type === "vacation" ? "selected" : ""}
-          onClick={() => setType("vacation")}
+          role="tab"
+          aria-selected={type === "poll"}
+          className={`notice-compose-pill ${type === "poll" ? "active" : ""}`}
+          onClick={() => {
+            setSubmitError(null);
+            setType("poll");
+          }}
         >
-          <Palmtree size={14} style={{ display: "inline", marginRight: "4px" }} /> Vacation
-        </button>
-        <button
-          type="button"
-          className={type === "poll" ? "selected" : ""}
-          onClick={() => setType("poll")}
-        >
-          <BarChart2 size={14} style={{ display: "inline", marginRight: "4px" }} /> Poll
+          Poll
         </button>
       </div>
+
+      {submitError && (
+        <div className="cm-post-notice-error">{submitError}</div>
+      )}
 
       {type === "poll" ? (
         <PollComposeForm
@@ -989,287 +1445,305 @@ function NoticeComposer({
           onCancel={() => done()}
           onCreated={(created) => done(created)}
         />
-      ) : (
-          <Form
-            key={type}
-            label={type === "vacation" ? "Publish vacation notice" : type === "cancelled" ? "Post cancellation" : "Post notice"}
-            fields={
-              type === "general"
-                ? [
-                    ...(!allowed?.general
-                      ? [
-                          {
-                            name: "course",
-                            label: "Assigned course",
-                            required: true,
-                            options: ctx.courses
-                              .filter((c) => allowed?.courses[c.offering_id])
-                              .map((c) => ({
-                                value: c.offering_id,
-                                label: c.course_title,
-                              })),
-                          },
-                        ]
-                      : []),
-                    { name: "title", label: "Title", required: true },
-                    {
-                      name: "body",
-                      label: "Message",
-                      type: "textarea",
-                      required: true,
-                      placeholder: "Start with /silent for a feed-only notice",
-                    },
-                  ]
-                : type === "cancelled"
-                ? [
-                    {
-                      name: "course",
-                      label: "Course",
-                      required: true,
-                      options: ctx.courses
-                        .filter((c) => allowed?.courses[c.offering_id])
-                        .map((c) => ({
-                          value: c.offering_id,
-                          label: c.course_title,
-                        })),
-                    },
-                    {
-                      name: "date",
-                      label: "Which day?",
-                      required: true,
-                      options: [
-                        { value: dhakaToday(), label: "Today" },
-                        {
-                          value: (() => {
-                            const d = parseDate(dhakaToday());
-                            d.setDate(d.getDate() + 1);
-                            return dateKey(d);
-                          })(),
-                          label: "Tomorrow",
-                        },
-                      ],
-                    },
-                  ]
-                : [
-                    {
-                      name: "title",
-                      label: "Vacation / Occasion title",
-                      required: true,
-                      placeholder: "e.g. Eid-ul-Fitr Vacation, Puja Holidays, Summer Break",
-                    },
-                    {
-                      name: "start_date",
-                      label: "Start date",
-                      type: "date",
-                      required: true,
-                      value: dhakaToday(),
-                    },
-                    {
-                      name: "end_date",
-                      label: "End date",
-                      type: "date",
-                      required: true,
-                      value: dhakaToday(),
-                    },
-                    {
-                      name: "body",
-                      label: "Details & Resumption notes (Optional)",
-                      type: "textarea",
-                      required: false,
-                      placeholder: "Additional guidelines or when classes resume...",
-                    },
-                  ]
-            }
-            extra={
-              type === "general" ? (
-                <div style={{ marginTop: "12px", marginBottom: "14px" }}>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleImageChange}
-                    accept="image/jpeg,image/png,image/webp"
-                    style={{ display: "none" }}
-                  />
-                  {!imageFile ? (
+      ) : type === "general" ? (
+        <form onSubmit={submitGeneral} className="cm-post-notice-form">
+          {(allowedCourses.length > 0 || !canPostGeneral) && (
+            <label className="cm-post-notice-field">
+              <span>{canPostGeneral ? "Course (optional)" : "Target course *"}</span>
+              {allowedCourses.length === 0 ? (
+                <div className="cm-post-notice-empty-course">
+                  No assigned courses found for you in this batch.
+                </div>
+              ) : (
+                <select
+                  className="cm-styled-select"
+                  value={selectedCourse}
+                  onChange={(e) => setSelectedCourse(e.target.value)}
+                  required={!canPostGeneral}
+                >
+                  {canPostGeneral && <option value="">General (Entire Batch)</option>}
+                  {allowedCourses.map((c) => (
+                    <option key={c.offering_id} value={c.offering_id}>
+                      {c.course_code ? `${c.course_code} · ${c.course_title}` : c.course_title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </label>
+          )}
+
+          {/* Optional custom title toggle — AI auto-generates title when off */}
+          <div className="cm-ai-title-row">
+            <button
+              type="button"
+              className={`cm-ai-title-toggle ${showCustomTitle ? "active" : ""}`}
+              onClick={() => {
+                setShowCustomTitle((v) => {
+                  if (v) setCustomTitle("");
+                  return !v;
+                });
+              }}
+            >
+              <span>{showCustomTitle ? "Use AI auto-title" : "+ Custom title"}</span>
+            </button>
+            {!showCustomTitle && (
+              <span className="cm-ai-title-hint">Title auto-generated by ClassMate AI</span>
+            )}
+          </div>
+
+          {showCustomTitle && (
+            <label className="android-outlined-field">
+              <input
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder="Enter custom notice title…"
+                maxLength={200}
+                autoFocus
+              />
+            </label>
+          )}
+
+          {/* Sleek Composer Box with clear PDF, Photos & Voice controls */}
+          <div className="android-notice-message-box">
+            <textarea
+              rows={4}
+              value={messageBody}
+              onChange={(e) => setMessageBody(e.target.value)}
+              placeholder="Write your notice message… (English or বাংলা/Banglish)"
+              required
+            />
+
+            <input
+              type="file"
+              ref={photoInputRef}
+              onChange={handlePhotosChange}
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              multiple
+              style={{ display: "none" }}
+            />
+            <input
+              type="file"
+              ref={pdfInputRef}
+              onChange={handlePdfChange}
+              accept=".pdf,application/pdf"
+              style={{ display: "none" }}
+            />
+
+            {attachments.length > 0 && (
+              <div className="android-notice-attachments">
+                {attachments.map((att, idx) => (
+                  <div className="android-notice-attachment-pill" key={`${att.file.name}-${idx}`}>
+                    {att.previewUrl ? (
+                      <img src={att.previewUrl} alt="Attachment preview" />
+                    ) : (
+                      <span className="android-notice-attachment-pdf">
+                        <FileText size={16} />
+                      </span>
+                    )}
+                    <div className="android-notice-attachment-meta">
+                      <strong>{att.file.name}</strong>
+                      <small>{(att.file.size / 1024 / 1024).toFixed(2)} MB</small>
+                    </div>
                     <button
                       type="button"
-                      className="secondary"
-                      onClick={() => fileInputRef.current?.click()}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        fontSize: "13px",
-                        padding: "8px 14px",
-                        borderRadius: "10px",
-                        cursor: "pointer",
-                      }}
+                      className="android-notice-attachment-remove"
+                      onClick={() => removeAttachmentAt(idx)}
+                      aria-label="Remove attachment"
                     >
-                      <ImageIcon size={16} /> Attach Image (JPG, PNG, WebP)
+                      <X size={15} />
                     </button>
-                  ) : (
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {attachmentError && (
+              <div className="android-notice-inline-error">{attachmentError}</div>
+            )}
+
+            {uploadProgress && (
+              <div className="android-notice-inline-progress">
+                <LoaderCircle size={13} className="spin" /> {uploadProgress}
+              </div>
+            )}
+
+            {(asrStatus || asrPartial) && (
+              <div className="cm-tinyasr-status" role="status" aria-live="polite">
+                {asrStatus && (
+                  <div className="cm-tinyasr-status-row">
+                    {asrBusy && <LoaderCircle size={12} className="spin" />}
+                    <span>{asrStatus}</span>
+                  </div>
+                )}
+                {typeof asrProgress === "number" && asrProgress > 0 && asrProgress < 1 && (
+                  <div className="cm-tinyasr-progress">
                     <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "12px",
-                        padding: "10px 14px",
-                        borderRadius: "12px",
-                        border: "1px solid var(--border)",
-                        background: "var(--card)",
-                        maxWidth: "420px",
-                      }}
-                    >
-                      {imagePreview && (
-                        <img
-                          src={imagePreview}
-                          alt="Attachment preview"
-                          style={{
-                            width: "48px",
-                            height: "48px",
-                            objectFit: "cover",
-                            borderRadius: "8px",
-                            border: "1px solid var(--border)",
-                          }}
-                        />
-                      )}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontSize: "13px",
-                            fontWeight: 600,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {imageFile.name}
-                        </div>
-                        <div style={{ fontSize: "11px", color: "var(--muted)" }}>
-                          {(imageFile.size / 1024 / 1024).toFixed(2)} MB
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={removeImage}
-                        className="icon"
-                        title="Remove image"
-                        style={{ padding: "6px" }}
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  )}
-                  {imageError && (
-                    <div style={{ color: "var(--danger, #ef4444)", fontSize: "12px", marginTop: "6px" }}>
-                      {imageError}
-                    </div>
-                  )}
-                  {uploadProgress && (
-                    <div
-                      style={{
-                        color: "var(--primary)",
-                        fontSize: "12px",
-                        marginTop: "6px",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px",
-                      }}
-                    >
-                      <LoaderCircle size={14} className="spin" /> {uploadProgress}
-                    </div>
-                  )}
-                </div>
-              ) : null
-            }
-            submit={async (d) => {
-              let created: Row | null = null;
-              if (type === "general") {
-                created = await rpc<Row>("post_notice", {
-                  target_batch: ctx.batch,
-                  target_course: d.course || null,
-                  notice_title: d.title,
-                  notice_body: d.body,
-                });
+                      className="cm-tinyasr-progress-fill"
+                      style={{ width: `${Math.round(asrProgress * 100)}%` }}
+                    />
+                  </div>
+                )}
+                {asrPartial && (
+                  <div className="cm-tinyasr-partial">{asrPartial}</div>
+                )}
+              </div>
+            )}
 
-                if (created && created.id && imageFile) {
-                  try {
-                    setUploadProgress("Uploading image attachment…");
-                    const { data: prep, error: prepError } = await supabase().rpc("prepare_notice_image", {
-                      target_notice: created.id,
-                      image_file_name: imageFile.name,
-                      image_mime_type: imageFile.type,
-                      image_size_bytes: imageFile.size,
-                    });
-                    if (prepError) throw prepError;
-                    const storageKey = prep?.storage_key;
-                    if (!storageKey) throw new Error("Could not prepare image upload");
-
-                    const { error: upError } = await supabase().storage
-                      .from("notice-images")
-                      .upload(storageKey, imageFile, {
-                        contentType: imageFile.type,
-                        upsert: false,
-                      });
-
-                    if (upError) {
-                      try {
-                        await supabase().rpc("discard_failed_notice_upload", { target_notice: created.id });
-                      } catch {
-                        // ignore discard errors
-                      }
-                      throw upError;
+            <div className="android-notice-composer-bar">
+              <div className="android-notice-composer-left">
+                <button
+                  type="button"
+                  className={`cm-attach-chip ${hasPdf ? "active" : ""}`}
+                  onClick={() => {
+                    if (imageCount > 0) {
+                      setAttachmentError("Remove images first to attach a PDF.");
+                      return;
                     }
-                  } catch (err: any) {
-                    console.error("Notice image attachment upload failed:", err);
-                    throw new Error(`Notice posted, but attachment upload failed: ${err.message || err}`);
-                  } finally {
-                    setUploadProgress(null);
-                  }
-                }
-              } else if (type === "cancelled") {
-                created = await rpc<Row>("post_cancellation_notice", {
-                  target_batch: ctx.batch,
-                  target_course: d.course,
-                  change_date: d.date,
-                });
-              } else {
-                // Vacation Notice
-                const vacTitle = `Vacation: ${d.title}`;
-                const dateDuration =
-                  d.start_date === d.end_date
-                    ? `Date: ${d.start_date}`
-                    : `Duration: ${d.start_date} to ${d.end_date}`;
-                const vacBody = [
-                  `🌴 ${vacTitle}`,
-                  `📅 ${dateDuration}`,
-                  d.body?.trim() ? d.body.trim() : "",
-                  "Classes and academic activities will remain suspended during this vacation period.",
-                ]
-                  .filter(Boolean)
-                  .join("\n\n");
+                    pdfInputRef.current?.click();
+                  }}
+                  title="Attach PDF document (up to 100 MB)"
+                  aria-label="Attach PDF"
+                >
+                  <FileText size={14} />
+                  <span>{hasPdf ? "Replace PDF" : "PDF"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`cm-attach-chip ${imageCount > 0 ? "active" : ""}`}
+                  onClick={() => {
+                    if (hasPdf) {
+                      setAttachmentError("Remove the PDF first to attach images.");
+                      return;
+                    }
+                    if (imageCount >= 5) {
+                      setAttachmentError("Maximum 5 images allowed per notice.");
+                      return;
+                    }
+                    photoInputRef.current?.click();
+                  }}
+                  title="Attach up to 5 images (JPG, PNG, WebP)"
+                  aria-label="Attach images"
+                >
+                  <ImageIcon size={14} />
+                  <span>{imageCount > 0 ? `Photos (${imageCount}/5)` : "Photos"}</span>
+                </button>
+              </div>
+              <div className="android-notice-composer-right">
+                {!isListening && !asrBusy && (
+                  <div className="cm-tinyasr-lang" role="group" aria-label="Dictation language">
+                    {TINYASR_LANGS.map((l) => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        className={`cm-tinyasr-lang-btn ${asrLang === l.id ? "active" : ""}`}
+                        onClick={() => setAsrLang(l.id)}
+                        title={`Dictate in ${l.id === "bn" ? "Bengali (TinyASR)" : "English (TinyASR)"}`}
+                      >
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {isListening && (
+                  <div className="android-voice-signal" aria-hidden="true">
+                    <span /><span /><span /><span />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className={`android-composer-voice-btn ${isListening ? "listening" : ""}`}
+                  onClick={() => void toggleVoiceDictation()}
+                  title={isListening ? "Stop TinyASR dictation" : "Voice dictation (Telegram TinyASR on-device)"}
+                  aria-label={isListening ? "Stop voice dictation" : "Start TinyASR voice dictation"}
+                >
+                  {asrBusy ? (
+                    <LoaderCircle size={15} className="spin" />
+                  ) : isListening ? (
+                    <MicOff size={15} />
+                  ) : (
+                    <Mic size={15} />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
 
-                created = await rpc<Row>("post_notice", {
-                  target_batch: ctx.batch,
-                  target_course: null,
-                  notice_title: vacTitle,
-                  notice_body: vacBody,
-                });
+          <button
+            type="submit"
+            className="android-publish-btn"
+            disabled={isSubmitting || (!canPostGeneral && allowedCourses.length === 0)}
+          >
+            {isSubmitting ? (
+              <>
+                <LoaderCircle size={15} className="spin" />
+                <span>{submitStage || "Publishing…"}</span>
+              </>
+            ) : (
+              "Publish Notice"
+            )}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={submitCancellation} className="cm-post-notice-form">
+          <label className="cm-post-notice-field">
+            <span>Course to cancel *</span>
+            {allowedCourses.length === 0 ? (
+              <div className="cm-post-notice-empty-course">
+                No assigned courses found for you in this batch.
+              </div>
+            ) : (
+              <select
+                className="cm-styled-select"
+                value={cancelCourse}
+                onChange={(e) => setCancelCourse(e.target.value)}
+                required
+              >
+                {allowedCourses.map((c) => (
+                  <option key={c.offering_id} value={c.offering_id}>
+                    {c.course_code ? `${c.course_code} · ${c.course_title}` : c.course_title}
+                  </option>
+                ))}
+              </select>
+            )}
+          </label>
 
-                try {
-                  await rpc("save_academic_calendar_event", {
-                    target_title: d.title,
-                    target_start: d.start_date,
-                    target_end: d.end_date,
-                    target_scope: "all",
-                  });
-                } catch (_) {}
-              }
-              await done(created || undefined);
-            }}
-          />
+          <div className="cm-post-notice-field">
+            <span>Cancellation day</span>
+            <div className="cm-cancel-day-grid" role="radiogroup" aria-label="Cancellation day">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={cancelDate === dhakaToday()}
+                className={`cm-cancel-day-pill ${cancelDate === dhakaToday() ? "active" : ""}`}
+                onClick={() => setCancelDate(dhakaToday())}
+              >
+                <strong>Today</strong>
+                <small>{todayShortLabel}</small>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={cancelDate === tomorrowKey}
+                className={`cm-cancel-day-pill ${cancelDate === tomorrowKey ? "active" : ""}`}
+                onClick={() => setCancelDate(tomorrowKey)}
+              >
+                <strong>Tomorrow</strong>
+                <small>{tomorrowShortLabel}</small>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="android-publish-btn"
+            disabled={isSubmitting || allowedCourses.length === 0}
+          >
+            {isSubmitting ? "Publishing…" : "Publish Cancellation"}
+          </button>
+        </form>
       )}
-    </>
+    </div>
   );
 }
 function Highlight({ text, search }: { text: string; search: string }) {
@@ -1941,19 +2415,6 @@ function NoticeCard({
         </div>
       )}
       <div className="notice-content">
-        {(kind === "cancelled" || kind === "poll" || Boolean(assessmentId)) && (
-          <span
-            className={`notice-type-pill ${
-              kind === "cancelled"
-                ? "is-cancelled"
-                : assessmentId
-                ? "is-exam"
-                : "is-poll"
-            }`}
-          >
-            {kind === "cancelled" ? "Cancelled" : assessmentId ? "Exam" : "Poll"}
-          </span>
-        )}
         <h2
           className={`${isOverflow ? "clickable" : ""} ${
             poll ? "poll-title-unfold" : ""
@@ -2136,6 +2597,8 @@ function NoticeCard({
             ) || (read.read_by_me && n.author_id === ctx.user);
           const effectiveSeenCount = Math.max(0, (read.read_count || 0) - (authorRead ? 1 : 0));
           const avatarPreviews = previews.filter((x: Row) => x.profile_id !== n.author_id);
+          const shownAvatars = avatarPreviews.slice(0, 3);
+          const remainingCount = Math.max(0, effectiveSeenCount - shownAvatars.length);
 
           if (effectiveSeenCount === 0 && avatarPreviews.length === 0) {
             return null;
@@ -2146,7 +2609,7 @@ function NoticeCard({
               ref={seenBtnRef}
               type="button"
               className="seen"
-              aria-label="View readers"
+              aria-label={`View ${effectiveSeenCount} readers`}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -2154,7 +2617,7 @@ function NoticeCard({
               }}
             >
               <span className="avatars">
-                {avatarPreviews.map((p) => (
+                {shownAvatars.map((p) => (
                   <Avatar
                     small
                     key={p.profile_id}
@@ -2162,13 +2625,16 @@ function NoticeCard({
                     url={p.avatar_url}
                   />
                 ))}
+                {remainingCount > 0 && (
+                  <span className="avatar small seen-more-count">+{remainingCount}</span>
+                )}
               </span>
-              <small>{effectiveSeenCount} seen</small>
+              <small className="seen-text-label">{effectiveSeenCount} seen</small>
             </button>
           ) : (
-            <div className="seen not-clickable" aria-label="Seen count">
+            <div className="seen not-clickable" aria-label={`${effectiveSeenCount} seen`}>
               <span className="avatars">
-                {avatarPreviews.map((p) => (
+                {shownAvatars.map((p) => (
                   <Avatar
                     small
                     key={p.profile_id}
@@ -2176,8 +2642,11 @@ function NoticeCard({
                     url={p.avatar_url}
                   />
                 ))}
+                {remainingCount > 0 && (
+                  <span className="avatar small seen-more-count">+{remainingCount}</span>
+                )}
               </span>
-              <small>{effectiveSeenCount} seen</small>
+              <small className="seen-text-label">{effectiveSeenCount} seen</small>
             </div>
           );
         })()}
@@ -3039,38 +3508,63 @@ function PollComposeForm({
     }
   };
 
+  const [showDesc, setShowDesc] = useState(false);
+
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "12px" }}>
-      <label>
-        Poll Question
+    <form onSubmit={handleSubmit} className="cm-poll-form">
+      <label className="cm-post-notice-field">
+        <span>Question *</span>
         <input
           type="text"
+          className="cm-poll-input"
           required
-          placeholder="e.g. Which date works best for our makeup lab class?"
+          placeholder="e.g. Which date works best for the makeup lab?"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={300}
         />
       </label>
 
-      <label>
-        Additional Guidelines / Description (Optional)
-        <textarea
-          placeholder="Add context, instructions, or notes about this poll..."
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={2}
-          maxLength={2000}
-        />
-      </label>
+      <div className="cm-ai-title-row">
+        <button
+          type="button"
+          className={`cm-ai-title-toggle ${showDesc ? "active" : ""}`}
+          onClick={() => {
+            setShowDesc((v) => {
+              if (v) setDescription("");
+              return !v;
+            });
+          }}
+        >
+          <span>{showDesc ? "Hide note" : "+ Add note (optional)"}</span>
+        </button>
+      </div>
 
-      <div>
-        <label style={{ marginBottom: "6px", display: "block" }}>Options</label>
-        <div className="poll-compose-options-list">
+      {showDesc && (
+        <label className="cm-post-notice-field">
+          <textarea
+            className="cm-poll-textarea"
+            placeholder="Optional context or instructions…"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={2}
+            maxLength={2000}
+            autoFocus
+          />
+        </label>
+      )}
+
+      <div className="cm-post-notice-field">
+        <span>Options</span>
+        <div className="cm-poll-options">
           {options.map((opt, idx) => (
-            <div key={idx} className="poll-compose-option-row">
+            <div key={idx} className="cm-poll-option-row">
+              <span className="cm-poll-option-badge" aria-hidden="true">
+                {idx + 1}
+              </span>
               <input
                 type="text"
+                className="cm-poll-input"
                 placeholder={`Option ${idx + 1}`}
                 value={opt}
                 required
@@ -3080,12 +3574,12 @@ function PollComposeForm({
               {options.length > 2 && (
                 <button
                   type="button"
-                  className="icon"
+                  className="cm-poll-option-remove"
                   title="Remove option"
+                  aria-label={`Remove option ${idx + 1}`}
                   onClick={() => removeOption(idx)}
-                  style={{ padding: "6px" }}
                 >
-                  <X size={16} />
+                  <X size={14} />
                 </button>
               )}
             </div>
@@ -3094,57 +3588,68 @@ function PollComposeForm({
         {options.length < 10 && (
           <button
             type="button"
-            className="secondary"
+            className="cm-poll-add-option"
             onClick={addOption}
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", padding: "6px 12px", borderRadius: "10px" }}
           >
-            <Plus size={14} /> Add option
+            <Plus size={14} />
+            <span>Add option</span>
           </button>
         )}
       </div>
 
-      <div className="poll-compose-switches">
-        <label className="poll-switch-label">
+      <div className="cm-poll-settings">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isMultipleChoice}
+          className="cm-poll-setting-row"
+          onClick={() => setIsMultipleChoice((v) => !v)}
+        >
           <span>Allow multiple answers</span>
-          <input
-            type="checkbox"
-            checked={isMultipleChoice}
-            onChange={(e) => setIsMultipleChoice(e.target.checked)}
-          />
-        </label>
-        <label className="poll-switch-label">
-          <span>Anonymous voting (hide voter names)</span>
-          <input
-            type="checkbox"
-            checked={isAnonymous}
-            onChange={(e) => setIsAnonymous(e.target.checked)}
-          />
-        </label>
-        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "13px" }}>
+          <span className={`cm-ios-switch ${isMultipleChoice ? "on" : ""}`} aria-hidden="true">
+            <span className="cm-ios-thumb" />
+          </span>
+        </button>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isAnonymous}
+          className="cm-poll-setting-row"
+          onClick={() => setIsAnonymous((v) => !v)}
+        >
+          <span>Anonymous voting</span>
+          <span className={`cm-ios-switch ${isAnonymous ? "on" : ""}`} aria-hidden="true">
+            <span className="cm-ios-thumb" />
+          </span>
+        </button>
+        <div className="cm-poll-setting-row is-select">
           <span>Duration</span>
           <select
+            className="cm-styled-select cm-poll-duration-select"
+            aria-label="Poll duration"
             value={durationHours}
             onChange={(e) => setDurationHours(Number(e.target.value))}
-            style={{ width: "auto", minWidth: "140px" }}
           >
             <option value={24}>24 hours</option>
-            <option value={72}>3 days (default)</option>
-            <option value={168}>7 days (1 week)</option>
-            <option value={0}>No expiration</option>
+            <option value={72}>3 days</option>
+            <option value={168}>7 days</option>
+            <option value={0}>No expiry</option>
           </select>
-        </label>
+        </div>
       </div>
 
-      {error && <div style={{ color: "var(--danger, #ef4444)", fontSize: "12px" }}>{error}</div>}
+      {error && <div className="cm-post-notice-error">{error}</div>}
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "8px" }}>
-        <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
-          Cancel
-        </button>
-        <button type="submit" className="primary" disabled={busy}>
-          {busy ? "Publishing poll…" : "Publish Poll"}
-        </button>
-      </div>
+      <button type="submit" className="android-publish-btn" disabled={busy}>
+        {busy ? (
+          <>
+            <LoaderCircle size={15} className="spin" />
+            <span>Publishing poll…</span>
+          </>
+        ) : (
+          "Publish Poll"
+        )}
+      </button>
     </form>
   );
 }

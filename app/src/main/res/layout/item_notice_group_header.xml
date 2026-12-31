@@ -20,7 +20,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:letterSpacing="0.03"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="14.5sp"
             android:textStyle="bold"
             android:fontFamily="sans-serif-medium" />
@@ -34,7 +34,7 @@
             android:paddingHorizontal="8dp"
             android:paddingVertical="2dp"
             android:letterSpacing="0.02"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="10.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -44,5 +44,5 @@
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:src="@drawable/ic_chevron_right"
-        app:tint="@color/cm_text_muted" />
+        app:tint="?attr/cmTextMuted" />
 </LinearLayout>

@@ -18,7 +18,7 @@
         android:gravity="center"
         android:paddingHorizontal="14dp"
         android:paddingVertical="9dp"
-        android:textColor="@color/cm_primary"
+        android:textColor="?attr/cmPrimary"
         android:textSize="12sp"
         android:textStyle="bold" />
 

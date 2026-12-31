@@ -37,7 +37,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
 
     private var batchId: String = ""
     private var batchLabel: String = ""
-    private var currentUserId: String = ""
+    private val currentUserIdState = mutableStateOf("")
     private var currentUserFullName: String = ""
 
     private val summaryState = mutableStateOf(FundSummary())
@@ -49,6 +49,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
     private var rawRosterList: List<JSONObject> = emptyList()
     private var rawCollectionsList: List<JSONObject> = emptyList()
     private var undoJob: Job? = null
+    private var pendingCommitAction: (() -> Unit)? = null
 
     private val syncReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -73,9 +74,19 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        flushPendingUndoCommit()
         try {
             unregisterReceiver(syncReceiver)
         } catch (_: Exception) {}
+    }
+
+    private fun flushPendingUndoCommit() {
+        undoJob?.cancel()
+        undoJob = null
+        undoActionState.value = null
+        val commit = pendingCommitAction ?: return
+        pendingCommitAction = null
+        commit()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,7 +106,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
                 campaigns = campaignsState,
                 transactions = transactionsState,
                 students = studentsState,
-                currentUserId = currentUserId,
+                currentUserId = currentUserIdState.value,
                 initialOpenAddFund = openAddFund,
                 onBackClick = { finish() },
                 onShareReport = { shareStatement() },
@@ -131,6 +142,10 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
             )
         }
 
+        window.decorView.post {
+            com.shuaib.classmate.ui.design.TelegramSwipeBack.attach(this)
+        }
+
         lifecycleScope.launch {
             val hasSavedSession = ClassMateAuthApi.hasSavedSession() || !ClassMateAuthApi.accessToken.isNullOrBlank()
             if (!hasSavedSession) {
@@ -144,7 +159,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
             }
 
             val cachedProfile = ClassMateAcademicCache.home(this@ClassMateBatchFundActivity)?.optJSONObject("profile")
-            currentUserId = cachedProfile?.optString("student_id").orEmpty().ifBlank {
+            currentUserIdState.value = cachedProfile?.optString("student_id").orEmpty().ifBlank {
                 cachedProfile?.optString("id").orEmpty()
             }
             currentUserFullName = cachedProfile?.optString("full_name").orEmpty().ifBlank {
@@ -307,8 +322,8 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                loadCollections()
                 loadTransactions()
+                loadCollections()
 
                 if (NetworkMonitor.isOnline(this@ClassMateBatchFundActivity)) {
                     val summary = ClassMateAuthApi.rpc(
@@ -317,6 +332,8 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
                     )
                     ClassMateBatchFundCache.saveSummary(this@ClassMateBatchFundActivity, batchId, summary)
                     applySummaryData(summary)
+                } else if (cachedSummary != null) {
+                    applySummaryData(cachedSummary)
                 }
             } catch (e: Exception) {
                 // Ignore or keep cached
@@ -393,7 +410,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
             val id = title.lowercase().replace(" ", "_")
             val coll = obj.optDouble("total_amount", obj.optDouble("total_collected", 0.0))
             val paid = obj.optInt("payment_count", obj.optInt("paid_count", 0))
-            val total = rawRosterList.size.coerceAtLeast(58)
+            val total = rawRosterList.size.coerceAtLeast(paid).coerceAtLeast(1)
             val perStudent = deduceCampaignPerStudent(title, coll, paid)
             FundCampaignItem(
                 id = id,
@@ -412,7 +429,9 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
                     id = "general",
                     name = summaryState.value.ongoingTitle.ifBlank { "Monthly Fund" },
                     paid = summaryState.value.ongoingPaidCount,
-                    total = (summaryState.value.ongoingPaidCount + summaryState.value.ongoingUnpaidCount).coerceAtLeast(58),
+                    total = (summaryState.value.ongoingPaidCount + summaryState.value.ongoingUnpaidCount)
+                        .coerceAtLeast(rawRosterList.size)
+                        .coerceAtLeast(1),
                     collected = summaryState.value.ongoingCollected.coerceAtLeast(summaryState.value.totalCollected),
                     perStudent = 500.0,
                     colorHex = 0xFF6366F1
@@ -437,7 +456,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
                     FundTransactionItem(
                         id = p.id,
                         type = p.type,
-                        method = "Cash",
+                        method = p.method,
                         title = p.studentName?.ifBlank { null } ?: p.title,
                         studentName = p.studentName,
                         studentId = p.studentId,
@@ -611,16 +630,29 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
         }
     }
 
+    private fun findStudentIndex(student: FundStudentDue): Int {
+        return studentsState.indexOfFirst {
+            (!student.profileId.isNullOrBlank() && it.profileId == student.profileId) ||
+                (student.studentId.isNotBlank() && it.studentId == student.studentId) ||
+                (student.profileId.isNullOrBlank() && student.studentId.isBlank() && it.fullName == student.fullName)
+        }
+    }
+
     // ACTIONS: SINGLE COLLECT, BATCH COLLECT, UNDO
     private fun performSingleCollect(student: FundStudentDue, campaignName: String, perStudent: Double) {
+        flushPendingUndoCommit()
         val campId = campaignName.lowercase().replace(" ", "_")
-        val txId = "tx_" + System.currentTimeMillis()
+        val txId = java.util.UUID.randomUUID().toString()
 
         // 1. Optimistic update
         val updatedMap = student.paidMap.toMutableMap().apply { put(campId, true) }
-        val sIdx = studentsState.indexOfFirst { it.studentId == student.studentId }
+        val sIdx = findStudentIndex(student)
         if (sIdx >= 0) {
-            studentsState[sIdx] = student.copy(paidMap = updatedMap, totalPaid = student.totalPaid + perStudent, paymentCount = student.paymentCount + 1)
+            studentsState[sIdx] = student.copy(
+                paidMap = updatedMap,
+                totalPaid = student.totalPaid + perStudent,
+                paymentCount = student.paymentCount + 1
+            )
         }
 
         val newTx = FundTransactionItem(
@@ -648,50 +680,64 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
             txCount = summaryState.value.txCount + 1
         )
 
-        // 2. Persist
-        saveContributionToServerOrOffline(
-            isDeposit = true,
-            name = student.fullName,
-            studentId = student.studentId,
-            studentProfileId = student.profileId,
-            amount = perStudent,
-            method = "Cash",
-            title = campaignName
-        )
+        // 2. Defer persistence until undo window expires (or activity stops)
+        val commitBlock = {
+            saveContributionToServerOrOffline(
+                isDeposit = true,
+                name = student.fullName,
+                studentId = student.studentId,
+                studentProfileId = student.profileId,
+                amount = perStudent,
+                method = "Cash",
+                title = campaignName,
+                offlineId = txId
+            )
+        }
 
         // 3. Show forgiving undo
         HapticHelper.success(this)
-        showUndoToast("Collected ৳ ${perStudent.toInt()} (${student.studentId})") {
-            // Undo action
-            if (sIdx >= 0) {
-                val revertedMap = student.paidMap.toMutableMap().apply { put(campId, false) }
-                studentsState[sIdx] = student.copy(paidMap = revertedMap, totalPaid = Math.max(0.0, student.totalPaid - perStudent), paymentCount = Math.max(0, student.paymentCount - 1))
+        val idLabel = student.studentId.ifBlank { student.fullName }
+        showUndoToast(
+            message = "Collected ৳ ${perStudent.toInt()} ($idLabel)",
+            onCommit = commitBlock,
+            onUndo = {
+                val curIdx = findStudentIndex(student)
+                if (curIdx >= 0) {
+                    studentsState[curIdx] = student
+                }
+                transactionsState.removeAll { it.id == txId }
+                summaryState.value = summaryState.value.copy(
+                    currentBalance = Math.max(0.0, summaryState.value.currentBalance - perStudent),
+                    totalCollected = Math.max(0.0, summaryState.value.totalCollected - perStudent),
+                    cashBalance = Math.max(0.0, summaryState.value.cashBalance - perStudent),
+                    txCount = Math.max(0, summaryState.value.txCount - 1)
+                )
             }
-            transactionsState.removeAll { it.id == txId }
-            summaryState.value = summaryState.value.copy(
-                currentBalance = Math.max(0.0, summaryState.value.currentBalance - perStudent),
-                totalCollected = Math.max(0.0, summaryState.value.totalCollected - perStudent),
-                cashBalance = Math.max(0.0, summaryState.value.cashBalance - perStudent),
-                txCount = Math.max(0, summaryState.value.txCount - 1)
-            )
-        }
+        )
     }
 
     private fun performBatchCollect(studentIds: List<String>, campaignName: String, method: String, amountPerStudent: Double) {
+        flushPendingUndoCommit()
         val campId = campaignName.lowercase().replace(" ", "_")
         val addedTxIds = mutableListOf<String>()
         val collectedStudents = mutableListOf<FundStudentDue>()
+        val txPairs = mutableListOf<Pair<FundStudentDue, String>>()
 
         for (sid in studentIds) {
-            val student = studentsState.firstOrNull { it.studentId == sid } ?: continue
+            val student = studentsState.firstOrNull { it.studentId == sid || it.profileId == sid } ?: continue
             collectedStudents.add(student)
-            val txId = "tx_" + System.currentTimeMillis() + "_" + sid
+            val txId = java.util.UUID.randomUUID().toString()
             addedTxIds.add(txId)
+            txPairs.add(student to txId)
 
             val updatedMap = student.paidMap.toMutableMap().apply { put(campId, true) }
-            val sIdx = studentsState.indexOfFirst { it.studentId == sid }
+            val sIdx = findStudentIndex(student)
             if (sIdx >= 0) {
-                studentsState[sIdx] = student.copy(paidMap = updatedMap, totalPaid = student.totalPaid + amountPerStudent, paymentCount = student.paymentCount + 1)
+                studentsState[sIdx] = student.copy(
+                    paidMap = updatedMap,
+                    totalPaid = student.totalPaid + amountPerStudent,
+                    paymentCount = student.paymentCount + 1
+                )
             }
 
             val newTx = FundTransactionItem(
@@ -710,55 +756,80 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
                 canEdit = true
             )
             transactionsState.add(0, newTx)
-
-            saveContributionToServerOrOffline(
-                isDeposit = true,
-                name = student.fullName,
-                studentId = student.studentId,
-                studentProfileId = student.profileId,
-                amount = amountPerStudent,
-                method = method,
-                title = campaignName
-            )
         }
 
-        val totalAmt = studentIds.size * amountPerStudent
+        if (collectedStudents.isEmpty()) return
+
+        val totalAmt = collectedStudents.size * amountPerStudent
         val newBal = summaryState.value.currentBalance + totalAmt
         summaryState.value = summaryState.value.copy(
             currentBalance = newBal,
             totalCollected = summaryState.value.totalCollected + totalAmt,
             cashBalance = if (method == "Cash") summaryState.value.cashBalance + totalAmt else summaryState.value.cashBalance,
             mfsBalance = if (method != "Cash") summaryState.value.mfsBalance + totalAmt else summaryState.value.mfsBalance,
-            txCount = summaryState.value.txCount + studentIds.size
+            txCount = summaryState.value.txCount + collectedStudents.size
         )
 
-        HapticHelper.success(this)
-        showUndoToast("Collected ${collectedStudents.size} via $method (+৳ ${totalAmt.toInt()})") {
-            for (st in collectedStudents) {
-                val sIdx = studentsState.indexOfFirst { it.studentId == st.studentId }
-                if (sIdx >= 0) {
-                    val revertedMap = st.paidMap.toMutableMap().apply { put(campId, false) }
-                    studentsState[sIdx] = st.copy(paidMap = revertedMap, totalPaid = Math.max(0.0, st.totalPaid - amountPerStudent), paymentCount = Math.max(0, st.paymentCount - 1))
-                }
+        val commitBlock = {
+            for ((student, txId) in txPairs) {
+                saveContributionToServerOrOffline(
+                    isDeposit = true,
+                    name = student.fullName,
+                    studentId = student.studentId,
+                    studentProfileId = student.profileId,
+                    amount = amountPerStudent,
+                    method = method,
+                    title = campaignName,
+                    offlineId = txId
+                )
             }
-            transactionsState.removeAll { it.id in addedTxIds }
-            summaryState.value = summaryState.value.copy(
-                currentBalance = Math.max(0.0, summaryState.value.currentBalance - totalAmt),
-                totalCollected = Math.max(0.0, summaryState.value.totalCollected - totalAmt),
-                cashBalance = if (method == "Cash") Math.max(0.0, summaryState.value.cashBalance - totalAmt) else summaryState.value.cashBalance,
-                mfsBalance = if (method != "Cash") Math.max(0.0, summaryState.value.mfsBalance - totalAmt) else summaryState.value.mfsBalance,
-                txCount = Math.max(0, summaryState.value.txCount - collectedStudents.size)
-            )
         }
+
+        HapticHelper.success(this)
+        showUndoToast(
+            message = "Collected ${collectedStudents.size} via $method (+৳ ${totalAmt.toInt()})",
+            onCommit = commitBlock,
+            onUndo = {
+                for (st in collectedStudents) {
+                    val sIdx = findStudentIndex(st)
+                    if (sIdx >= 0) {
+                        studentsState[sIdx] = st
+                    }
+                }
+                transactionsState.removeAll { it.id in addedTxIds }
+                summaryState.value = summaryState.value.copy(
+                    currentBalance = Math.max(0.0, summaryState.value.currentBalance - totalAmt),
+                    totalCollected = Math.max(0.0, summaryState.value.totalCollected - totalAmt),
+                    cashBalance = if (method == "Cash") Math.max(0.0, summaryState.value.cashBalance - totalAmt) else summaryState.value.cashBalance,
+                    mfsBalance = if (method != "Cash") Math.max(0.0, summaryState.value.mfsBalance - totalAmt) else summaryState.value.mfsBalance,
+                    txCount = Math.max(0, summaryState.value.txCount - collectedStudents.size)
+                )
+            }
+        )
     }
 
     private fun toggleStudentUnpaid(student: FundStudentDue, campaignName: String) {
-        val campId = campaignName.lowercase().replace(" ", "_")
-        val sIdx = studentsState.indexOfFirst { it.studentId == student.studentId }
-        if (sIdx >= 0) {
-            val updatedMap = student.paidMap.toMutableMap().apply { put(campId, false) }
-            studentsState[sIdx] = student.copy(paidMap = updatedMap)
-            Toast.makeText(this, "Marked ${student.fullName} as Unpaid", Toast.LENGTH_SHORT).show()
+        flushPendingUndoCommit()
+        val campKey = campaignName.trim().lowercase()
+        val matchingTx = transactionsState.firstOrNull { tx ->
+            tx.type == "inflow" &&
+                (tx.campaign.trim().lowercase() == campKey || tx.campaign.lowercase().replace(" ", "_") == campKey.replace(" ", "_")) &&
+                (
+                    (!student.profileId.isNullOrBlank() && tx.studentProfileId == student.profileId) ||
+                        (student.studentId.isNotBlank() && tx.studentId == student.studentId) ||
+                        tx.studentName?.trim().equals(student.fullName.trim(), ignoreCase = true)
+                )
+        }
+        if (matchingTx != null) {
+            deleteTransaction(matchingTx)
+        } else {
+            val campId = campaignName.lowercase().replace(" ", "_")
+            val sIdx = findStudentIndex(student)
+            if (sIdx >= 0) {
+                val updatedMap = student.paidMap.toMutableMap().apply { put(campId, false) }
+                studentsState[sIdx] = student.copy(paidMap = updatedMap)
+                Toast.makeText(this, "Marked ${student.fullName} as Unpaid", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -771,6 +842,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
         method: String,
         reason: String
     ) {
+        val localId = java.util.UUID.randomUUID().toString()
         saveContributionToServerOrOffline(
             isDeposit = isDeposit,
             name = name,
@@ -778,11 +850,12 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
             studentProfileId = studentProfileId,
             amount = amount,
             method = method,
-            title = reason
+            title = reason,
+            offlineId = localId
         )
         val type = if (isDeposit) "inflow" else "outflow"
         val newTx = FundTransactionItem(
-            id = "tx_" + System.currentTimeMillis(),
+            id = localId,
             type = type,
             method = method,
             title = name,
@@ -819,20 +892,23 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
         studentProfileId: String?,
         amount: Double,
         method: String,
-        title: String
+        title: String,
+        offlineId: String = java.util.UUID.randomUUID().toString()
     ) {
         val type = if (isDeposit) "inflow" else "outflow"
         val todayStr = LocalDate.now().toString()
 
         if (!NetworkMonitor.isOnline(this)) {
             val pendingTx = PendingFundTransaction(
+                id = offlineId,
                 batchId = batchId,
                 type = type,
                 amount = amount,
                 title = title,
                 studentName = if (isDeposit) name else null,
                 studentId = studentId,
-                studentProfileId = if (isDeposit) studentProfileId else null
+                studentProfileId = if (isDeposit) studentProfileId else null,
+                method = method
             )
             OfflineFundQueue.enqueue(this, pendingTx)
             return
@@ -855,15 +931,18 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
                         }
                     }
                 )
+                loadData()
             } catch (e: Exception) {
                 val pendingTx = PendingFundTransaction(
+                    id = offlineId,
                     batchId = batchId,
                     type = type,
                     amount = amount,
                     title = title,
                     studentName = if (isDeposit) name else null,
                     studentId = studentId,
-                    studentProfileId = if (isDeposit) studentProfileId else null
+                    studentProfileId = if (isDeposit) studentProfileId else null,
+                    method = method
                 )
                 OfflineFundQueue.enqueue(this@ClassMateBatchFundActivity, pendingTx)
             }
@@ -1004,7 +1083,7 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
             id = id,
             name = name,
             paid = 0,
-            total = studentsState.size.coerceAtLeast(58),
+            total = studentsState.size.coerceAtLeast(1),
             collected = 0.0,
             perStudent = perStudent,
             colorHex = 0xFFF59E0B
@@ -1038,12 +1117,26 @@ class ClassMateBatchFundActivity : AppCompatActivity() {
         }
     }
 
-    private fun showUndoToast(message: String, onUndo: () -> Unit) {
+    private fun showUndoToast(
+        message: String,
+        onCommit: () -> Unit,
+        onUndo: () -> Unit
+    ) {
         undoJob?.cancel()
-        undoActionState.value = UndoAction(message, onUndo)
+        pendingCommitAction = onCommit
+        undoActionState.value = UndoAction(message) {
+            undoJob?.cancel()
+            undoJob = null
+            pendingCommitAction = null
+            undoActionState.value = null
+            onUndo()
+        }
         undoJob = lifecycleScope.launch {
             delay(4000)
             undoActionState.value = null
+            val commit = pendingCommitAction
+            pendingCommitAction = null
+            commit?.invoke()
         }
     }
 

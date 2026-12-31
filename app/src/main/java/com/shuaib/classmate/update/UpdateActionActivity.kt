@@ -123,7 +123,7 @@ class UpdateActionActivity : AppCompatActivity() {
             }
         }
 
-        binding.tvUpdateChangelog.text = formatReleaseNotes(metadata.releaseNotes)
+        binding.tvUpdateChangelog.text = formatReleaseNotesStyled(metadata.releaseNotes)
 
         binding.nsvChangelog.post {
             val maxPx = (150 * resources.displayMetrics.density).toInt()
@@ -328,6 +328,75 @@ class UpdateActionActivity : AppCompatActivity() {
             } else {
                 "•  Stability and performance enhancements.\n\n•  User interface refinements and bug fixes."
             }
+        }
+
+        /**
+         * Categorizes release notes into crisp, scannable NEW / IMPROVED / FIXED sections
+         * with tinted pill-like inline tags for an industry-standard Update Available dialog.
+         */
+        fun formatReleaseNotesStyled(releaseNotes: List<String>): CharSequence {
+            val cleaned = formatReleaseNotes(releaseNotes)
+                .split("\n\n")
+                .map { it.removePrefix("•  ").trim() }
+                .filter { it.isNotBlank() }
+
+            val newItems = mutableListOf<String>()
+            val fixedItems = mutableListOf<String>()
+            val improvedItems = mutableListOf<String>()
+
+            cleaned.forEach { item ->
+                val lower = item.lowercase(Locale.US)
+                when {
+                    lower.startsWith("fix") || lower.contains("bug") || lower.contains("crash") ||
+                        lower.contains("resolv") || lower.contains("repair") -> fixedItems.add(item)
+                    lower.startsWith("add") || lower.startsWith("new") || lower.startsWith("introduc") ||
+                        lower.contains("question bank") || lower.contains("cse archive") -> newItems.add(item)
+                    else -> improvedItems.add(item)
+                }
+            }
+
+            val builder = android.text.SpannableStringBuilder()
+            fun appendGroup(label: String, color: Int, items: List<String>) {
+                if (items.isEmpty()) return
+                if (builder.isNotEmpty()) builder.append("\n\n")
+                val headerStart = builder.length
+                builder.append(label)
+                builder.setSpan(
+                    android.text.style.ForegroundColorSpan(color),
+                    headerStart,
+                    builder.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                builder.setSpan(
+                    android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                    headerStart,
+                    builder.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                builder.setSpan(
+                    android.text.style.RelativeSizeSpan(0.84f),
+                    headerStart,
+                    builder.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                items.forEach { line ->
+                    builder.append("\n")
+                    val bulletStart = builder.length
+                    builder.append("• ")
+                    builder.setSpan(
+                        android.text.style.ForegroundColorSpan(color),
+                        bulletStart,
+                        builder.length,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    builder.append(line)
+                }
+            }
+
+            appendGroup("NEW FEATURES", 0xFF7C3AED.toInt(), newItems)
+            appendGroup("IMPROVEMENTS", 0xFF2563EB.toInt(), improvedItems)
+            appendGroup("BUG FIXES", 0xFF0D9488.toInt(), fixedItems)
+            return builder
         }
     }
 }

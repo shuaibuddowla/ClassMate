@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/cm_surface"
+    android:background="?attr/cmSurface"
     android:orientation="vertical"
     android:padding="24dp">
 
@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="24dp"
         android:text="Profile Photo"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -32,14 +32,14 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_camera"
-            app:tint="@color/cm_primary" />
+            app:tint="?attr/cmPrimary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:text="Take Photo"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="16sp" />
     </LinearLayout>
 
@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:text="Choose from Gallery"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="16sp" />
     </LinearLayout>
 

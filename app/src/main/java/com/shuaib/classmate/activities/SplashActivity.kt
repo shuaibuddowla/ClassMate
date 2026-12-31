@@ -24,7 +24,6 @@ class SplashActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = AppPreferences(this)
-        com.shuaib.classmate.utils.ThemeColors.applyThemeMode(this, prefs.getThemeMode())
         val isDark = prefs.isAppInDarkMode(this)
 
         val splashScreen = installSplashScreen()
@@ -35,26 +34,36 @@ class SplashActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = !isDark
         }
 
+        // Instant Telegram-style zero-delay splash exit
         splashScreen.setOnExitAnimationListener { splashScreenView ->
-            val bgColor = if (isDark) 0xFF0B0C0E.toInt() else 0xFFF1F5F9.toInt()
-            splashScreenView.view.setBackgroundColor(bgColor)
             splashScreenView.remove()
         }
 
-        // Keep system splash screen visible until routing is determined
-        splashScreen.setKeepOnScreenCondition { !isReady }
-
         val uri = intent.data
         if (uri != null && (uri.path?.startsWith("/c/") == true || uri.path?.startsWith("/card/") == true)) {
+            isReady = true
             val nfcIntent = Intent(this, com.shuaib.classmate.nfc.NfcCardDispatcherActivity::class.java).apply {
                 data = uri
                 intent.extras?.let { putExtras(it) }
+                addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
             startActivity(nfcIntent)
             finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
             return
         }
 
+        // Fast-path: jump straight into ClassMateAuthActivity on frame 0 without blocking on
+        // redundant theme resets or synchronous init work (matches Telegram's zero-delay LaunchActivity).
+        if (BuildConfig.CLASSMATE_AUTH_ENABLED) {
+            isReady = true
+            navigate(ClassMateAuthActivity::class.java)
+            return
+        }
+
+        // Legacy Firebase routing keeps splash until route resolves
+        splashScreen.setKeepOnScreenCondition { !isReady }
         AppContextManager.init(this)
         checkUserStatus()
     }
@@ -152,9 +161,11 @@ class SplashActivity : AppCompatActivity() {
         val navIntent = Intent(this, destination).apply {
             data = intent.data
             intent.extras?.let { putExtras(it) }
+            addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
         }
         startActivity(navIntent)
         finish()
+        @Suppress("DEPRECATION")
         overridePendingTransition(0, 0)
     }
 

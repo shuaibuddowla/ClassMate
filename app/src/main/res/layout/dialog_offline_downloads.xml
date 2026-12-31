@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Offline Downloads"
-        android:textColor="@color/cm_on_primary"
+        android:textColor="?attr/cmOnPrimary"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -26,7 +26,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="Files available without internet"
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="12sp" />
 
     <TextView
@@ -38,7 +38,7 @@
         android:gravity="center"
         android:padding="16dp"
         android:text="No downloaded files yet."
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="13sp"
         android:visibility="gone" />
 

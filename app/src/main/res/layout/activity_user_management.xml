@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -22,9 +22,9 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@android:color/transparent"
             app:title="Manage Users"
-            app:titleTextColor="@color/cm_text_primary"
+            app:titleTextColor="?attr/cmTextPrimary"
             app:navigationIcon="@drawable/ic_chevron_left"
-            app:navigationIconTint="@color/cm_text_primary" />
+            app:navigationIconTint="?attr/cmTextPrimary" />
 
         <FrameLayout
             android:layout_width="match_parent"

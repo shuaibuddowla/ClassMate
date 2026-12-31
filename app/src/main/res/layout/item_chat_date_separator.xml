@@ -10,6 +10,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="@drawable/bg_date_separator"
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="12sp" />
 </FrameLayout>

@@ -25,7 +25,7 @@
                 android:clipToPadding="false"
                 android:paddingHorizontal="14dp"
                 android:paddingTop="50dp"
-                android:paddingBottom="100dp"
+                android:paddingBottom="82dp"
                 android:scrollbars="vertical"
                 android:overScrollMode="never"
                 tools:listitem="@layout/item_notice_modern" />
@@ -62,7 +62,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="10"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     tools:text="You have 3 notices today" />
@@ -74,7 +74,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Dismiss"
                     android:src="@drawable/ic_close"
-                    app:tint="@color/cm_text_secondary" />
+                    app:tint="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <!-- Shimmer View -->
@@ -110,8 +110,8 @@
                 android:gravity="center"
                 android:orientation="vertical"
                 android:paddingHorizontal="24dp"
-                android:paddingTop="58dp"
-                android:paddingBottom="100dp"
+                android:paddingTop="40dp"
+                android:paddingBottom="82dp"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -130,11 +130,11 @@
                         android:background="@drawable/bg_notice_icon_circle">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
                             android:layout_gravity="center"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_classmate_logo_mark" />
+                            android:src="@drawable/ic_classmate_logo_current" />
                     </FrameLayout>
 
                     <TextView
@@ -143,7 +143,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:gravity="center"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="18sp"
                         android:textStyle="bold"
                         tools:text="No notices yet" />
@@ -155,7 +155,7 @@
                         android:layout_marginTop="8dp"
                         android:gravity="center"
                         android:lineSpacingExtra="2dp"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="14sp"
                         tools:text="Important class updates will appear here." />
 
@@ -168,7 +168,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="8dp"
                         android:text="@string/notice_empty_reset"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
@@ -179,11 +179,11 @@
                         android:layout_height="40dp"
                         android:layout_marginTop="10dp"
                         android:background="@drawable/bg_notice_action_pill"
-                        android:backgroundTint="@color/cm_primary"
+                        android:backgroundTint="?attr/cmPrimary"
                         android:gravity="center"
                         android:paddingHorizontal="18dp"
                         android:text="Post First Notice"
-                        android:textColor="@color/cm_on_primary"
+                        android:textColor="?attr/cmOnPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
@@ -205,7 +205,7 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:layout_marginEnd="8dp"
-                    android:indeterminateTint="@color/cm_primary"
+                    android:indeterminateTint="?attr/cmPrimary"
                     android:visibility="gone" />
 
                 <TextView
@@ -216,7 +216,7 @@
                     android:gravity="center"
                     android:paddingHorizontal="18dp"
                     android:text="Load previous notices"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -258,7 +258,7 @@
                             android:layout_height="23dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_hamburger_menu"
-                            app:tint="@color/cm_text_primary" />
+                            app:tint="?attr/cmTextPrimary" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -279,7 +279,7 @@
                             android:includeFontPadding="false"
                             android:maxLines="1"
                             android:text="@string/nav_notices"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="23sp"
                             android:textStyle="bold" />
 
@@ -290,7 +290,7 @@
                             android:layout_marginTop="-2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp"
                             android:visibility="gone"
                             tools:text="12 updates · Pull to refresh" />
@@ -299,46 +299,49 @@
                     <LinearLayout
                         android:id="@+id/searchContainer"
                         android:layout_width="0dp"
-                        android:layout_height="38dp"
-                        android:layout_marginTop="3dp"
+                        android:layout_height="44dp"
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_notice_search"
+                        android:background="@drawable/bg_cm_search_pill"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="8dp"
                         android:visibility="gone">
 
                         <ImageView
+                            android:id="@+id/ivNoticeSearchIcon"
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_search_modern"
-                            app:tint="@color/cm_text_secondary" />
+                            app:tint="@color/cm_search_icon_idle" />
 
                         <EditText
                             android:id="@+id/etNoticeSearch"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:background="@null"
                             android:hint="@string/hint_notice_search"
                             android:imeOptions="actionSearch"
                             android:inputType="text"
                             android:singleLine="true"
-                            android:textColor="@color/cm_text_primary"
-                            android:textColorHint="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textColorHint="?attr/cmTextDisabled"
                             android:textSize="13.5sp" />
 
                         <ImageButton
                             android:id="@+id/btnCloseSearch"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="@drawable/bg_cm_search_chip"
                             android:contentDescription="@string/cancel"
+                            android:padding="6dp"
+                            android:scaleType="centerInside"
                             android:src="@drawable/ic_close"
-                            app:tint="@color/cm_text_secondary" />
+                            app:tint="?attr/cmTextSecondary" />
                     </LinearLayout>
 
                     <FrameLayout
@@ -358,7 +361,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="@string/hint_notice_search"
                             android:src="@drawable/ic_search_modern"
-                            app:tint="@color/cm_text_primary" />
+                            app:tint="?attr/cmTextPrimary" />
                     </FrameLayout>
 
                     <TextView
@@ -371,7 +374,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="14dp"
                         android:text="+ Post"
-                        android:textColor="@color/cm_on_primary"
+                        android:textColor="?attr/cmOnPrimary"
                         android:textSize="12.5sp"
                         android:textStyle="bold"
                         android:visibility="gone"

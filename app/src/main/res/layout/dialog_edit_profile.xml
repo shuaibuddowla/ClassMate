@@ -3,43 +3,43 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/cm_surface"
+    android:background="?attr/cmBgSecondary"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
+        android:paddingHorizontal="20dp"
         android:paddingTop="12dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="28dp">
 
         <!-- Bottom Sheet Drag Handle -->
         <View
-            android:layout_width="40dp"
+            android:layout_width="36dp"
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="18dp"
+            android:layout_marginBottom="16dp"
             android:background="@drawable/bg_handle"
-            android:alpha="0.4" />
+            android:alpha="0.45" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Edit Profile Details"
-            android:textColor="@color/cm_text_primary"
+            android:text="Edit Info"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="20sp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/plus_jakarta_sans_extrabold"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:layout_marginBottom="20dp"
-            android:text="Your contact and academic details are shared with your batch."
-            android:textColor="@color/cm_text_secondary"
-            android:textSize="12sp" />
+            android:layout_marginBottom="16dp"
+            android:text="Update your contact and academic details."
+            android:textColor="?attr/cmTextSecondary"
+            android:textSize="13sp" />
 
         <!-- Full Name -->
         <com.google.android.material.textfield.TextInputLayout
@@ -51,17 +51,17 @@
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
             app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary"
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary"
             app:startIconDrawable="@drawable/ic_edit"
-            app:startIconTint="@color/cm_primary">
+            app:startIconTint="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEditName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPersonName"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -76,17 +76,17 @@
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
             app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary"
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary"
             app:startIconDrawable="@drawable/ic_badge"
-            app:startIconTint="@color/cm_primary">
+            app:startIconTint="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEditStudentId"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="text"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -101,17 +101,17 @@
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
             app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary"
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary"
             app:startIconDrawable="@drawable/ic_phone"
-            app:startIconTint="@color/cm_primary">
+            app:startIconTint="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEditPhone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="phone"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -126,8 +126,8 @@
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
             app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary"
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary"
             app:startIconDrawable="@drawable/ic_blood_drop"
             app:startIconTint="@color/cm_cancel_red">
 
@@ -136,7 +136,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -151,17 +151,17 @@
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
             app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary"
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary"
             app:startIconDrawable="@drawable/ic_location"
-            app:startIconTint="@color/cm_primary">
+            app:startIconTint="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEditDistrict"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textCapWords"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -176,15 +176,15 @@
             app:boxCornerRadiusBottomStart="14dp"
             app:boxCornerRadiusTopEnd="14dp"
             app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary">
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEditAddress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPostalAddress"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -204,7 +204,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
                 android:text="Cancel"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 app:cornerRadius="14dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -214,8 +214,8 @@
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
                 android:text="Save Changes"
-                android:textColor="@color/cm_on_primary"
-                android:backgroundTint="@color/cm_primary"
+                android:textColor="?attr/cmOnPrimary"
+                android:backgroundTint="?attr/cmPrimary"
                 app:cornerRadius="14dp" />
         </LinearLayout>
 
@@ -226,7 +226,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="12dp"
             android:visibility="gone"
-            android:indeterminateTint="@color/cm_primary" />
+            android:indeterminateTint="?attr/cmPrimary" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

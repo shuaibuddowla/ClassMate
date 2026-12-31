@@ -1,22 +1,32 @@
-// com/shuaib/classmate/widget/ClassMateWidget.kt
 package com.shuaib.classmate.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.shuaib.classmate.activities.MainActivity
 import com.shuaib.classmate.R
-import com.shuaib.classmate.data.local.ClassMateDatabase
+import com.shuaib.classmate.activities.ClassMateAcademicCache
+import com.shuaib.classmate.activities.ClassMateCalendarData
+import com.shuaib.classmate.activities.SplashActivity
+import com.shuaib.classmate.data.remote.supabase.ClassMateAuthApi
+import com.shuaib.classmate.notices.NoticeCacheStore
+import com.shuaib.classmate.repositories.AssessmentRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -34,216 +44,319 @@ class ClassMateWidget : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateWidget(context, appWidgetManager, appWidgetId, newOptions)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_REFRESH_OVERVIEW) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, ClassMateWidget::class.java))
+            ids.forEach { id -> updateWidget(context, manager, id) }
+        }
+    }
+
     companion object {
+        private const val ACTION_REFRESH_OVERVIEW = "com.shuaib.classmate.widget.ACTION_REFRESH_OVERVIEW"
+        private const val NOTICE_REQUEST_OFFSET = 10_000
+        private const val DEADLINE_REQUEST_OFFSET = 15_000
         private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            widgetId: Int
+            widgetId: Int,
+            optionsOverride: Bundle? = null
         ) {
-            val views = RemoteViews(
-                context.packageName,
-                R.layout.widget_classmate
-            )
+            val options = optionsOverride ?: appWidgetManager.getAppWidgetOptions(widgetId)
+            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 240)
+            val minHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160)
 
-            // Set day + date
+            val views = RemoteViews(context.packageName, R.layout.widget_classmate)
             val cal = Calendar.getInstance()
-            val dayFormat = SimpleDateFormat(
-                "EEEE, MMM dd", Locale.getDefault()
-            )
+            val dayFormat = SimpleDateFormat("EEE, MMM d", Locale.getDefault())
+            views.setTextViewText(R.id.tvWidgetDay, dayFormat.format(cal.time))
+            views.setViewVisibility(R.id.tvWidgetDay, if (minWidthDp < 185) View.GONE else View.VISIBLE)
+
+            // Holiday / closure reason for empty class list
+            val homeProfile = ClassMateAcademicCache.home(context)
+            val homeUserId = homeProfile?.optString("id")?.trim().orEmpty().ifBlank { "default_user" }
+            val closureReason = runCatching {
+                ClassMateCalendarData(context) { homeUserId }.classClosure(LocalDate.now())
+            }.getOrNull()
             views.setTextViewText(
-                R.id.tvWidgetDay,
-                dayFormat.format(cal.time)
+                R.id.tvWidgetEmptySchedule,
+                if (!closureReason.isNullOrBlank()) "$closureReason\nNo classes today" else "No classes scheduled today"
             )
 
-            // Open app on button click
-            val openPending = createMainPendingIntent(context, widgetId)
+            // Header opens Timetable via SplashActivity
             views.setOnClickPendingIntent(
-                R.id.btnWidgetOpen, openPending
-            )
-            views.setOnClickPendingIntent(
-                R.id.widgetNoticeRow,
-                createNoticesPendingIntent(context, widgetId)
+                R.id.widgetOverviewHeader,
+                createSplashPendingIntent(context, widgetId, "timetable")
             )
 
-            // Set up scrollable list view for today's periods
+            // Refresh icon refreshes widget data
+            val refreshIntent = Intent(context, ClassMateWidget::class.java).apply {
+                action = ACTION_REFRESH_OVERVIEW
+            }
+            views.setOnClickPendingIntent(
+                R.id.btnWidgetOpen,
+                PendingIntent.getBroadcast(
+                    context,
+                    widgetId + 25000,
+                    refreshIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+
+            // Scrollable Today's Classes list
             val adapterIntent = Intent(context, WidgetTimetableService::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                data = android.net.Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
             }
             views.setRemoteAdapter(R.id.lvWidgetPeriods, adapterIntent)
             views.setEmptyView(R.id.lvWidgetPeriods, R.id.tvWidgetEmptySchedule)
 
-            val templateIntent = Intent(context, MainActivity::class.java).apply {
+            val templateIntent = Intent(context, SplashActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("OPEN_TAB", "timetable")
             }
-            val templatePendingIntent = PendingIntent.getActivity(
-                context,
-                widgetId + 20000,
-                templateIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            )
-            views.setPendingIntentTemplate(R.id.lvWidgetPeriods, templatePendingIntent)
-
-            views.setTextViewText(
-                R.id.tvWidgetAssignment, "No deadlines"
-            )
-            views.setTextViewText(
-                R.id.tvWidgetDaysLeft, ""
-            )
-            views.setTextViewText(
-                R.id.tvWidgetNoticeTitle, "No notices yet"
-            )
-            views.setTextViewText(
-                R.id.tvWidgetNoticeTime, ""
+            views.setPendingIntentTemplate(
+                R.id.lvWidgetPeriods,
+                PendingIntent.getActivity(
+                    context,
+                    widgetId + 20000,
+                    templateIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                )
             )
 
-            // Push initial update
+            // Default fallback texts & tap targets before cache/Supabase bind
+            views.setTextViewText(R.id.tvWidgetAssignment, "No upcoming deadlines")
+            views.setTextViewText(R.id.tvWidgetDaysLeft, "")
+            views.setOnClickPendingIntent(
+                R.id.widgetDeadlineRow,
+                createSplashPendingIntent(context, widgetId + DEADLINE_REQUEST_OFFSET, "upcoming")
+            )
+
+            views.setTextViewText(R.id.tvWidgetNoticeTitle, "No notices yet")
+            views.setTextViewText(R.id.tvWidgetNoticeTime, "")
+            views.setOnClickPendingIntent(
+                R.id.widgetNoticeRow,
+                createSplashPendingIntent(context, widgetId + NOTICE_REQUEST_OFFSET, "notices")
+            )
+
+            views.setViewVisibility(R.id.widgetNoticeRow, if (minHeightDp < 130) View.GONE else View.VISIBLE)
+
             appWidgetManager.updateAppWidget(widgetId, views)
             appWidgetManager.notifyAppWidgetViewDataChanged(widgetId, R.id.lvWidgetPeriods)
-            loadLatestCachedNotice(context.applicationContext, appWidgetManager, widgetId)
 
-            // Load data from Firestore
-            val auth = FirebaseAuth.getInstance()
-            if (auth.currentUser == null) return
-
-            val db = FirebaseFirestore.getInstance()
-
-            // Load upcoming assignments
-            // from user's countdown subcollection
-            val uid = auth.currentUser?.uid ?: return
-            db.collection("users")
-                .document(uid)
-                .collection("countdowns")
-                .orderBy("submissionDate")
-                .limit(1)
-                .get()
-                .addOnSuccessListener { snapshot ->
-                    if (snapshot.isEmpty) return@addOnSuccessListener
-
-                    val doc = snapshot.documents.first()
-                    val subject = doc.getString("subject") ?: ""
-                    val topic = doc.getString("topic") ?: ""
-                    val dueDate = doc.getString(
-                        "submissionDate") ?: ""
-
-                    // Calculate days left
-                    val sdf = SimpleDateFormat(
-                        "yyyy-MM-dd", Locale.getDefault()
-                    )
-                    val dueMillis = try {
-                        sdf.parse(dueDate)?.time ?: 0L
-                    } catch (e: Exception) { 0L }
-
-                    val daysLeft = ((dueMillis -
-                        System.currentTimeMillis()) /
-                        (1000 * 60 * 60 * 24)).toInt()
-
-                    val daysText = when {
-                        daysLeft < 0 -> "Overdue"
-                        daysLeft == 0 -> "Due Today"
-                        daysLeft == 1 -> "1 day left"
-                        else -> "$daysLeft days left"
-                    }
-
-                    val assignmentViews = RemoteViews(context.packageName, R.layout.widget_classmate)
-                    assignmentViews.setTextViewText(
-                        R.id.tvWidgetAssignment,
-                        "$subject: $topic"
-                    )
-                    assignmentViews.setTextViewText(
-                        R.id.tvWidgetDaysLeft,
-                        daysText
-                    )
-
-                    appWidgetManager.partiallyUpdateAppWidget(widgetId, assignmentViews)
-                }
-
+            syncOverviewFromSupabaseAsync(context.applicationContext, appWidgetManager, widgetId)
         }
 
-        private fun loadLatestCachedNotice(
+        private fun syncOverviewFromSupabaseAsync(
             context: Context,
             appWidgetManager: AppWidgetManager,
             widgetId: Int
         ) {
             widgetScope.launch {
-                val views = RemoteViews(context.packageName, R.layout.widget_classmate)
-                if (!bindLatestCachedNotice(context, views, widgetId)) return@launch
-                appWidgetManager.partiallyUpdateAppWidget(widgetId, views)
+                val profile = ClassMateAcademicCache.home(context)
+                val userId = profile?.optString("id")?.trim().orEmpty()
+                val batchId = profile?.optString("batch_id")?.trim().orEmpty()
+                    .ifBlank { com.shuaib.classmate.utils.AppContextManager.getBatchId() }
+
+                // 1. Bind cached data immediately
+                val cachedViews = RemoteViews(context.packageName, R.layout.widget_classmate)
+                var hasCached = false
+                if (bindUpcomingAssessment(context, batchId, cachedViews, widgetId)) hasCached = true
+                if (bindCachedNotice(context, userId, batchId, cachedViews, widgetId)) hasCached = true
+                if (hasCached) {
+                    appWidgetManager.partiallyUpdateAppWidget(widgetId, cachedViews)
+                }
+
+                // 2. Refresh live from Supabase when authenticated
+                if (!ClassMateAuthApi.hasSavedSession() || batchId.isBlank()) return@launch
+
+                val resolvedUser = userId.ifBlank { "default_user" }
+                runCatching {
+                    ClassMateCalendarData(context) { resolvedUser }.refresh(LocalDate.now().year, force = false)
+                }
+
+                runCatching {
+                    AssessmentRepository.getInstance(context).refreshFromRemote(batchId)
+                }
+
+                val liveNotice = runCatching {
+                    ClassMateAuthApi.rows(
+                        "notices",
+                        "select=id,title,body,published_at&batch_id=eq.$batchId&order=published_at.desc,id.desc&limit=1"
+                    ).optJSONObject(0)
+                }.getOrNull()
+
+                val freshViews = RemoteViews(context.packageName, R.layout.widget_classmate)
+                val closureReason = runCatching {
+                    ClassMateCalendarData(context) { resolvedUser }.classClosure(LocalDate.now())
+                }.getOrNull()
+                freshViews.setTextViewText(
+                    R.id.tvWidgetEmptySchedule,
+                    if (!closureReason.isNullOrBlank()) "$closureReason\nNo classes today" else "No classes scheduled today"
+                )
+
+                bindUpcomingAssessment(context, batchId, freshViews, widgetId)
+                if (liveNotice != null) {
+                    bindNoticeJson(context, liveNotice, freshViews, widgetId)
+                } else {
+                    bindCachedNotice(context, userId, batchId, freshViews, widgetId)
+                }
+
+                appWidgetManager.partiallyUpdateAppWidget(widgetId, freshViews)
+                appWidgetManager.notifyAppWidgetViewDataChanged(widgetId, R.id.lvWidgetPeriods)
             }
         }
 
-        private fun bindLatestCachedNotice(context: Context, views: RemoteViews, widgetId: Int): Boolean {
-            val batchId = com.shuaib.classmate.utils.AppContextManager.getBatchId()
-            val latestNotice = runCatching {
-                ClassMateDatabase.getInstance(context).noticeDao().getLatestNoticeSync(batchId)
-            }.getOrNull() ?: return false
+        private fun bindUpcomingAssessment(
+            context: Context,
+            batchId: String,
+            views: RemoteViews,
+            widgetId: Int
+        ): Boolean {
+            if (batchId.isBlank()) return false
+            val prefs = context.getSharedPreferences("classmate_assessments_store", Context.MODE_PRIVATE)
+            val raw = prefs.getString("assessments_$batchId", null) ?: return false
+            return runCatching {
+                val arr = JSONArray(raw)
+                val today = LocalDate.now()
+                var bestTitle = ""
+                var bestCode = ""
+                var bestId = ""
+                var bestDaysLeft = Long.MAX_VALUE
 
-            val title = latestNotice.title
-                .takeIf { it.isNotBlank() }
-                ?: latestNotice.body.take(60).takeIf { it.isNotBlank() }
-                ?: "Latest notice"
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val dateStr = obj.optString("deadlineDate").trim()
+                    if (dateStr.isBlank()) continue
+                    val dueDate = runCatching { LocalDate.parse(dateStr) }.getOrNull() ?: continue
+                    val daysLeft = ChronoUnit.DAYS.between(today, dueDate)
+                    if (daysLeft < 0) continue
+                    if (daysLeft < bestDaysLeft) {
+                        bestDaysLeft = daysLeft
+                        bestTitle = obj.optString("title").trim()
+                        bestCode = obj.optString("courseCode").trim()
+                        bestId = obj.optString("id").trim()
+                    }
+                }
 
-            views.setTextViewText(R.id.tvWidgetNoticeTitle, title)
-            views.setTextViewText(R.id.tvWidgetNoticeTime, relativeTime(latestNotice.timestampMillis))
-            views.setOnClickPendingIntent(
-                R.id.widgetNoticeRow,
-                createNoticePendingIntent(context, widgetId, latestNotice.id)
-            )
+                if (bestDaysLeft == Long.MAX_VALUE) return@runCatching false
+
+                val label = listOf(bestCode, bestTitle).filter { it.isNotBlank() }.joinToString(" · ")
+                    .ifBlank { "Upcoming Assessment" }
+                val daysText = when (bestDaysLeft) {
+                    0L -> "Today"
+                    1L -> "1d left"
+                    else -> "${bestDaysLeft}d left"
+                }
+
+                views.setTextViewText(R.id.tvWidgetAssignment, label)
+                views.setTextViewText(R.id.tvWidgetDaysLeft, daysText)
+
+                val intent = Intent(context, SplashActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra("OPEN_TAB", "upcoming")
+                    if (bestId.isNotBlank()) putExtra("EXTRA_ASSESSMENT_ID", bestId)
+                }
+                views.setOnClickPendingIntent(
+                    R.id.widgetDeadlineRow,
+                    PendingIntent.getActivity(
+                        context,
+                        widgetId + DEADLINE_REQUEST_OFFSET,
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+                true
+            }.getOrDefault(false)
+        }
+
+        private fun bindCachedNotice(
+            context: Context,
+            userId: String,
+            batchId: String,
+            views: RemoteViews,
+            widgetId: Int
+        ): Boolean {
+            if (userId.isBlank() || batchId.isBlank()) return false
+            val cached = NoticeCacheStore.readCache(context, userId, batchId)
+            val first = cached?.notices?.firstOrNull() ?: return false
+            bindNoticeJson(context, first, views, widgetId)
             return true
         }
 
-        private fun createMainPendingIntent(context: Context, widgetId: Int): PendingIntent {
-            return PendingIntent.getActivity(
-                context,
-                widgetId,
-                Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
-
-        private fun createNoticesPendingIntent(context: Context, widgetId: Int): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                putExtra("OPEN_TAB", "notices")
-            }
-            return PendingIntent.getActivity(
-                context,
-                widgetId + NOTICE_REQUEST_OFFSET,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
-
-        private fun createNoticePendingIntent(
+        private fun bindNoticeJson(
             context: Context,
-            widgetId: Int,
-            noticeId: String
-        ): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java).apply {
-                putExtra("noticeId", noticeId)
+            notice: JSONObject,
+            views: RemoteViews,
+            widgetId: Int
+        ) {
+            val noticeId = notice.optString("id").trim()
+            val title = notice.optString("title").trim()
+                .ifBlank { notice.optString("body").trim().take(60) }
+                .ifBlank { "Latest notice" }
+            val stamp = notice.optString("published_at").trim()
+                .ifBlank { notice.optString("created_at").trim() }
+            val millis = runCatching { Instant.parse(stamp).toEpochMilli() }.getOrNull()
+
+            views.setTextViewText(R.id.tvWidgetNoticeTitle, title)
+            views.setTextViewText(R.id.tvWidgetNoticeTime, relativeTime(millis))
+
+            val intent = Intent(context, SplashActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("OPEN_TAB", "notices")
+                if (noticeId.isNotBlank()) putExtra("TARGET_NOTICE_ID", noticeId)
+            }
+            views.setOnClickPendingIntent(
+                R.id.widgetNoticeRow,
+                PendingIntent.getActivity(
+                    context,
+                    widgetId + NOTICE_REQUEST_OFFSET,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
+
+        private fun createSplashPendingIntent(
+            context: Context,
+            requestCode: Int,
+            openTab: String
+        ): PendingIntent {
+            val intent = Intent(context, SplashActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("OPEN_TAB", openTab)
             }
             return PendingIntent.getActivity(
                 context,
-                widgetId + NOTICE_REQUEST_OFFSET,
+                requestCode,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
 
         private fun relativeTime(millis: Long?): String {
-            val timestamp = millis ?: return "Recently"
-            val diff = System.currentTimeMillis() - timestamp
+            val timestamp = millis ?: return "New"
+            val diff = (System.currentTimeMillis() - timestamp).coerceAtLeast(0L)
             return when {
                 diff < TimeUnit.MINUTES.toMillis(1) -> "Now"
                 diff < TimeUnit.HOURS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toMinutes(diff)}m"
                 diff < TimeUnit.DAYS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toHours(diff)}h"
-                else -> SimpleDateFormat("MMM dd", Locale.getDefault()).format(Date(timestamp))
+                else -> SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp))
             }
         }
-
-        private const val NOTICE_REQUEST_OFFSET = 10_000
     }
 }

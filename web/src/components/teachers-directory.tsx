@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, ExternalLink, Trash2, GraduationCap, Mail, Phone, Plus, Pencil } from "lucide-react";
+import { Search, ExternalLink, Trash2, GraduationCap, Mail, Phone, Plus, Pencil, X } from "lucide-react";
 import { rpc, type Row } from "@/lib/api";
 import type { Context } from "./app";
 import { Avatar, Empty, ErrorBox, Skeleton, Modal, Form, Confirm } from "./ui";
@@ -31,6 +31,36 @@ export function TeachersDirectory({ ctx }: { ctx: Context }) {
     `${t.full_name} ${t.department_name} ${t.department_code} ${t.designation} ${t.email} ${(t.courses || []).join(" ")}`.toLowerCase().includes(search.toLowerCase().trim())
   ), [directory.data, search]);
 
+  const ownDeptCode = String(ctx.batchInfo?.departments?.code || "").toLowerCase();
+
+  const groupedByDept = useMemo(() => {
+    const map = new Map<string, { code: string; name: string; teachers: Row[] }>();
+    for (const t of filtered) {
+      const code = String(t.department_code || "").toUpperCase();
+      const name = String(t.department_name || code || "Other Departments").trim();
+      const key = `${code}|${name.toLowerCase()}`;
+      let group = map.get(key);
+      if (!group) {
+        group = { code, name, teachers: [] };
+        map.set(key, group);
+      }
+      group.teachers.push(t);
+    }
+    return Array.from(map.values())
+      .map((g) => ({
+        ...g,
+        teachers: g.teachers.sort((a, b) =>
+          String(a.full_name || "").localeCompare(String(b.full_name || "")),
+        ),
+      }))
+      .sort((a, b) => {
+        const aOwn = ownDeptCode && a.code.toLowerCase() === ownDeptCode;
+        const bOwn = ownDeptCode && b.code.toLowerCase() === ownDeptCode;
+        if (aOwn !== bOwn) return aOwn ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+  }, [filtered, ownDeptCode]);
+
   const refreshAll = async () => {
     await Promise.all([
       qc.invalidateQueries({ queryKey: [ctx.user, ctx.batch, "batch-teacher-directory"] }),
@@ -59,13 +89,29 @@ export function TeachersDirectory({ ctx }: { ctx: Context }) {
       </div>
 
       <label className="teachers-directory-search">
-        <Search size={18}/>
+        <Search size={17}/>
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setSearch("");
+          }}
           placeholder="Search teachers or departments"
           aria-label="Search teachers"
         />
+        {search ? (
+          <button
+            type="button"
+            className="cm-search-clear-chip"
+            aria-label="Clear search"
+            onClick={(e) => {
+              e.preventDefault();
+              setSearch("");
+            }}
+          >
+            <X size={14} />
+          </button>
+        ) : null}
       </label>
 
       {!ctx.batch ? (
@@ -78,45 +124,62 @@ export function TeachersDirectory({ ctx }: { ctx: Context }) {
         directory.isPending ? (
           <Skeleton/>
         ) : filtered.length ? (
-          <div className="teachers-directory-grid">
-            {filtered.map(t => (
-              <article className="card teacher-directory-card" key={t.id}>
-                <Avatar name={t.full_name}/>
-                <div className="teacher-directory-info">
-                  <strong>{t.full_name}</strong>
-                  <span>{t.designation || "Faculty member"}</span>
-                  <small>{t.department_name} ({String(t.department_code || "").toUpperCase()})</small>
-                  {(t.courses || []).length > 0 && <small>Courses: {t.courses.join(" · ")}</small>}
-                  {t.email && <a href={`mailto:${t.email}`}><Mail size={14}/>{t.email}</a>}
-                  {t.phone && <a href={`tel:${t.phone}`}><Phone size={14}/>{t.phone}</a>}
-                  {t.profile_url && (
-                    <a href={t.profile_url} target="_blank" rel="noreferrer">
-                      <ExternalLink size={14}/>Official profile
-                    </a>
-                  )}
-                </div>
-                {canManage && (
-                  <div style={{ display: "flex", gap: "4px", alignSelf: "flex-start" }}>
-                    <button
-                      className="icon"
-                      aria-label={`Edit ${t.full_name}`}
-                      title="Edit teacher"
-                      onClick={() => setEditing(t)}
-                    >
-                      <Pencil size={16}/>
-                    </button>
-                    <button
-                      className="icon danger"
-                      disabled={busy === t.id}
-                      aria-label={`Delete ${t.full_name}`}
-                      title="Delete teacher"
-                      onClick={() => setDeleting(t)}
-                    >
-                      <Trash2 size={16}/>
-                    </button>
+          <div className="teachers-dept-groups">
+            {groupedByDept.map((group) => (
+              <section className="teachers-dept-group" key={`${group.code}-${group.name}`}>
+                <header className="teachers-dept-header">
+                  <div className="teachers-dept-title">
+                    <h2>{group.name}</h2>
+                    {group.code && (
+                      <span className="teachers-dept-code">{group.code}</span>
+                    )}
                   </div>
-                )}
-              </article>
+                  <span className="teachers-dept-count">
+                    {group.teachers.length}{" "}
+                    {group.teachers.length === 1 ? "teacher" : "teachers"}
+                  </span>
+                </header>
+                <div className="teachers-directory-grid">
+                  {group.teachers.map(t => (
+                    <article className="card teacher-directory-card" key={t.id}>
+                      <Avatar name={t.full_name}/>
+                      <div className="teacher-directory-info">
+                        <strong>{t.full_name}</strong>
+                        <span>{t.designation || "Faculty member"}</span>
+                        {(t.courses || []).length > 0 && <small>Courses: {t.courses.join(" · ")}</small>}
+                        {t.email && <a href={`mailto:${t.email}`}><Mail size={14}/>{t.email}</a>}
+                        {t.phone && <a href={`tel:${t.phone}`}><Phone size={14}/>{t.phone}</a>}
+                        {t.profile_url && (
+                          <a href={t.profile_url} target="_blank" rel="noreferrer">
+                            <ExternalLink size={14}/>Official profile
+                          </a>
+                        )}
+                      </div>
+                      {canManage && (
+                        <div style={{ display: "flex", gap: "4px", alignSelf: "flex-start" }}>
+                          <button
+                            className="icon"
+                            aria-label={`Edit ${t.full_name}`}
+                            title="Edit teacher"
+                            onClick={() => setEditing(t)}
+                          >
+                            <Pencil size={16}/>
+                          </button>
+                          <button
+                            className="icon danger"
+                            disabled={busy === t.id}
+                            aria-label={`Delete ${t.full_name}`}
+                            title="Delete teacher"
+                            onClick={() => setDeleting(t)}
+                          >
+                            <Trash2 size={16}/>
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         ) : (

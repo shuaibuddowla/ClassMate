@@ -4,8 +4,8 @@
     android:shape="rectangle">
     <gradient
         android:angle="135"
-        android:startColor="@color/cm_primary"
-        android:centerColor="@color/cm_primary_soft"
+        android:startColor="?attr/cmPrimary"
+        android:centerColor="?attr/cmPrimarySoft"
         android:endColor="@color/cm_accent_warm"
         android:type="linear" />
     <corners android:radius="16dp" />

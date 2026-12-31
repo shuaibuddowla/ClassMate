@@ -1,45 +1,107 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-/** Offer a refresh after activation, without discarding a user's unfinished form. */
+const RELOAD_GUARD_KEY = "classmate:sw-reloaded-at";
+const RELOAD_COOLDOWN_MS = 15_000;
+const CHECK_INTERVAL_MS = 5 * 60_000;
+
+function isUserBusy(): boolean {
+  if (typeof document === "undefined") return false;
+  const active = document.activeElement as HTMLElement | null;
+  if (active) {
+    const tag = active.tagName;
+    if (
+      tag === "INPUT" ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      active.isContentEditable
+    ) {
+      return true;
+    }
+  }
+  return Boolean(document.querySelector('[role="dialog"], .modal-backdrop'));
+}
+
+function reloadOnceSafely() {
+  try {
+    const last = Number(sessionStorage.getItem(RELOAD_GUARD_KEY) || "0");
+    if (Date.now() - last < RELOAD_COOLDOWN_MS) return;
+    sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
+  } catch {
+    // sessionStorage may be unavailable in restricted contexts
+  }
+  window.location.reload();
+}
+
+/**
+ * Industry-standard silent auto-update for deployed web builds.
+ * - Navigation requests use `cache: "no-store"` in the service worker so new visits
+ *   and manual refreshes always receive the latest release immediately.
+ * - While a tab stays open, checks for a new service worker on focus, reconnect, and
+ *   periodically every 5 minutes.
+ * - When a new build activates, reloads automatically as soon as the user isn't
+ *   actively editing a form or modal (with a cooldown guard against reload loops).
+ */
 export function AppUpdate() {
-  const [available, setAvailable] = useState(false);
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     const workers = navigator.serviceWorker;
-    let hadController = !!workers.controller;
+    let hadController = Boolean(workers.controller);
     let registration: ServiceWorkerRegistration | undefined;
+    let pendingReload = false;
     let live = true;
-    const changed = () => {
-      if (hadController) setAvailable(true);
-      hadController = true;
+
+    const flushPendingReload = () => {
+      if (!pendingReload || document.visibilityState !== "visible") return;
+      if (!isUserBusy()) {
+        pendingReload = false;
+        reloadOnceSafely();
+      }
     };
-    const check = () => {
-      if (document.visibilityState === "visible" && navigator.onLine)
+
+    const onControllerChange = () => {
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      if (!isUserBusy() && document.visibilityState === "visible") {
+        reloadOnceSafely();
+      } else {
+        pendingReload = true;
+      }
+    };
+
+    const checkForUpdate = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
         void registration?.update().catch(() => {});
+        flushPendingReload();
+      }
     };
-    workers.addEventListener("controllerchange", changed);
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("online", check);
-    void workers.register("/sw.js", { updateViaCache: "none" }).then((r) => {
-      if (!live) return;
-      registration = r;
-      check();
-    }).catch(() => {});
+
+    const interval = window.setInterval(checkForUpdate, CHECK_INTERVAL_MS);
+    workers.addEventListener("controllerchange", onControllerChange);
+    document.addEventListener("visibilitychange", checkForUpdate);
+    document.addEventListener("focusout", flushPendingReload);
+    window.addEventListener("online", checkForUpdate);
+
+    void workers
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((reg) => {
+        if (!live) return;
+        registration = reg;
+        checkForUpdate();
+      })
+      .catch(() => {});
+
     return () => {
       live = false;
-      workers.removeEventListener("controllerchange", changed);
-      document.removeEventListener("visibilitychange", check);
-      window.removeEventListener("online", check);
+      window.clearInterval(interval);
+      workers.removeEventListener("controllerchange", onControllerChange);
+      document.removeEventListener("visibilitychange", checkForUpdate);
+      document.removeEventListener("focusout", flushPendingReload);
+      window.removeEventListener("online", checkForUpdate);
     };
   }, []);
-  if (!available) return null;
-  return (
-    <div className="push-feedback" role="status">
-      <span>A new version of ClassMate is ready.</span>
-      <button className="text-button" onClick={() => location.reload()}>
-        Refresh app
-      </button>
-    </div>
-  );
+
+  return null;
 }

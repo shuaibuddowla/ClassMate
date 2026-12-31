@@ -5,7 +5,7 @@
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_surface">
+    android:background="?attr/cmSurface">
 
     <ScrollView
         android:id="@+id/scrollContent"
@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="26dp"
                 android:text="Tell us who you are"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -70,7 +70,7 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="22dp"
                 android:text="Start with your name and student ID."
-                android:textColor="@color/cm_text_disabled"
+                android:textColor="?attr/cmTextDisabled"
                 android:textSize="14sp" />
 
             <LinearLayout
@@ -89,10 +89,10 @@
                     app:boxCornerRadiusBottomStart="28dp"
                     app:boxCornerRadiusTopEnd="28dp"
                     app:boxCornerRadiusTopStart="28dp"
-                    app:boxStrokeColor="@color/cm_border"
+                    app:boxStrokeColor="?attr/cmBorder"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="1.5dp"
-                    app:hintTextColor="@color/cm_text_disabled">
+                    app:hintTextColor="?attr/cmTextDisabled">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etName"
@@ -102,7 +102,7 @@
                         android:imeOptions="actionNext"
                         android:inputType="textPersonName"
                         android:singleLine="true"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -117,12 +117,12 @@
                     app:boxCornerRadiusBottomStart="28dp"
                     app:boxCornerRadiusTopEnd="28dp"
                     app:boxCornerRadiusTopStart="28dp"
-                    app:boxStrokeColor="@color/cm_border"
+                    app:boxStrokeColor="?attr/cmBorder"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="1.5dp"
                     app:helperText="Example: CE25045"
-                    app:helperTextTextColor="@color/cm_text_disabled"
-                    app:hintTextColor="@color/cm_text_disabled">
+                    app:helperTextTextColor="?attr/cmTextDisabled"
+                    app:hintTextColor="?attr/cmTextDisabled">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etStudentId"
@@ -133,7 +133,7 @@
                         android:inputType="text"
                         android:maxLength="9"
                         android:singleLine="true"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
@@ -155,10 +155,10 @@
                     app:boxCornerRadiusBottomStart="28dp"
                     app:boxCornerRadiusTopEnd="28dp"
                     app:boxCornerRadiusTopStart="28dp"
-                    app:boxStrokeColor="@color/cm_border"
+                    app:boxStrokeColor="?attr/cmBorder"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="1.5dp"
-                    app:hintTextColor="@color/cm_text_disabled">
+                    app:hintTextColor="?attr/cmTextDisabled">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etEmail"
@@ -168,7 +168,7 @@
                         android:imeOptions="actionNext"
                         android:inputType="textEmailAddress"
                         android:singleLine="true"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -183,12 +183,12 @@
                     app:boxCornerRadiusBottomStart="28dp"
                     app:boxCornerRadiusTopEnd="28dp"
                     app:boxCornerRadiusTopStart="28dp"
-                    app:boxStrokeColor="@color/cm_border"
+                    app:boxStrokeColor="?attr/cmBorder"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="1.5dp"
                     app:endIconMode="password_toggle"
-                    app:endIconTint="@color/cm_text_disabled"
-                    app:hintTextColor="@color/cm_text_disabled">
+                    app:endIconTint="?attr/cmTextDisabled"
+                    app:hintTextColor="?attr/cmTextDisabled">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPassword"
@@ -198,7 +198,7 @@
                         android:imeOptions="actionNext"
                         android:inputType="textPassword"
                         android:singleLine="true"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -213,12 +213,12 @@
                     app:boxCornerRadiusBottomStart="28dp"
                     app:boxCornerRadiusTopEnd="28dp"
                     app:boxCornerRadiusTopStart="28dp"
-                    app:boxStrokeColor="@color/cm_border"
+                    app:boxStrokeColor="?attr/cmBorder"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="1.5dp"
                     app:endIconMode="password_toggle"
-                    app:endIconTint="@color/cm_text_disabled"
-                    app:hintTextColor="@color/cm_text_disabled">
+                    app:endIconTint="?attr/cmTextDisabled"
+                    app:hintTextColor="?attr/cmTextDisabled">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etConfirmPassword"
@@ -228,7 +228,7 @@
                         android:imeOptions="actionDone"
                         android:inputType="textPassword"
                         android:singleLine="true"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -245,7 +245,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="Password strength"
-                    android:textColor="@color/cm_text_disabled"
+                    android:textColor="?attr/cmTextDisabled"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -255,7 +255,7 @@
         android:id="@+id/bottomActions"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@color/cm_surface"
+        android:background="?attr/cmSurface"
         android:gravity="center"
         android:orientation="vertical"
         android:paddingStart="22dp"
@@ -278,10 +278,10 @@
                 android:insetBottom="0dp"
                 android:text="Next"
                 android:textAllCaps="false"
-                android:textColor="@color/cm_on_primary"
+                android:textColor="?attr/cmOnPrimary"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:backgroundTint="@color/cm_primary"
+                app:backgroundTint="?attr/cmPrimary"
                 app:cornerRadius="27dp" />
 
             <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -291,7 +291,7 @@
                 android:layout_gravity="center"
                 android:indeterminate="true"
                 android:visibility="gone"
-                app:indicatorColor="@color/cm_on_primary"
+                app:indicatorColor="?attr/cmOnPrimary"
                 app:trackColor="#664D9FFF" />
         </FrameLayout>
 
@@ -305,7 +305,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="Already have an account? Log in"
-            android:textColor="@color/cm_text_disabled"
+            android:textColor="?attr/cmTextDisabled"
             android:textSize="14sp" />
     </LinearLayout>
 

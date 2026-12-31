@@ -206,30 +206,43 @@ class NoticeFragment : Fragment() {
     }
 
     private fun setupSearch() {
-        binding.btnSearch.applyClickAnimation { setSearchMode(true) }
-        binding.btnCloseSearch.applyClickAnimation {
-            binding.etNoticeSearch.text?.clear()
-            setSearchMode(false)
-        }
-        binding.etNoticeSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                searchQuery = s?.toString().orEmpty().trim()
+        com.shuaib.classmate.ui.search.ClassMateSearchUi.attach(
+            container = binding.searchContainer,
+            input = binding.etNoticeSearch,
+            icon = binding.ivNoticeSearchIcon,
+            onQueryChanged = { raw ->
+                searchQuery = raw.trim()
                 noticeAdapter.setSearchQuery(searchQuery)
                 renderFeed()
             }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
+        )
+        binding.btnSearch.applyClickAnimation { setSearchMode(true) }
+        binding.btnCloseSearch.applyClickAnimation {
+            if (binding.etNoticeSearch.text?.isNotEmpty() == true) {
+                binding.etNoticeSearch.text?.clear()
+            } else {
+                setSearchMode(false)
+            }
+        }
     }
 
     private fun setSearchMode(enabled: Boolean) {
-        binding.headerTitleBlock.isVisible = !enabled
-        binding.searchContainer.isVisible = enabled
-        binding.btnSearch.isVisible = !enabled
         if (enabled) {
-            binding.etNoticeSearch.requestFocus()
-            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showSoftInput(binding.etNoticeSearch, InputMethodManager.SHOW_IMPLICIT)
+            binding.btnSearch.isVisible = false
+            com.shuaib.classmate.ui.search.ClassMateSearchUi.expandHeader(
+                searchHeader = binding.searchContainer,
+                input = binding.etNoticeSearch,
+                hideView = binding.headerTitleBlock
+            )
+        } else {
+            com.shuaib.classmate.ui.search.ClassMateSearchUi.collapseHeader(
+                searchHeader = binding.searchContainer,
+                input = binding.etNoticeSearch,
+                showView = binding.headerTitleBlock,
+                onHidden = {
+                    if (_binding != null) binding.btnSearch.isVisible = true
+                }
+            )
         }
     }
 

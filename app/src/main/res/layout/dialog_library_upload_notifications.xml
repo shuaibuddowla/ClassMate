@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Upload Notifications"
-        android:textColor="@color/cm_on_primary"
+        android:textColor="?attr/cmOnPrimary"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -24,7 +24,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="Recent PDF and file uploads"
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="12sp" />
 
     <ProgressBar
@@ -44,7 +44,7 @@
         android:gravity="center"
         android:padding="16dp"
         android:text="No upload notifications yet."
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="13sp"
         android:visibility="gone" />
 

@@ -182,4 +182,13 @@
     <color name="cm_date_header_bg">#F1F5F9</color>
     <color name="cm_date_header_stroke">#E2E8F0</color>
     <color name="cm_unread_dot">#2563EB</color>
+
+    <!-- Unified Modern Search System (Light) -->
+    <color name="cm_search_pill_bg">#F1F5F9</color>
+    <color name="cm_search_pill_bg_focused">#FFFFFF</color>
+    <color name="cm_search_pill_stroke">#E2E8F0</color>
+    <color name="cm_search_pill_stroke_focused">#3B82F6</color>
+    <color name="cm_search_chip_bg">#E2E8F0</color>
+    <color name="cm_search_icon_idle">#64748B</color>
+    <color name="cm_search_icon_active">#1D4ED8</color>
 </resources>

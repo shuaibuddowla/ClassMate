@@ -23,7 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="18sp"
             android:textStyle="bold"
             tools:text="A" />
@@ -45,7 +45,7 @@
             android:id="@+id/tvUserName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold"
             tools:text="Obaydul Islam" />
@@ -56,7 +56,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="13sp"
             android:layout_marginTop="2dp"
             tools:text="student@classmate.edu" />
@@ -66,7 +66,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:textSize="13sp"
             tools:text="CSE25012" />
 

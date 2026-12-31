@@ -275,17 +275,6 @@ export const MBSTU_BUS_SCHEDULES: Record<string, MbstuBusSchedule> = {
     campusToDistrict: ["2:30 PM", "4:10 PM", "5:15 PM", "6:20 PM"],
     districtToCampus: ["3:00 PM", "4:40 PM", "5:45 PM", "7:00 PM"],
     pilotContact: "01710802028"
-  },
-  SB5488: {
-    busId: "SB5488",
-    nameBn: "রাখালী",
-    fromCampus: "2:30 PM",
-    toCampus: "3:00 PM",
-    fromCampusMin: 14 * 60 + 30,
-    toCampusMin: 15 * 60,
-    campusToDistrict: ["2:30 PM", "4:10 PM", "5:15 PM", "6:20 PM"],
-    districtToCampus: ["3:00 PM", "4:40 PM", "5:45 PM", "7:00 PM"],
-    pilotContact: "01710802028"
   }
 };
 
@@ -673,8 +662,9 @@ export function Transit({ ctx }: { ctx?: any }) {
             const newSched: Record<string, MbstuBusSchedule> = { ...MBSTU_BUS_SCHEDULES };
 
             json.data.forEach((b: any) => {
-              const busNo = String(b.busNo || "").trim();
+              let busNo = String(b.busNo || "").trim().toUpperCase();
               if (!busNo) return;
+              if (busNo === "SB5488") busNo = "SB5448";
               const nextFrom = computeNextDeparture(b.campusToDistrict, currentMin);
               const nextTo = computeNextDeparture(b.districtToCampus, currentMin);
 

@@ -17,11 +17,11 @@
         android:bottom="2dp"
         android:right="2dp">
         <shape>
-            <solid android:color="@color/cm_surface"/>
+            <solid android:color="?attr/cmSurface"/>
             <corners android:radius="20dp"/>
             <stroke
                 android:width="2dp"
-                android:color="@color/cm_primary"/>
+                android:color="?attr/cmPrimary"/>
         </shape>
     </item>
 </layer-list>

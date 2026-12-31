@@ -52,7 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ClassMate Smart Card"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -61,7 +61,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="NFC Tap · Instant Campus Identity"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -71,7 +71,7 @@
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_close"
-            app:tint="@color/cm_text_muted"
+            app:tint="?attr/cmTextMuted"
             android:contentDescription="Close" />
     </LinearLayout>
 
@@ -100,8 +100,8 @@
             android:layout_height="wrap_content"
             app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/cm_surface"
-            app:strokeColor="@color/cm_border"
+            app:cardBackgroundColor="?attr/cmSurface"
+            app:strokeColor="?attr/cmBorder"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -154,7 +154,7 @@
                             android:id="@+id/tvStudentName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="18sp"
                             android:textStyle="bold"
                             tools:text="Khosh Afroza Akter" />
@@ -173,7 +173,7 @@
                                 android:background="@drawable/bg_badge_blue"
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="2dp"
-                                android:textColor="@color/cm_primary"
+                                android:textColor="?attr/cmPrimary"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
                                 tools:text="CE25057" />
@@ -186,7 +186,7 @@
                                 android:background="@drawable/bg_segmented_container"
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="2dp"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="11sp"
                                 tools:text="cse 22" />
                         </LinearLayout>
@@ -196,7 +196,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp"
                             tools:text="Computer Science and Engineering" />
                     </LinearLayout>
@@ -208,7 +208,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="12dp"
-                    android:background="@color/cm_border" />
+                    android:background="?attr/cmBorder" />
 
                 <!-- 2x2 Information Grid: Well Organized, Clean & Balanced -->
                 <LinearLayout
@@ -238,7 +238,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="STATUS"
-                                android:textColor="@color/cm_text_muted"
+                                android:textColor="?attr/cmTextMuted"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold" />
 
@@ -268,7 +268,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="BLOOD GROUP"
-                                android:textColor="@color/cm_text_muted"
+                                android:textColor="?attr/cmTextMuted"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold" />
 
@@ -306,7 +306,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="ATTENDANCE"
-                                android:textColor="@color/cm_text_muted"
+                                android:textColor="?attr/cmTextMuted"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold" />
 
@@ -336,7 +336,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="SMART CARD"
-                                android:textColor="@color/cm_text_muted"
+                                android:textColor="?attr/cmTextMuted"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold" />
 
@@ -346,7 +346,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="💳 ••••E506"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -430,7 +430,7 @@
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 android:src="@drawable/ic_info"
-                app:tint="@color/cm_text_muted"
+                app:tint="?attr/cmTextMuted"
                 android:importantForAccessibility="no" />
 
             <LinearLayout
@@ -444,7 +444,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="No Phone Number Listed"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
@@ -453,7 +453,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:text="The owner has not added a contact number. You can report this card to your CR or campus office."
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
@@ -478,14 +478,14 @@
                 android:ellipsize="end"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="12.5sp"
                 app:cornerRadius="10dp"
                 app:icon="@drawable/ic_copy"
                 app:iconGravity="textStart"
                 app:iconPadding="6dp"
                 app:iconSize="15dp"
-                app:strokeColor="@color/cm_border" />
+                app:strokeColor="?attr/cmBorder" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnShareCard"
@@ -500,14 +500,14 @@
                 android:ellipsize="end"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="12.5sp"
                 app:cornerRadius="10dp"
                 app:icon="@drawable/ic_share"
                 app:iconGravity="textStart"
                 app:iconPadding="6dp"
                 app:iconSize="15dp"
-                app:strokeColor="@color/cm_border" />
+                app:strokeColor="?attr/cmBorder" />
         </LinearLayout>
     </LinearLayout>
 
@@ -525,8 +525,8 @@
             android:layout_height="wrap_content"
             app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/cm_surface"
-            app:strokeColor="@color/cm_border"
+            app:cardBackgroundColor="?attr/cmSurface"
+            app:strokeColor="?attr/cmBorder"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -545,7 +545,7 @@
                         android:layout_height="28dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_rfid_signal"
-                        app:tint="@color/cm_text_muted"
+                        app:tint="?attr/cmTextMuted"
                         android:importantForAccessibility="no" />
                 </FrameLayout>
 
@@ -554,7 +554,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:text="Unregistered Smart Card"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -566,7 +566,7 @@
                     android:background="@drawable/bg_segmented_container"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="4dp"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     tools:text="Card UID: ••••7B12" />
@@ -578,7 +578,7 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:text="This card is blank or has not yet been linked to any student profile on ClassMate."
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="12.5sp" />
 
                 <!-- Action Button for Admins / CRs -->
@@ -595,7 +595,7 @@
                     android:textSize="13.5sp"
                     android:textStyle="bold"
                     android:visibility="gone"
-                    app:backgroundTint="@color/cm_primary"
+                    app:backgroundTint="?attr/cmPrimary"
                     app:cornerRadius="12dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

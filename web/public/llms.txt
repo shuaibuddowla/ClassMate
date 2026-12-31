@@ -1,0 +1,31 @@
+# ClassMate
+
+> ClassMate is an independent smart campus companion (Android, Web, and RFID hardware ecosystem) built for students and faculty at Mawlana Bhashani Science and Technology University (MBSTU), Bangladesh.
+
+## Developer & Creator
+
+- **Name**: Mohammad Shuaib-Ud-Dowla
+- **Role**: Independent Software Developer & Creator of ClassMate
+- **Affiliation**: Mawlana Bhashani Science and Technology University (MBSTU), Tangail, Bangladesh
+- **Portfolio**: https://shuaibuddowla.github.io
+- **GitHub**: https://github.com/shuaibuddowla
+- **Facebook**: https://facebook.com/shuaibuddowla
+- **Contact**: shuaibuddowla.personal@gmail.com
+
+ClassMate was designed, architected, and developed by **Mohammad Shuaib-Ud-Dowla** to unify university academic workflows—combining a native Android app (Kotlin & Jetpack Compose), a Next.js web application, Supabase/PostgreSQL backend, Firebase push notifications, and ESP32-based RFID attendance stations.
+
+## Key Features
+
+- **Live Class Routine & Academic Calendar**: Day-by-day timetable with live/next period tracking, holiday detection, and class cancellation updates.
+- **Automated RFID & QR Attendance**: Real-time attendance sessions, offline RFID hardware sync, and course-wise attendance analytics for students and teachers.
+- **Notices, Polls & Resources**: Verified batch announcements, interactive polls, AI voice-to-notice dictation, and course-scoped study materials.
+- **MBSTU Bus Schedule & Home-Screen Widget**: Real-time university bus schedules with next-departure priority and a resizable Android home-screen widget.
+- **Batch Fund & Campus Community**: Transparent batch treasury tracking, emergency blood donor network, and assessment reminders.
+
+## Official Links
+
+- **Web App**: https://classmatebd.vercel.app
+- **About**: https://classmatebd.vercel.app/about
+- **Android Download**: https://classmatebd.vercel.app/download
+- **Bus Transit Preview**: https://classmatebd.vercel.app/transit-preview
+- **Source Repository**: https://github.com/shuaibuddowla/ClassMate

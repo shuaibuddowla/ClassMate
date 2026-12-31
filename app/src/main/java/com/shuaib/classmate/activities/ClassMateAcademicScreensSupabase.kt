@@ -1,5 +1,7 @@
 package com.shuaib.classmate.activities
 
+import com.shuaib.classmate.ui.design.applyTgPressScale
+import com.shuaib.classmate.utils.overrideOpenTransition
 import com.shuaib.classmate.notices.NoticeFeedAdapter
 import com.shuaib.classmate.notices.NoticeFeedRow
 import com.shuaib.classmate.notices.NoticePresentationModel
@@ -1431,6 +1433,7 @@ internal class ClassMateAcademicScreensSupabase(
     private fun launch(root: View, task: suspend () -> Unit) {
         scope.launch {
             runCatching { task() }.onFailure { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 if (root.isAttachedToWindow) Toast.makeText(activity,
                     com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(error), Toast.LENGTH_LONG).show()
             }
@@ -1565,7 +1568,7 @@ internal class ClassMateAcademicScreensSupabase(
 
         root.v<RecyclerView>(id).apply {
 
-            setHasFixedSize(true)
+            setHasFixedSize(false)
             setItemViewCacheSize(15)
 
             if (layoutManager == null) {
@@ -1867,8 +1870,9 @@ internal class ClassMateAcademicScreensSupabase(
 
     private fun bindHamburgerMenu(root: View) {
         root.findViewById<View>(R.id.btnHamburgerMenu)?.apply {
-            setOnClickListener {
-                it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            applyTgPressScale(pressedScale = 0.86f, enableHaptic = false)
+            setOnClickListener { btn ->
+                btn.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                 com.shuaib.classmate.ui.ClassMateHamburgerSheet.show(
                     activity = activity,
                     scope = scope,
@@ -1876,6 +1880,23 @@ internal class ClassMateAcademicScreensSupabase(
                     batchLabel = batchLabel,
                     profile = profile
                 )
+                // Snappy zero-delay micro feedback on the hamburger icon
+                btn.animate().cancel()
+                btn.animate()
+                    .rotation(14f)
+                    .scaleX(0.9f)
+                    .scaleY(0.9f)
+                    .setDuration(50)
+                    .withEndAction {
+                        btn.animate()
+                            .rotation(0f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(110)
+                            .setInterpolator(android.view.animation.OvershootInterpolator(1.4f))
+                            .start()
+                    }
+                    .start()
             }
         }
     }
@@ -1885,6 +1906,48 @@ internal class ClassMateAcademicScreensSupabase(
 
 
         lastTimetableSetupDate = LocalDate.now()
+
+        // Lightweight foreground auto-refresh so admin routine edits appear automatically
+        // while the user is viewing the Timetable tab (cancels cleanly on detach).
+        val autoRefreshIntervalMs = 30_000L
+        val existingAutoRefresh = root.getTag(R.id.swipeRefresh) as? Runnable
+        if (existingAutoRefresh != null) root.removeCallbacks(existingAutoRefresh)
+        val autoRefreshTask = object : Runnable {
+            override fun run() {
+                if (root.isAttachedToWindow && root.isShown && !activity.isFinishing && !activity.isDestroyed) {
+                    val swipe = root.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh)
+                    if (swipe?.isRefreshing != true) {
+                        loadTimetable(root, force = true)
+                    }
+                    root.postDelayed(this, autoRefreshIntervalMs)
+                }
+            }
+        }
+        root.setTag(R.id.swipeRefresh, autoRefreshTask)
+        root.postDelayed(autoRefreshTask, autoRefreshIntervalMs)
+
+        // True instant updates (<1s) via Supabase Realtime WebSocket when admin edits routine/classes
+        val realtimeClient = com.shuaib.classmate.data.remote.supabase.ClassMateRealtimeClient(
+            tables = listOf("class_changes", "routine_entries", "routines", "timetable_entries"),
+            onTableChanged = {
+                if (root.isAttachedToWindow && root.isShown && !activity.isFinishing && !activity.isDestroyed) {
+                    loadTimetable(root, force = true)
+                }
+            }
+        )
+        realtimeClient.connect()
+
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                v.removeCallbacks(autoRefreshTask)
+                v.postDelayed(autoRefreshTask, autoRefreshIntervalMs)
+                realtimeClient.connect()
+            }
+            override fun onViewDetachedFromWindow(v: View) {
+                v.removeCallbacks(autoRefreshTask)
+                realtimeClient.disconnect()
+            }
+        })
 
 
 
@@ -1962,31 +2025,6 @@ internal class ClassMateAcademicScreensSupabase(
                 onAddPeriod(null, selectedDay)
             }
         }
-
-        // Student Welcome Dialog for Active Semester progression
-        scope.launch {
-            try {
-                val semRows = ClassMateAuthApi.rows("semesters", "select=id,semester_number&batch_id=eq.${batchId()}&status=eq.active&limit=1")
-                if (semRows.length() > 0) {
-                    val sem = semRows.getJSONObject(0)
-                    val semId = sem.getString("id")
-                    val semNum = sem.optInt("semester_number")
-                    val userId = profile().optString("id")
-                    val prefKey = "welcomed_sem_${semId}_${userId}"
-                    val welcomed = prefs.getBoolean(prefKey, false)
-                    if (!welcomed && semNum > 0 && !activity.isFinishing) {
-                        prefs.edit().putBoolean(prefKey, true).apply()
-                        com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
-                            .setTitle("🎉 Welcome to Semester $semNum!")
-                            .setMessage("You have progressed to Semester $semNum of ${com.shuaib.classmate.models.Batch.formatName(batchId())}.\n\nYour courses and timetable routine have refreshed for this semester. All previous notices remain intact.")
-                            .setPositiveButton("Let's Go!", null)
-                            .show()
-                    }
-                }
-            } catch (_: Exception) {}
-        }
-
-
 
         val selector = root.v<LinearLayout>(R.id.daySelector)
 
@@ -2108,7 +2146,43 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            ?: ClassMateCalendarUi(activity, scope, calendarData) { profile().optString("role") == "admin" }.also { ui ->
+            ?: ClassMateCalendarUi(
+                activity,
+                scope,
+                calendarData,
+                { profile().optString("role") == "admin" },
+                classesForDate = { targetDate ->
+                    val acct = profile().optString("id")
+                    val bId = batchId()
+                    val snap = if (acct.isNotBlank() && bId.isNotBlank()) {
+                        ClassMateAcademicCache.read(activity, acct, bId, "routine")
+                    } else null
+                    if (snap == null) {
+                        emptyList()
+                    } else {
+                        val dow = targetDate.dayOfWeek.value % 7
+                        val namesObj = snap.optJSONObject("names") ?: JSONObject()
+                        val cancelledIds = rows(snap.optJSONArray("changes") ?: JSONArray())
+                            .filter { it.optString("effective_date") == targetDate.toString() }
+                            .map { it.optString("semester_course_id") }
+                            .toSet()
+                        rows(snap.optJSONArray("entries") ?: JSONArray())
+                            .filter { it.optInt("day_of_week") == dow }
+                            .sortedBy { it.optString("start_time") }
+                            .map { slot ->
+                                val cid = slot.optString("semester_course_id")
+                                val start = slot.optString("start_time").take(5)
+                                val end = slot.optString("end_time").take(5)
+                                CalendarClassRow(
+                                    time = if (end.isNotBlank()) "$start – $end" else start,
+                                    course = namesObj.optString(cid).ifBlank { "Class" },
+                                    room = slot.optString("room"),
+                                    cancelled = cid in cancelledIds
+                                )
+                            }
+                    }
+                }
+            ).also { ui ->
 
 
 
@@ -2134,7 +2208,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-        fun updateToggle() {
+        fun updateToggle(forceBusRefresh: Boolean = false) {
 
 
 
@@ -2221,7 +2295,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            else loadTimetable(root)
+            else loadTimetable(root, force = forceBusRefresh && busMode)
 
 
 
@@ -2245,7 +2319,12 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            updateToggle()
+            if (com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode) {
+            com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = false
+            busMode = true
+            calendarMode = false
+        }
+        updateToggle()
 
 
 
@@ -2273,7 +2352,12 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            updateToggle()
+            if (com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode) {
+            com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = false
+            busMode = true
+            calendarMode = false
+        }
+        updateToggle()
 
 
 
@@ -2281,7 +2365,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-        bus.setOnClickListener { if(!busMode || calendarMode) com.shuaib.classmate.ui.ClassMateHaptics.selection(it); stopAttendanceSessionsPoller(); busMode = true; calendarMode = false; updateToggle() }
+        bus.setOnClickListener { if(!busMode || calendarMode) com.shuaib.classmate.ui.ClassMateHaptics.selection(it); stopAttendanceSessionsPoller(); busMode = true; calendarMode = false; updateToggle(forceBusRefresh = true) }
 
 
 
@@ -2293,6 +2377,11 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
+        if (com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode) {
+            com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = false
+            busMode = true
+            calendarMode = false
+        }
         updateToggle()
         setupSpeedDial(root)
         checkUnreadNoticesIsland(root)
@@ -3081,9 +3170,25 @@ internal class ClassMateAcademicScreensSupabase(
         return String.format(java.util.Locale.US, "%02d:%02d:00", h, min)
     }
 
-    private fun fetchMbstuLiveBusScheduleEntries(context: Context): JSONArray {
-        val cacheFile = java.io.File(context.cacheDir, "mbstu_live_bus_schedules.json")
-        var rawJson: String? = null
+    private fun parseMbstuScheduleKind(rawJson: String?): String {
+        val msg = runCatching {
+            if (rawJson != null) JSONObject(rawJson).optString("message") else ""
+        }.getOrDefault("")
+        return if (
+            msg.contains("off", ignoreCase = true) ||
+            msg.contains("closed", ignoreCase = true) ||
+            msg.contains("holiday", ignoreCase = true)
+        ) "closed" else "office_open"
+    }
+
+    private fun fetchMbstuLiveBusScheduleEntries(
+        context: Context,
+        requestedBusKind: String = "office_open",
+        effectiveDate: LocalDate = LocalDate.now()
+    ): JSONArray {
+        val liveCacheFile = java.io.File(context.cacheDir, "mbstu_live_bus_schedules.json")
+        var liveRawJson: String? = null
+        val isToday = effectiveDate == LocalDate.now()
 
         if (ClassMateAcademicCache.online(context)) {
             runCatching {
@@ -3100,17 +3205,31 @@ internal class ClassMateAcademicScreensSupabase(
                     if (response.isSuccessful) {
                         val body = response.body?.string()
                         if (!body.isNullOrBlank()) {
-                            rawJson = body
-                            cacheFile.writeText(body)
+                            liveRawJson = body
+                            liveCacheFile.writeText(body)
+                            val detectedKind = parseMbstuScheduleKind(body)
+                            java.io.File(context.cacheDir, "mbstu_live_bus_schedules_${detectedKind}.json").writeText(body)
                         }
                     }
                 }
             }
         }
 
-        if (rawJson == null && cacheFile.exists()) {
-            runCatching { rawJson = cacheFile.readText() }
+        if (liveRawJson == null && liveCacheFile.exists()) {
+            runCatching { liveRawJson = liveCacheFile.readText() }
         }
+
+        val liveKind = parseMbstuScheduleKind(liveRawJson)
+        val typedCacheFile = java.io.File(context.cacheDir, "mbstu_live_bus_schedules_${requestedBusKind}.json")
+        // Always honor requestedBusKind (Thursday/Friday off-days & academic calendar vacations/holidays).
+        // Only use live API JSON when its schedule kind matches the resolved day kind;
+        // otherwise use the matching typed cache or the accurate MBSTU off-day/work-day seed fleet.
+        val selectedRawJson: String? = when {
+            liveRawJson != null && liveKind == requestedBusKind -> liveRawJson
+            typedCacheFile.exists() -> runCatching { typedCacheFile.readText() }.getOrNull()
+            else -> null
+        }
+        val effectiveKind = requestedBusKind
 
         val knownBusEn = mapOf(
             "SB0001" to "Gitanjali",
@@ -3127,7 +3246,7 @@ internal class ClassMateAcademicScreensSupabase(
 
         val result = JSONArray()
         val dataArray = runCatching {
-            if (rawJson != null) JSONObject(rawJson).optJSONArray("data") else null
+            if (selectedRawJson != null) JSONObject(selectedRawJson).optJSONArray("data") else null
         }.getOrNull()
 
         if (dataArray != null && dataArray.length() > 0) {
@@ -3156,23 +3275,36 @@ internal class ClassMateAcademicScreensSupabase(
                     put("city_departures", districtToCampus)
                     put("departure_time", format12hTo24hSql(firstCampus))
                     put("city_departure_time", format12hTo24hSql(firstCity))
-                    put("schedule_kind", "office_open")
+                    put("schedule_kind", effectiveKind)
                     put("active", true)
                     put("is_mbstu", true)
                 }
                 result.put(busObj)
             }
         } else {
-            val seedFleet = listOf(
-                Triple("SB0001", "গীতাঞ্জলি", listOf("8:00 AM", "9:00 AM", "1:10 PM", "2:30 PM") to listOf("8:30 AM", "9:30 AM", "1:40 PM", "3:00 PM")),
-                Triple("SB0002", "অগ্নিবীণা", listOf("8:00 AM", "9:00 AM", "10:00 AM", "1:10 PM", "2:30 PM") to listOf("8:30 AM", "9:30 AM", "10:30 AM", "1:40 PM", "3:00 PM")),
-                Triple("SB0003", "সোনারতরী", listOf("4:10 PM", "5:15 PM", "6:20 PM", "8:10 PM") to listOf("4:40 PM", "5:45 PM", "7:00 PM", "8:50 PM")),
-                Triple("SB0005", "সংশপ্তক", listOf("8:00 AM", "9:00 AM", "1:10 PM", "2:30 PM") to listOf("8:30 AM", "9:30 AM", "1:40 PM", "3:00 PM")),
-                Triple("SB0009", "বনলতা", listOf("4:10 PM", "5:15 PM", "6:20 PM", "8:10 PM") to listOf("4:40 PM", "5:45 PM", "7:00 PM", "8:50 PM")),
-                Triple("SB0010", "রক্তকরবী", listOf("10:00 AM", "4:10 PM") to listOf("10:30 AM", "4:40 PM")),
-                Triple("SB5442", "সঞ্চয়িতা", listOf("4:10 PM", "5:15 PM", "6:20 PM", "8:10 PM") to listOf("4:40 PM", "5:45 PM", "7:00 PM", "8:50 PM")),
-                Triple("SB5448", "রাখালী", listOf("2:30 PM", "4:10 PM", "5:15 PM", "6:20 PM") to listOf("3:00 PM", "4:40 PM", "5:45 PM", "7:00 PM"))
-            )
+            val seedFleet = if (effectiveKind == "closed") {
+                listOf(
+                    Triple("SB0001", "গীতাঞ্জলি", listOf("Ofiicially Today has  no trips") to listOf("Ofiicially Today has  no trips")),
+                    Triple("SB0002", "অগ্নিবীণা", listOf("9:00 AM", "12:00 PM", "4:30 PM", "6:00 PM") to listOf("9:30 AM", "12:30 PM", "5:30 PM", "7:00 PM")),
+                    Triple("SB0003", "সোনারতরী", listOf("4:30 PM") to listOf("5:00 PM")),
+                    Triple("SB0005", "সংশপ্তক", listOf("Ofiicially Today has  no trips") to listOf("Ofiicially Today has  no trips")),
+                    Triple("SB0009", "বনলতা", listOf("2:30 PM", "8:20 PM") to listOf("3:00 PM", "9:00 PM")),
+                    Triple("SB0010", "রক্তকরবী", listOf("9:00 AM", "12:00 PM", "4:30 PM", "6:00 PM") to listOf("9:30 AM", "12:30 PM", "5:30 PM", "7:00 PM")),
+                    Triple("SB5442", "সঞ্চয়িতা", listOf("Ofiicially Today has  no trips") to listOf("Ofiicially Today has  no trips")),
+                    Triple("SB5448", "রাখালী", listOf("Ofiicially Today has  no trips") to listOf("Ofiicially Today has  no trips"))
+                )
+            } else {
+                listOf(
+                    Triple("SB0001", "গীতাঞ্জলি", listOf("8:00 AM", "9:00 AM", "1:10 PM", "2:30 PM") to listOf("8:30 AM", "9:30 AM", "1:40 PM", "3:00 PM")),
+                    Triple("SB0002", "অগ্নিবীণা", listOf("8:00 AM", "9:00 AM", "10:00 AM", "1:10 PM", "2:30 PM") to listOf("8:30 AM", "9:30 AM", "10:30 AM", "1:40 PM", "3:00 PM")),
+                    Triple("SB0003", "সোনারতরী", listOf("4:10 PM", "5:15 PM", "6:20 PM", "8:10 PM") to listOf("4:40 PM", "5:45 PM", "7:00 PM", "8:50 PM")),
+                    Triple("SB0005", "সংশপ্তক", listOf("8:00 AM", "9:00 AM", "1:10 PM", "2:30 PM") to listOf("8:30 AM", "9:30 AM", "1:40 PM", "3:00 PM")),
+                    Triple("SB0009", "বনলতা", listOf("4:10 PM", "5:15 PM", "6:20 PM", "8:10 PM") to listOf("4:40 PM", "5:45 PM", "7:00 PM", "8:50 PM")),
+                    Triple("SB0010", "রক্তকরবী", listOf("10:00 AM", "4:10 PM") to listOf("10:30 AM", "4:40 PM")),
+                    Triple("SB5442", "সঞ্চয়িতা", listOf("4:10 PM", "5:15 PM", "6:20 PM", "8:10 PM") to listOf("4:40 PM", "5:45 PM", "7:00 PM", "8:50 PM")),
+                    Triple("SB5448", "রাখালী", listOf("2:30 PM", "4:10 PM", "5:15 PM", "6:20 PM") to listOf("3:00 PM", "4:40 PM", "5:45 PM", "7:00 PM"))
+                )
+            }
             val seedPilots = mapOf(
                 "SB0002" to "01721162819",
                 "SB0003" to "01716658738",
@@ -3198,7 +3330,7 @@ internal class ClassMateAcademicScreensSupabase(
                     put("city_departures", cityJson)
                     put("departure_time", format12hTo24hSql(trips.first.first()))
                     put("city_departure_time", format12hTo24hSql(trips.second.first()))
-                    put("schedule_kind", "office_open")
+                    put("schedule_kind", effectiveKind)
                     put("active", true)
                     put("is_mbstu", true)
                 })
@@ -3580,7 +3712,9 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-        val cacheKind = if (requestedBusMode) "bus" else "routine"
+        val cacheKind = if (requestedBusMode) {
+            "bus_$requestedBusKind"
+        } else "routine"
 
 
 
@@ -3642,7 +3776,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-                    val mbstuBuses = fetchMbstuLiveBusScheduleEntries(activity)
+                    val mbstuBuses = fetchMbstuLiveBusScheduleEntries(activity, requestedBusKind, effectiveDate)
                     snapshot = JSONObject().put("entries", mbstuBuses).put("saved_at", System.currentTimeMillis())
 
 
@@ -3838,7 +3972,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-                ClassMateAcademicCache.save(activity, accountId, selectedBatch, cacheKind, snapshot!!)
+                snapshot?.let { ClassMateAcademicCache.save(activity, accountId, selectedBatch, cacheKind, it) }
 
 
 
@@ -3846,7 +3980,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            val data = snapshot!!
+            val data = snapshot ?: return@launch
 
 
 
@@ -3856,7 +3990,7 @@ internal class ClassMateAcademicScreensSupabase(
 
             val entries = allEntries.filter { item -> if (requestedBusMode) {
                 if (item.optBoolean("is_mbstu")) {
-                    true
+                    item.optString("schedule_kind") == requestedBusKind
                 } else {
                     val kind = item.optString("schedule_kind")
                     if (kind in setOf("office_open", "closed")) kind == requestedBusKind else {
@@ -5216,7 +5350,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            val top = header.bottom + (8 * activity.resources.displayMetrics.density).toInt()
+            val top = header.bottom + (2 * activity.resources.displayMetrics.density).toInt()
 
 
 
@@ -5406,11 +5540,9 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-                searchRender=Runnable { if(active(root)) renderNoticeFeed(root) }
-
-
-
-                root.postDelayed(searchRender!!,180)
+                val renderTask = Runnable { if (active(root)) renderNoticeFeed(root) }
+                searchRender = renderTask
+                root.postDelayed(renderTask, 180)
 
 
 
@@ -5903,9 +6035,6 @@ internal class ClassMateAcademicScreensSupabase(
 
 
         val filtered = noticeFeed.filter { (profile().optString("role")!="teacher" || it.optString("author_id")==profile().optString("id")) && (search.isBlank() ||
-
-
-
             it.optString("title").contains(search, true) || it.optString("body").contains(search, true)) }
 
 
@@ -6083,7 +6212,10 @@ internal class ClassMateAcademicScreensSupabase(
         val adapter = (list.adapter as? NoticeFeedAdapter) ?: NoticeFeedAdapter(
             callbacks = callbacks,
             onRetryPaging = { loadOlderNotices(root) }
-        ).also { list.adapter = it }
+        ).also {
+            list.adapter = it
+            list.addItemDecoration(com.shuaib.classmate.notices.NoticeStickyDateDecoration(it))
+        }
 
         val pId = profile().optString("id")
         val currentRole = profile().optString("role")
@@ -9432,8 +9564,31 @@ internal class ClassMateAcademicScreensSupabase(
         }
         refreshAttendanceCount()
 
-        root.v<View>(R.id.cardAttendanceHero).setOnClickListener {
-            showRfidAttendanceDialog(root)
+        root.v<View>(R.id.cardAttendanceHero).apply {
+            applyTgPressScale(pressedScale = 0.975f, enableHaptic = false)
+            setOnClickListener { showRfidAttendanceDialog(root) }
+        }
+
+        val openArchive = { mode: String ->
+            val p = profile()
+            val intent = Intent(activity, ClassMateArchiveActivity::class.java).apply {
+                putExtra(ClassMateArchiveActivity.EXTRA_MODE, mode)
+                putExtra(ClassMateArchiveActivity.EXTRA_ROLE, p.optString("role"))
+                putExtra(ClassMateArchiveActivity.EXTRA_IS_OWNER, p.optBoolean("is_server_owner"))
+                putExtra(ClassMateArchiveActivity.EXTRA_IS_CR, p.optBoolean("is_cr"))
+                putExtra(ClassMateArchiveActivity.EXTRA_BATCH_ID, batchId())
+            }
+            activity.startActivity(intent)
+        }
+
+        root.findViewById<View>(R.id.cardQuestionBank)?.apply {
+            applyTgPressScale(pressedScale = 0.965f, enableHaptic = false)
+            setOnClickListener { openArchive(ClassMateArchiveActivity.MODE_QUESTIONS) }
+        }
+
+        root.findViewById<View>(R.id.cardCseArchive)?.apply {
+            applyTgPressScale(pressedScale = 0.965f, enableHaptic = false)
+            setOnClickListener { openArchive(ClassMateArchiveActivity.MODE_ARCHIVE) }
         }
 
 
@@ -9595,21 +9750,15 @@ internal class ClassMateAcademicScreensSupabase(
 
 
             root.v<View>(id).setOnClickListener {
-
-
-
+                if (libraryCategory == value) return@setOnClickListener
                 libraryCategory = value
-
-
-
                 updateLibrarySegment(root, true)
-
-
-
-                librarySnapshot?.takeIf { it.batchId == batchId() }?.let { renderLibrarySnapshot(root, it) }
-
-
-
+                val snap = librarySnapshot ?: restoreLibraryCache(batchId())
+                if (snap != null) {
+                    renderLibrarySnapshot(root, snap)
+                } else {
+                    loadLibrary(root)
+                }
             }
 
 
@@ -9745,8 +9894,13 @@ internal class ClassMateAcademicScreensSupabase(
         }
 
         listOf("theory" to R.id.btnCategoryRegular, "lab" to R.id.btnCategoryLab).forEach { (value, id) ->
-            root.v<TextView>(id).setTextColor(activity.getColor(
-                if (libraryCategory == value) R.color.cm_text_inverse else R.color.cm_text_secondary))
+            val tvOnPrimary = android.util.TypedValue()
+            val tvSecondary = android.util.TypedValue()
+            activity.theme.resolveAttribute(R.attr.cmOnPrimary, tvOnPrimary, true)
+            activity.theme.resolveAttribute(R.attr.cmTextSecondary, tvSecondary, true)
+            val activeColor = if (tvOnPrimary.resourceId != 0) activity.getColor(tvOnPrimary.resourceId) else tvOnPrimary.data
+            val inactiveColor = if (tvSecondary.resourceId != 0) activity.getColor(tvSecondary.resourceId) else tvSecondary.data
+            root.v<TextView>(id).setTextColor(if (libraryCategory == value) activeColor else inactiveColor)
         }
     }
 
@@ -9916,26 +10070,20 @@ internal class ClassMateAcademicScreensSupabase(
             subView?.visibility = View.GONE
         }
 
-        val recentEmptyView = root.v<TextView>(R.id.tvRecentEmpty)
-        recentEmptyView.visibility = if (visibleFiles.isEmpty()) View.VISIBLE else View.GONE
-        if (visibleFiles.isEmpty()) {
-            recentEmptyView.text = when {
-                query.isNotBlank() -> "No files match \"$query\""
-                selectedFilter != "All" -> "No ${selectedFilter.lowercase()} files uploaded yet"
-                else -> "Nothing new this week — course materials will appear here"
-            }
-        }
-
-        recycler(root, R.id.rvRecent, R.layout.item_recent_pdf, if (query.isBlank() && selectedFilter == "All") visibleFiles.take(3) else visibleFiles) { card, file ->
-            bindLibraryFile(root, card, file, favoriteIds, courseNames)
-        }
+        // "New this week" section intentionally removed (users receive push notifications for new uploads).
+        root.findViewById<View>(R.id.newThisWeekHeader)?.visibility = View.GONE
+        root.v<TextView>(R.id.tvRecentEmpty).visibility = View.GONE
+        root.v<View>(R.id.rvRecent).visibility = View.GONE
 
         val selected = offerings.mapNotNull { offering ->
             courses[offering.optString("course_id")]?.let { course -> offering to course }
         }.filter { (offering, course) ->
             val title = resolvedCourseTitle(offering, course)
             val code = resolvedCourseCode(offering, course)
-            course.optString("course_type") == selectedCategory && (query.isBlank() ||
+            val rawType = course.optString("course_type").trim().lowercase()
+            val isLabCourse = rawType == "lab" || rawType == "practical" || rawType == "sessional"
+            val matchesCategory = if (selectedCategory == "lab") isLabCourse else !isLabCourse
+            matchesCategory && (query.isBlank() ||
                 title.contains(query, true) || code.contains(query, true) ||
                 visibleFiles.any { file -> file.optString("semester_course_id") == offering.optString("id") })
         }
@@ -9945,7 +10093,12 @@ internal class ClassMateAcademicScreensSupabase(
                 .put("offering_id", offering.getString("id"))
                 .put("course_title", resolvedCourseTitle(offering, course))
                 .put("course_code", resolvedCourseCode(offering, course))
-        }
+        }.sortedWith(
+            compareBy<JSONObject>(
+                { !it.optString("course_code").trim().uppercase().startsWith("CSE") },
+                { it.optString("course_code").trim().uppercase() }
+            )
+        )
 
         root.v<View>(R.id.tvNoSubjectResults).visibility = View.GONE
         root.findViewById<View>(R.id.emptySubjectsState)?.let { emptyBox ->
@@ -9997,23 +10150,68 @@ internal class ClassMateAcademicScreensSupabase(
         }
 
         text(root, R.id.tvLibrarySummary, "${items.size} ${if (items.size == 1) "course" else "courses"}")
+        root.findViewById<View>(R.id.coursesListCard)?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
 
         listOf(R.id.rvRegular, R.id.rvLab, R.id.rvOther).forEach { root.v<View>(it).visibility = View.GONE }
 
         val listId = if (selectedCategory == "lab") R.id.rvLab else R.id.rvRegular
-        root.v<View>(listId).visibility = View.VISIBLE
+        val courseRv = root.v<androidx.recyclerview.widget.RecyclerView>(listId)
+        courseRv.visibility = View.VISIBLE
+        if (courseRv.layoutManager !is androidx.recyclerview.widget.GridLayoutManager) {
+            courseRv.layoutManager = androidx.recyclerview.widget.GridLayoutManager(activity, 2)
+        }
+        if (courseRv.itemDecorationCount == 0) {
+            val gapPx = (8 * activity.resources.displayMetrics.density).toInt()
+            val halfGapPx = gapPx / 2
+            courseRv.addItemDecoration(object : androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
+                override fun getItemOffsets(
+                    outRect: android.graphics.Rect,
+                    view: View,
+                    parent: androidx.recyclerview.widget.RecyclerView,
+                    state: androidx.recyclerview.widget.RecyclerView.State
+                ) {
+                    val pos = parent.getChildAdapterPosition(view)
+                    if (pos == androidx.recyclerview.widget.RecyclerView.NO_POSITION) return
+                    val col = pos % 2
+                    outRect.left = if (col == 0) 0 else halfGapPx
+                    outRect.right = if (col == 0) halfGapPx else 0
+                    outRect.bottom = gapPx
+                }
+            })
+        }
+
+        val isLabCategory = selectedCategory == "lab"
+        val tvPrimary = android.util.TypedValue()
+        val tvMuted = android.util.TypedValue()
+        activity.theme.resolveAttribute(R.attr.cmPrimary, tvPrimary, true)
+        activity.theme.resolveAttribute(R.attr.cmTextMuted, tvMuted, true)
+        val primaryColor = if (tvPrimary.resourceId != 0) activity.getColor(tvPrimary.resourceId) else tvPrimary.data
+        val mutedColor = if (tvMuted.resourceId != 0) activity.getColor(tvMuted.resourceId) else tvMuted.data
 
         recycler(root, listId, R.layout.item_subject_card, items) { card, course ->
+            card.setBackgroundResource(R.drawable.bg_course_tile_minimal)
             card.v<TextView>(R.id.tvSubjectName).text = ClassMateNoticeText.styled(card.v(R.id.tvSubjectName), course.optString("course_title"), query)
-            text(card, R.id.tvSubjectCode, course.optString("course_code"))
+            card.v<TextView>(R.id.tvSubjectCode).apply {
+                text = course.optString("course_code")
+                setTextColor(primaryColor)
+            }
             val count = visibleFiles.count { it.optString("semester_course_id") == course.optString("offering_id") }
-            text(card, R.id.tvPdfCount, if (count == 0) "No files" else "$count ${if (count == 1) "file" else "files"}")
+            card.v<TextView>(R.id.tvPdfCount).apply {
+                text = if (count == 0) "No files yet" else "$count ${if (count == 1) "file" else "files"}"
+                setTextColor(mutedColor)
+            }
+            card.findViewById<android.widget.ImageView>(R.id.ivSubjectIcon)?.apply {
+                setImageResource(if (isLabCategory) R.drawable.ic_filter_lab else R.drawable.ic_academic_cap)
+                imageTintList = android.content.res.ColorStateList.valueOf(mutedColor)
+            }
+            card.applyTgPressScale(pressedScale = 0.97f, enableHaptic = false)
             card.setOnClickListener {
                 onOpenCourse(course.optString("offering_id"), course.optString("course_title"),
                     profile().optString("role") in setOf("admin", "teacher") ||
                         profile().optBoolean("is_cr"))
             }
         }
+        courseRv.requestLayout()
     }
 
 
@@ -10653,6 +10851,15 @@ internal class ClassMateAcademicScreensSupabase(
             librarySnapshot = restoreLibraryCache(bId)
         }
         val repo = com.shuaib.classmate.repositories.AssessmentRepository.getInstance(activity)
+        launch(root) {
+            repo.assessmentsFlow.collect { list ->
+                val pendingCount = list.count { !it.isPast() }
+                (activity as? ClassMateAuthActivity)?.setComposeBadge(
+                    com.shuaib.classmate.ui.ClassMateTab.UPCOMING,
+                    if (pendingCount > 0) com.shuaib.classmate.ui.NavBadge.Count(pendingCount) else null
+                )
+            }
+        }
         if (bId.isNotBlank()) {
             repo.loadAssessments(bId)
             val accountId = profile().optString("id").ifBlank { "default_user" }
@@ -10747,8 +10954,9 @@ internal class ClassMateAcademicScreensSupabase(
                     }
 
                     // 2. Match if courseOfferingId was a catalog course_id
-                    if (slot == null && librarySnapshot != null) {
-                        val matchingOfferingIds = librarySnapshot!!.offerings
+                    val snap = librarySnapshot
+                    if (slot == null && snap != null) {
+                        val matchingOfferingIds = snap.offerings
                             .filter { it.optString("course_id").equals(courseOfferingId, ignoreCase = true) }
                             .map { it.optString("id") }
                             .toSet()
@@ -11383,31 +11591,45 @@ fun openDirectNotice(noticeId: String) = launch(activity.window.decorView) {
         root.findViewById<TextView>(R.id.tvHeroHometown)?.text = hometown
         root.findViewById<TextView>(R.id.tvHeroBatchTitle)?.text = effectiveBatch.ifBlank { "MBSTU Academic Batch" }
 
-        // Role badge on Hero card
+        // Clean role-only status line directly under name (no pill box, pure Telegram style)
         root.findViewById<TextView>(R.id.tvHeroRoleBadge)?.apply {
-            when {
-                isAdmin -> {
-                    text = "ADMIN"
-                    setTextColor(activity.getColor(R.color.cm_primary))
-                    setBackgroundResource(R.drawable.bg_r2_status_pill)
-                }
-                isCr -> {
-                    text = "CR"
-                    setTextColor(android.graphics.Color.parseColor("#D97706"))
-                    setBackgroundResource(R.drawable.bg_status_pill_active)
-                }
-                isTeacher -> {
-                    text = "FACULTY"
-                    setTextColor(android.graphics.Color.parseColor("#06B6D4"))
-                    setBackgroundResource(R.drawable.bg_r2_status_pill)
-                }
-                else -> {
-                    text = "STUDENT"
-                    setTextColor(activity.getColor(R.color.cm_text_secondary))
-                    setBackgroundResource(R.drawable.bg_segmented_container)
+            text = when {
+                isAdmin -> "Admin"
+                isCr -> "Class Representative"
+                isTeacher -> "Faculty"
+                else -> "Student"
+            }
+            setTextColor(activity.getColor(R.color.cm_text_secondary))
+            background = null
+        }
+
+        // Keep the top header clean (no duplicate name beside the hamburger menu).
+        // When scrolling, smoothly shrink & glide ONLY the avatar upward behind the camera notch.
+        val headerTitle = root.findViewById<TextView>(R.id.tvProfileHeaderTitle)
+        headerTitle?.visibility = View.GONE
+        headerTitle?.alpha = 0f
+        val avatarWrap = root.findViewById<View>(R.id.flTgHeroAvatarWrap)
+        val density = activity.resources.displayMetrics.density
+        val collapseDistancePx = 120f * density
+        root.findViewById<androidx.core.widget.NestedScrollView>(R.id.scrollProfile)?.setOnScrollChangeListener(
+            androidx.core.widget.NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, _ ->
+                val progress = (scrollY / collapseDistancePx).coerceIn(0f, 1f)
+                avatarWrap?.apply {
+                    val scale = 1f - (0.78f * progress)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = (1f - progress * 1.15f).coerceIn(0f, 1f)
+                    translationY = -44f * density * progress
                 }
             }
-        }
+        )
+
+        // Show Administration section ONLY for Admin, CR, or Faculty (hidden for normal students)
+        val showAdminSection = isAdmin || isCr || isTeacher
+        root.findViewById<View>(R.id.tvProfileAdminHeader)?.visibility =
+            if (showAdminSection) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.cardProfileAdminSection)?.visibility =
+            if (showAdminSection) View.VISIBLE else View.GONE
 
         // Blood badge on Hero card
         val bloodGroup = account.optString("blood_group").trim()
@@ -11420,9 +11642,82 @@ fun openDirectNotice(noticeId: String) = launch(activity.window.decorView) {
             }
         }
 
-        // Direct edit button on Hero card
+        // Direct edit button on Hero card / 3-button Telegram action row
         root.findViewById<View>(R.id.btnHeroEditProfile)?.setOnClickListener {
             onEditProfile()
+        }
+        root.findViewById<View>(R.id.btnTgSetPhoto)?.setOnClickListener(onAvatarAction)
+        root.findViewById<View>(R.id.btnTgOpenSettings)?.setOnClickListener {
+            activity.startActivity(android.content.Intent(activity, ClassMateSettingsActivity::class.java))
+            activity.overrideOpenTransition()
+        }
+
+        // Telegram-style Info card bindings with Copy / Edit popup menu per field
+        fun copyField(label: String, value: String) {
+            if (value.isBlank()) return
+            val cm = activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+            cm?.setPrimaryClip(android.content.ClipData.newPlainText(label, value))
+            android.widget.Toast.makeText(activity, "$label copied", android.widget.Toast.LENGTH_SHORT).show()
+        }
+
+        val phoneVal = listOf("phone", "mobile", "phone_number", "contact_number")
+            .firstNotNullOfOrNull { key -> account.optString(key).trim().takeIf { it.isNotBlank() && it != "null" } }
+            .orEmpty()
+        root.findViewById<View>(R.id.rowTgInfoPhone)?.apply {
+            visibility = if (phoneVal.isNotBlank()) View.VISIBLE else View.GONE
+            setOnClickListener { copyField("Mobile", phoneVal) }
+        }
+        root.findViewById<View>(R.id.divTgInfoPhone)?.visibility =
+            if (phoneVal.isNotBlank()) View.VISIBLE else View.GONE
+        root.findViewById<TextView>(R.id.tvTgInfoPhone)?.text = phoneVal
+
+        val studentIdVal = account.optString("student_id").trim().takeIf { it.isNotBlank() && it != "null" } ?: studentId
+        root.findViewById<TextView>(R.id.tvTgInfoStudentId)?.text = studentIdVal
+        root.findViewById<View>(R.id.rowTgInfoStudentId)?.setOnClickListener {
+            copyField("Student ID", studentIdVal)
+        }
+
+        val emailVal = account.optString("email").trim().takeIf { it.isNotBlank() && it != "null" }
+            ?: com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email.orEmpty()
+        root.findViewById<TextView>(R.id.tvTgInfoEmail)?.text = emailVal.ifBlank { "Not linked" }
+        root.findViewById<View>(R.id.rowTgInfoEmail)?.setOnClickListener {
+            copyField("Email", emailVal)
+        }
+
+        val batchDisplay = effectiveBatch.ifBlank { "MBSTU Academic Batch" }
+        root.findViewById<TextView>(R.id.tvTgInfoBatch)?.text = batchDisplay
+        root.findViewById<View>(R.id.rowTgInfoBatch)?.setOnClickListener {
+            copyField("Batch", batchDisplay)
+        }
+
+        val bloodVal = bloodGroup.takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+        root.findViewById<View>(R.id.rowTgInfoBlood)?.apply {
+            visibility = if (bloodVal.isNotBlank()) View.VISIBLE else View.GONE
+            setOnClickListener { copyField("Blood Group", bloodVal) }
+        }
+        root.findViewById<View>(R.id.divTgInfoBlood)?.visibility = if (bloodVal.isNotBlank()) View.VISIBLE else View.GONE
+        root.findViewById<TextView>(R.id.tvTgInfoBlood)?.text = bloodVal
+
+        val hometownVal = account.optString("hometown").trim().takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+        root.findViewById<View>(R.id.rowTgInfoHometown)?.apply {
+            visibility = if (hometownVal.isNotBlank()) View.VISIBLE else View.GONE
+            setOnClickListener { copyField("Hometown", hometownVal) }
+        }
+        root.findViewById<View>(R.id.divTgInfoHometown)?.visibility = if (hometownVal.isNotBlank()) View.VISIBLE else View.GONE
+        root.findViewById<TextView>(R.id.tvTgInfoHometown)?.text = hometownVal
+
+        listOf(
+            R.id.btnTgSetPhoto,
+            R.id.btnHeroEditProfile,
+            R.id.btnTgOpenSettings,
+            R.id.rowTgInfoPhone,
+            R.id.rowTgInfoStudentId,
+            R.id.rowTgInfoEmail,
+            R.id.rowTgInfoBatch,
+            R.id.rowTgInfoBlood,
+            R.id.rowTgInfoHometown
+        ).forEach { id ->
+            root.findViewById<View>(id)?.applyTgPressScale(pressedScale = 0.96f, enableHaptic = false)
         }
 
 
@@ -12110,61 +12405,21 @@ fun openDirectNotice(noticeId: String) = launch(activity.window.decorView) {
 
 
         btnLight.setOnClickListener {
-
-
-
             prefs.setThemeMode("light")
-
-
-
             updateThemeControls("light")
-
-
-
-            com.shuaib.classmate.utils.ThemeColors.applyThemeMode(activity, "light")
-
-
-
+            com.shuaib.classmate.utils.ThemeColors.applyThemeModeSmoothly(activity, "light")
         }
-
-
 
         btnDark.setOnClickListener {
-
-
-
             prefs.setThemeMode("dark")
-
-
-
             updateThemeControls("dark")
-
-
-
-            com.shuaib.classmate.utils.ThemeColors.applyThemeMode(activity, "dark")
-
-
-
+            com.shuaib.classmate.utils.ThemeColors.applyThemeModeSmoothly(activity, "dark")
         }
 
-
-
         btnSystem.setOnClickListener {
-
-
-
             prefs.setThemeMode("system")
-
-
-
             updateThemeControls("system")
-
-
-
-            com.shuaib.classmate.utils.ThemeColors.applyThemeMode(activity, "system")
-
-
-
+            com.shuaib.classmate.utils.ThemeColors.applyThemeModeSmoothly(activity, "system")
         }
 
 
@@ -12642,6 +12897,26 @@ fun openDirectNotice(noticeId: String) = launch(activity.window.decorView) {
 
 
         root.v<View>(R.id.btnLogout).setOnClickListener { onSignOut() }
+
+        // Telegram-style silky press-scale feedback across all Profile/Settings rows
+        listOf(
+            R.id.btnHeroEditProfile,
+            R.id.btnHeroBatch,
+            R.id.btnSwitchBatch,
+            R.id.cardProfileManage,
+            R.id.cardProfileAttendance,
+            R.id.rowNotifications,
+            R.id.rowReadReceipts,
+            R.id.rowOfflineStorage,
+            R.id.layoutR2Storage,
+            R.id.layoutCheckUpdates,
+            R.id.rowAuto,
+            R.id.rowWifi,
+            R.id.cardAboutDeveloper,
+            R.id.btnLogout
+        ).forEach { id ->
+            root.findViewById<View>(id)?.applyTgPressScale(pressedScale = 0.985f, enableHaptic = false)
+        }
 
 
 

@@ -40,6 +40,7 @@ class ClassMateBloodActivity: AppCompatActivity() {
   status=form.status();list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};form.panel.addView(list)
   form.panel.addView(ClassMateFeatureUi.button(this,"Refresh"){load()})
   root.addView(form.scroll,LinearLayout.LayoutParams(-1,0,1f));setContentView(root)
+  window.decorView.post { com.shuaib.classmate.ui.design.TelegramSwipeBack.attach(this) }
   operation {if(!ClassMateAuthApi.restoreSession()){finish();return@operation};if(batch.isBlank())batch=ClassMateAuthApi.initializeProfile().optString("batch_id")
    if(intent.getBooleanExtra("volunteer_now",false)){intent.removeExtra("volunteer_now");val target=intent.getStringExtra("request_id")?:throw IllegalArgumentException("Request unavailable");ClassMateAuthApi.rpcText("respond_blood_request",JSONObject().put("target_request",target).put("target_response","interested"));Toast.makeText(this@ClassMateBloodActivity,"You volunteered. Call the attendant to arrange screening.",Toast.LENGTH_LONG).show()};fetch()}
  }

@@ -64,7 +64,7 @@
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_badge_pill"
                     android:backgroundTint="#F1F5F9"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:paddingStart="10dp"
@@ -97,7 +97,7 @@
                 android:layout_height="wrap_content"
                 android:textSize="21sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:fontFamily="@font/plus_jakarta_sans_bold"
                 tools:text="CSE 2201" />
 
@@ -106,7 +106,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textSize="14sp"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:layout_marginTop="2dp"
                 tools:text="Data Structures and Algorithms" />
 
@@ -120,14 +120,14 @@
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:textAllCaps="false"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 app:icon="@drawable/ic_edit"
-                app:iconTint="@color/cm_primary"
+                app:iconTint="?attr/cmPrimary"
                 app:iconSize="16dp"
                 app:iconGravity="textStart"
-                app:strokeColor="@color/cm_primary"
+                app:strokeColor="?attr/cmPrimary"
                 app:strokeWidth="1dp"
-                app:backgroundTint="@color/cm_surface"
+                app:backgroundTint="?attr/cmSurface"
                 app:cornerRadius="12dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
@@ -139,7 +139,7 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="@color/cm_border"
+                android:background="?attr/cmBorder"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="14dp" />
 
@@ -152,8 +152,8 @@
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:strokeColor="?attr/cmBorder"
+                app:cardBackgroundColor="?attr/cmSurface"
                 android:clickable="true"
                 android:focusable="true">
 
@@ -192,7 +192,7 @@
                             android:text="Course Attendance"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
 
                         <TextView
                             android:id="@+id/tvAttendanceSummary"
@@ -200,7 +200,7 @@
                             android:layout_height="wrap_content"
                             android:text="Checking digital records…"
                             android:textSize="12sp"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
 
@@ -226,7 +226,7 @@
                         android:layout_height="18dp"
                         android:layout_marginStart="6dp"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/cm_text_disabled"
+                        app:tint="?attr/cmTextDisabled"
                         android:contentDescription="Open Attendance" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -240,8 +240,8 @@
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:strokeColor="?attr/cmBorder"
+                app:cardBackgroundColor="?attr/cmSurface"
                 android:clickable="true"
                 android:focusable="true">
 
@@ -280,14 +280,14 @@
                             android:text="Course Resources"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Lecture slides, question bank &amp; notes"
                             android:textSize="12sp"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
 
@@ -295,7 +295,7 @@
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/cm_text_disabled"
+                        app:tint="?attr/cmTextDisabled"
                         android:contentDescription="Open Resources" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -308,8 +308,8 @@
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:strokeColor="?attr/cmBorder"
+                app:cardBackgroundColor="?attr/cmSurface"
                 android:clickable="true"
                 android:focusable="true">
 
@@ -348,7 +348,7 @@
                             android:text="Course Teacher"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
 
                         <TextView
                             android:id="@+id/tvTeacherSummary"
@@ -356,7 +356,7 @@
                             android:layout_height="wrap_content"
                             android:text="Instructor profile &amp; contacts"
                             android:textSize="12sp"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
 
@@ -364,7 +364,7 @@
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/cm_text_disabled"
+                        app:tint="?attr/cmTextDisabled"
                         android:contentDescription="Open Teacher" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -397,7 +397,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_left"
-                    app:tint="@color/cm_primary"
+                    app:tint="?attr/cmPrimary"
                     android:contentDescription="Back" />
 
                 <TextView
@@ -406,7 +406,7 @@
                     android:text="Back to Class Overview"
                     android:textSize="13.5sp"
                     android:textStyle="bold"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:layout_marginStart="4dp" />
             </LinearLayout>
 
@@ -417,7 +417,7 @@
                 android:layout_height="wrap_content"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:layout_marginTop="6dp"
                 tools:text="CSE 2201 Attendance Details" />
 
@@ -429,8 +429,8 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
-                app:cardBackgroundColor="@color/cm_surface">
+                app:strokeColor="?attr/cmBorder"
+                app:cardBackgroundColor="?attr/cmSurface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -475,7 +475,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="13sp"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:layout_marginTop="4dp"
                         tools:text="12 attended of 14 sessions held" />
 
@@ -500,7 +500,7 @@
                 android:text="SESSION LOGS"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_disabled"
+                android:textColor="?attr/cmTextDisabled"
                 android:letterSpacing="0.08"
                 android:layout_marginTop="18dp"
                 android:layout_marginBottom="8dp" />
@@ -546,7 +546,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_left"
-                    app:tint="@color/cm_primary"
+                    app:tint="?attr/cmPrimary"
                     android:contentDescription="Back" />
 
                 <TextView
@@ -555,7 +555,7 @@
                     android:text="Back to Class Overview"
                     android:textSize="13.5sp"
                     android:textStyle="bold"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:layout_marginStart="4dp" />
             </LinearLayout>
 
@@ -567,8 +567,8 @@
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
-                app:cardBackgroundColor="@color/cm_surface">
+                app:strokeColor="?attr/cmBorder"
+                app:cardBackgroundColor="?attr/cmSurface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -611,7 +611,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFamily="@font/plus_jakarta_sans_bold"
                                 android:textSize="16sp"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 tools:text="Dr. Mostofa Kamal" />
 
                             <TextView
@@ -620,7 +620,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:textSize="12.5sp"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 tools:text="Associate Professor · CSE" />
 
                             <TextView
@@ -629,7 +629,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:textSize="12sp"
-                                android:textColor="@color/cm_primary"
+                                android:textColor="?attr/cmPrimary"
                                 tools:text="mostofa@mbstu.ac.bd" />
                         </LinearLayout>
                     </LinearLayout>
@@ -651,12 +651,12 @@
                             android:text="Copy Email"
                             android:textAllCaps="false"
                             android:textSize="12sp"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             app:icon="@drawable/ic_copy"
-                            app:iconTint="@color/cm_text_primary"
+                            app:iconTint="?attr/cmTextPrimary"
                             app:iconSize="14dp"
                             app:iconGravity="textStart"
-                            app:strokeColor="@color/cm_border"
+                            app:strokeColor="?attr/cmBorder"
                             app:cornerRadius="10dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -686,7 +686,7 @@
                 android:text="OTHER ASSIGNED COURSES"
                 android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="@color/cm_text_disabled"
+                android:textColor="?attr/cmTextDisabled"
                 android:letterSpacing="0.08"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp" />

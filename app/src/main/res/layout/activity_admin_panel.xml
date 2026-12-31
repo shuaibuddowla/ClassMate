@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -28,7 +28,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
                 android:text="Admin Panel"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
@@ -38,7 +38,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="24dp"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:text="Managing: CSE-22 (Tap to switch)" />
@@ -64,7 +64,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_notice"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -78,7 +78,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Post Notice"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Broadcast news to students"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -94,7 +94,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <!-- Action: ClassMate AI Assistant -->
@@ -117,7 +117,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_ai_logo"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -131,7 +131,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="ClassMate AI Workspace"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -139,7 +139,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="AI schedule &amp; notice assistant for batch"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -147,7 +147,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <!-- Action: Edit Timetable -->
@@ -171,7 +171,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_timetable"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -185,7 +185,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Timetable Editor"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -193,7 +193,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Manage class schedules"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -201,7 +201,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <LinearLayout
@@ -224,7 +224,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_timetable_outline"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -238,7 +238,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Academic Calendar"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -246,7 +246,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Manage vacations and class off days"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -254,7 +254,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <!-- Action: Manage Bus Schedule -->
@@ -278,7 +278,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_bus"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -292,7 +292,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Bus Schedule Editor"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -300,7 +300,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Manage campus bus departures"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -308,7 +308,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <!-- Action: Upload PDF -->
@@ -332,7 +332,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_pdf"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -346,7 +346,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="PDF Library"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -354,7 +354,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Share resources with the class"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -362,7 +362,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <!-- Action: Seat Plan -->
@@ -386,7 +386,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_seat_plan"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -400,7 +400,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Seat Plans"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -408,7 +408,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Upload exam seating charts"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -416,7 +416,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <!-- Action: Result -->
@@ -440,7 +440,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_result"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -454,7 +454,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Results"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -462,7 +462,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Upload academic performance"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -470,7 +470,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <LinearLayout
@@ -494,7 +494,7 @@
                         android:layout_height="24dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_users"
-                        android:tint="@color/cm_on_primary" />
+                        android:tint="?attr/cmOnPrimary" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -508,7 +508,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Users"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -516,7 +516,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="View profiles, roles, and permissions"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -524,7 +524,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/cm_primary" />
+                    android:tint="?attr/cmPrimary" />
             </LinearLayout>
 
             <!-- Test Telegram Connection (superadmin only) -->
@@ -534,7 +534,7 @@
                 android:layout_height="52dp"
                 android:background="@drawable/bg_gradient_button"
                 android:text="🔧 Test Telegram Connection"
-                android:textColor="@color/cm_on_primary"
+                android:textColor="?attr/cmOnPrimary"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="16dp"
                 android:visibility="gone"/>

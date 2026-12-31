@@ -28,6 +28,10 @@ class ClassMateTransitActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_classmate_transit)
 
+        window.decorView.post {
+            com.shuaib.classmate.ui.design.TelegramSwipeBack.attach(this)
+        }
+
         pendingBusId = intent.getStringExtra("EXTRA_BUS_ID")
 
         val root = findViewById<View>(R.id.transitActivityRoot)

@@ -255,8 +255,12 @@ export function Friends({ ctx }: { ctx: Context }) {
           <button
             className={subTab === "batchmates" ? "selected" : ""}
             onClick={() => {
-              setSubTab("batchmates");
-              history.replaceState(null, "", "#batch");
+              if (history.state?.classmateBatchFund) {
+                history.back();
+              } else {
+                setSubTab("batchmates");
+                history.replaceState(null, "", "#batch");
+              }
             }}
           >
             Batchmates
@@ -266,7 +270,7 @@ export function Friends({ ctx }: { ctx: Context }) {
             onClick={() => {
               setSubTab("fund");
               setSearchActive(false);
-              history.replaceState(null, "", "#batch/fund");
+              history.pushState({ classmateBatchFund: true }, "", "#batch/fund");
             }}
           >
             Batch Fund {fundBalance > 0 && <span className="pill-badge">৳ {fundBalance.toLocaleString()}</span>}
@@ -278,8 +282,12 @@ export function Friends({ ctx }: { ctx: Context }) {
         <BatchFund
           ctx={ctx}
           onBack={() => {
-            setSubTab("batchmates");
-            history.replaceState(null, "", "#batch");
+            if (history.state?.classmateBatchFund) {
+              history.back();
+            } else {
+              setSubTab("batchmates");
+              history.replaceState(null, "", "#batch");
+            }
           }}
         />
       ) : (

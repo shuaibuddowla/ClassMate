@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="14sp"
             android:textStyle="bold"
             tools:text="Digital Logic Lecture Slides" />
@@ -52,7 +52,7 @@
             android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="12sp"
             tools:text="Digital Logic Design" />
 
@@ -63,7 +63,7 @@
             android:layout_marginTop="3dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:textSize="11sp"
             tools:text="PDF - uploaded 2h ago - Admin" />
     </LinearLayout>
@@ -77,5 +77,5 @@
         android:contentDescription="Open resource"
         android:padding="9dp"
         android:src="@drawable/ic_open_external"
-        app:tint="@color/cm_text_secondary" />
+        app:tint="?attr/cmTextSecondary" />
 </LinearLayout>

@@ -23,7 +23,7 @@
             android:layout_height="22dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_pdf"
-            app:tint="@color/cm_on_primary" />
+            app:tint="?attr/cmOnPrimary" />
     </FrameLayout>
 
     <LinearLayout
@@ -46,7 +46,7 @@
                 android:ellipsize="end"
                 android:fontFamily="serif"
                 android:maxLines="1"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 tools:text="Midterm Study Guide" />
@@ -59,7 +59,7 @@
                 android:background="@drawable/bg_library_badge_red"
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="1.5dp"
-                android:textColor="@color/cm_on_primary"
+                android:textColor="?attr/cmOnPrimary"
                 android:textSize="8.5sp"
                 android:textStyle="bold"
                 tools:text="PDF" />
@@ -72,7 +72,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="12sp"
             tools:text="Computer Networks" />
 
@@ -107,7 +107,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:textSize="11sp"
                 tools:text="• Saved 2 days ago" />
         </LinearLayout>

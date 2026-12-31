@@ -48,18 +48,18 @@ class ClassMateUnreadActivity(private val activity: AppCompatActivity,
                 val counts=ClassMateAuthApi.rpc("unread_activity",JSONObject().put("target_batch",requestedBatch))
                 if(!enabled() || requestedBatch!=batch() || requestedUser!=user()) return@launch
                 val nav=activity.findViewById<GlassBottomNavView>(R.id.classmate_home_nav) ?: return@launch
-                for ((tab, count) in listOf(R.id.nav_notices to counts.optInt("notices"), R.id.nav_friends to counts.optInt("blood_requests"))) {
-                    if(count==0) nav.removeBadge(tab) else nav.getOrCreateBadge(tab).apply {
-                        number=count; maxCharacterCount=3; isVisible=true
-                        backgroundColor=0xFFD94B55.toInt(); badgeTextColor=android.graphics.Color.WHITE
-                    }
-                    val cmTab = com.shuaib.classmate.ui.ClassMateTab.fromId(tab)
-                    if (cmTab != null) {
-                        (activity as? ClassMateAuthActivity)?.setComposeBadge(
-                            cmTab,
-                            if (count > 0) com.shuaib.classmate.ui.NavBadge.Count(count) else null
-                        )
-                    }
+                nav.removeBadge(R.id.nav_notices)
+                (activity as? ClassMateAuthActivity)?.setComposeBadge(com.shuaib.classmate.ui.ClassMateTab.NOTICES, null)
+                val bloodCount = counts.optInt("blood_requests")
+                if (bloodCount == 0) nav.removeBadge(R.id.nav_friends) else nav.getOrCreateBadge(R.id.nav_friends).apply {
+                    number = bloodCount; maxCharacterCount = 3; isVisible = true
+                    backgroundColor = 0xFFD94B55.toInt(); badgeTextColor = android.graphics.Color.WHITE
+                }
+                com.shuaib.classmate.ui.ClassMateTab.fromId(R.id.nav_friends)?.let { cmTab ->
+                    (activity as? ClassMateAuthActivity)?.setComposeBadge(
+                        cmTab,
+                        if (bloodCount > 0) com.shuaib.classmate.ui.NavBadge.Count(bloodCount) else null
+                    )
                 }
             } catch(e:kotlinx.coroutines.CancellationException) { throw e }
               catch(_:Exception) { /* Keep the last count during connection failures. */ }

@@ -6,11 +6,11 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardBackgroundColor="@color/cm_surface"
+    app:cardBackgroundColor="?attr/cmSurface"
     app:cardCornerRadius="28dp"
     app:cardElevation="0dp"
     app:strokeWidth="1dp"
-    app:strokeColor="@color/cm_border">
+    app:strokeColor="?attr/cmBorder">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -64,7 +64,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="New Update Available"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:gravity="center"/>
@@ -74,7 +74,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="A newer version of ClassMate is ready with new features, stability fixes, and improvements."
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="13.5sp"
             android:gravity="center"
             android:lineSpacingExtra="2dp"
@@ -110,7 +110,7 @@
                 android:layout_height="16dp"
                 android:layout_marginHorizontal="8dp"
                 android:src="@drawable/ic_chevron_right"
-                app:tint="@color/cm_primary"
+                app:tint="?attr/cmPrimary"
                 android:importantForAccessibility="no"/>
 
             <TextView
@@ -132,7 +132,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:textSize="11.5sp"
             android:gravity="center"
             tools:text="26 Nov 2026 · 52.4 MB · Verified GitHub Release"/>
@@ -152,7 +152,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="WHY UPDATE"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.08"
@@ -162,7 +162,7 @@
                 android:id="@+id/tvWhyUpdate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="12.5sp"
                 android:lineSpacingExtra="2dp"
                 tools:text="Includes the latest features, stability fixes, and full compatibility with ClassMate services."/>
@@ -196,7 +196,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="WHAT'S NEW"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.08"/>
@@ -214,7 +214,7 @@
                     android:id="@+id/tvUpdateChangelog"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="13sp"
                     android:lineSpacingExtra="4dp"
                     tools:text="•  Added interactive bus schedules\n\n•  UI design updates\n\n•  Bug fixes"/>
@@ -247,7 +247,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Downloading update…"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"/>
 
@@ -256,7 +256,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0%"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11.5sp"
                     android:textStyle="bold"/>
             </LinearLayout>
@@ -269,8 +269,8 @@
                 android:progress="0"
                 app:trackThickness="8dp"
                 app:trackCornerRadius="6dp"
-                app:indicatorColor="@color/cm_primary"
-                app:trackColor="@color/cm_border"/>
+                app:indicatorColor="?attr/cmPrimary"
+                app:trackColor="?attr/cmBorder"/>
         </LinearLayout>
 
         <!-- Action Buttons Section -->
@@ -287,7 +287,7 @@
                 android:layout_weight="0.85"
                 android:background="@drawable/bg_update_btn_outline"
                 android:text="Later"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:textAllCaps="false"

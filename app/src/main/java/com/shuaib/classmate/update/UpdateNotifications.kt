@@ -47,7 +47,11 @@ object UpdateNotifications {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             builder.setContentIntent(pending)
         }
-        NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+        } catch (_: SecurityException) {
+            // Permission may be revoked concurrently on Android 13+
+        }
     }
 
     fun clear(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)

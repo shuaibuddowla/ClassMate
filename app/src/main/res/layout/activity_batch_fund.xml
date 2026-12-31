@@ -5,22 +5,22 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/cm_bg">
+    android:background="?attr/cmBg">
 
     <!-- Top App Bar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/fundToolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/cm_surface"
+        android:background="?attr/cmSurface"
         android:elevation="1dp"
         app:navigationIcon="@drawable/ic_chevron_left"
-        app:navigationIconTint="@color/cm_text_primary"
+        app:navigationIconTint="?attr/cmTextPrimary"
         app:title="Batch Fund"
-        app:titleTextColor="@color/cm_text_primary"
+        app:titleTextColor="?attr/cmTextPrimary"
         app:titleTextAppearance="@style/TextAppearance.MaterialComponents.Headline6"
         app:subtitle="Loading batch…"
-        app:subtitleTextColor="@color/cm_text_secondary"
+        app:subtitleTextColor="?attr/cmTextSecondary"
         app:subtitleTextAppearance="@style/TextAppearance.MaterialComponents.Caption" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -290,16 +290,16 @@
                         android:textAllCaps="false"
                         android:maxLines="1"
                         android:ellipsize="end"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         app:icon="@drawable/ic_fund_outflow"
-                        app:iconTint="@color/cm_text_primary"
+                        app:iconTint="?attr/cmTextPrimary"
                         app:iconSize="18dp"
                         app:iconPadding="6dp"
                         app:iconGravity="textStart"
-                        app:backgroundTint="@color/cm_surface"
-                        app:strokeColor="@color/cm_border"
+                        app:backgroundTint="?attr/cmSurface"
+                        app:strokeColor="?attr/cmBorder"
                         app:strokeWidth="1dp"
                         app:cornerRadius="16dp"
                         android:insetTop="0dp"
@@ -348,7 +348,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Dues Tracker"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15.5sp"
                             android:textStyle="bold" />
 
@@ -357,7 +357,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Orientation: 29 Paid • 29 Unpaid"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp"
                             android:layout_marginTop="2dp" />
 
@@ -373,7 +373,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/cm_text_secondary"
+                        app:tint="?attr/cmTextSecondary"
                         android:contentDescription="Open Dues Tracker" />
                 </LinearLayout>
 
@@ -416,7 +416,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Fund Ledger"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
                             android:layout_marginTop="10dp" />
@@ -426,7 +426,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Full history &amp; filters"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp"
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
@@ -463,7 +463,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Analytics"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
                             android:layout_marginTop="10dp" />
@@ -472,7 +472,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Breakdown &amp; stats"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp"
                             android:layout_marginTop="2dp" />
                     </LinearLayout>
@@ -513,7 +513,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Recent Activity"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -522,7 +522,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="See All ›"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="13.5sp"
                         android:textStyle="bold"
                         android:padding="4dp"
@@ -588,7 +588,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Batch Fund Purpose"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
 
@@ -597,7 +597,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Used for mess, events, jersey, and other batch expenses."
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp"
                             android:layout_marginTop="3dp" />
                     </LinearLayout>
@@ -607,7 +607,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_edit"
-                        app:tint="@color/cm_text_secondary"
+                        app:tint="?attr/cmTextSecondary"
                         android:alpha="0.6"
                         android:visibility="gone"
                         android:contentDescription="Edit" />

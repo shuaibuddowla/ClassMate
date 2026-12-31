@@ -5,14 +5,14 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="24dp"
-    android:background="@color/cm_surface">
+    android:background="?attr/cmSurface">
 
     <TextView
         android:id="@+id/tvDialogTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Schedule Bus"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="20sp"
         android:textStyle="bold"
         android:layout_marginBottom="24dp" />
@@ -21,7 +21,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Departure From"
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="12sp"
         android:layout_marginBottom="6dp" />
 
@@ -38,8 +38,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Campus"
-            android:textColor="@color/cm_text_primary"
-            android:buttonTint="@color/cm_primary"
+            android:textColor="?attr/cmTextPrimary"
+            android:buttonTint="?attr/cmPrimary"
             android:checked="true" />
 
         <RadioButton
@@ -47,9 +47,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:buttonTint="@color/cm_primary"
+            android:buttonTint="?attr/cmPrimary"
             android:text="City"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </RadioGroup>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -57,9 +57,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Departure Time"
-        android:textColorHint="@color/cm_text_secondary"
-        app:boxStrokeColor="@color/cm_primary"
-        app:hintTextColor="@color/cm_primary"
+        android:textColorHint="?attr/cmTextSecondary"
+        app:boxStrokeColor="?attr/cmPrimary"
+        app:hintTextColor="?attr/cmPrimary"
         android:layout_marginBottom="16dp">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etTime"
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:focusable="false"
             android:clickable="true"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -75,16 +75,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Bus Name / Details"
-        android:textColorHint="@color/cm_text_secondary"
-        app:boxStrokeColor="@color/cm_primary"
-        app:hintTextColor="@color/cm_primary"
+        android:textColorHint="?attr/cmTextSecondary"
+        app:boxStrokeColor="?attr/cmPrimary"
+        app:hintTextColor="?attr/cmPrimary"
         android:layout_marginBottom="16dp">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etBusName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textCapWords"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -92,16 +92,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="Route / Description"
-        android:textColorHint="@color/cm_text_secondary"
-        app:boxStrokeColor="@color/cm_primary"
-        app:hintTextColor="@color/cm_primary"
+        android:textColorHint="?attr/cmTextSecondary"
+        app:boxStrokeColor="?attr/cmPrimary"
+        app:hintTextColor="?attr/cmPrimary"
         android:layout_marginBottom="8dp">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etRoute"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:inputType="textCapSentences"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
 </LinearLayout>

@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Transaction Details"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -40,7 +40,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="8dp"
             android:src="@drawable/ic_close"
-            app:tint="@color/cm_text_muted"
+            app:tint="?attr/cmTextMuted"
             android:contentDescription="Close" />
     </LinearLayout>
 
@@ -80,7 +80,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Picnic Tour 2026"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="14sp"
             android:textStyle="bold"
             android:layout_marginTop="4dp" />
@@ -108,7 +108,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_users"
-                app:tint="@color/cm_text_muted"
+                app:tint="?attr/cmTextMuted"
                 android:contentDescription="Student" />
 
             <TextView
@@ -117,7 +117,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="10dp"
                 android:text="Batchmate"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:textSize="13sp" />
 
             <TextView
@@ -125,7 +125,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Md. Shahriyar Kabir (CE25017)"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -141,7 +141,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:src="@drawable/ic_calendar"
-                app:tint="@color/cm_text_muted"
+                app:tint="?attr/cmTextMuted"
                 android:contentDescription="Date" />
 
             <TextView
@@ -150,7 +150,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="10dp"
                 android:text="Transacted Date"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:textSize="13sp" />
 
             <TextView
@@ -158,7 +158,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="23 Nov 2026"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -193,7 +193,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Recorded by Shuaib"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -202,7 +202,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Entry time: 23 Nov 2026, 01:45 PM"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:textSize="11.5sp"
                 android:layout_marginTop="1dp" />
         </LinearLayout>

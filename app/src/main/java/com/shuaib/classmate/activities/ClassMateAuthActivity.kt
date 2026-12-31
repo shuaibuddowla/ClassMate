@@ -1154,6 +1154,13 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
+    private fun launchNotificationPermissionRequest() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            AppPreferences(this).setHasRequestedNotificationPermission(true)
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     private fun startWelcomeFlow(firstStep: Int = 1) {
 
 
@@ -1573,7 +1580,12 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
-            if(homeShown) com.shuaib.classmate.update.UpdateCoordinator.promptOnOpen(this)
+            if(homeShown) {
+            com.shuaib.classmate.ui.design.ClassMateColorThemeManager.init(this)
+            com.shuaib.classmate.ui.design.ClassMateColorThemeManager.applyToWindow(this)
+            com.shuaib.classmate.update.ClassMateWhatsNewDialog.showIfUpdated(this)
+            com.shuaib.classmate.update.UpdateCoordinator.promptOnOpen(this)
+        }
 
 
 
@@ -1590,6 +1602,19 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
         if(homeShown && selectedTab==R.id.nav_profile) renderHomeTab(selectedTab)
+
+        if (homeShown && !isFinishing) {
+            window.decorView.postDelayed({
+                if (homeShown && !isFinishing) {
+                    com.shuaib.classmate.ui.ClassMateStartupPrompts.maybeRun(
+                        this,
+                        onRequestNotificationPermission = ::launchNotificationPermissionRequest,
+                        onOpenNotificationSettings = { openNotificationSettings() },
+                        onCheckoutComplete = { showComposeWelcomeIfNeeded() }
+                    )
+                }
+            }, 450)
+        }
 
 
 
@@ -1772,7 +1797,13 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         ClassMateAuthApi.attach(applicationContext)
 
-
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.init(this)
+        theme.applyStyle(
+            com.shuaib.classmate.ui.design.ClassMateColorThemeManager.overlayResFor(
+                com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme
+            ),
+            true
+        )
 
         if (!ClassMateAuthApi.hasSavedSession()) delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
 
@@ -1824,6 +1855,9 @@ class ClassMateAuthActivity : AppCompatActivity() {
             selectedTab = R.id.nav_upcoming
         } else if (openTab == "notices" || !initialNoticeId.isNullOrBlank()) {
             selectedTab = R.id.nav_notices
+        } else if (openTab == "bus_schedule") {
+            com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = true
+            selectedTab = R.id.nav_timetable
         } else if (openTab in setOf("library", "courses")) selectedTab = R.id.nav_pdf
 
 
@@ -2106,9 +2140,7 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         networkCallback = callback
 
-
-
-        manager.registerDefaultNetworkCallback(callback)
+        runCatching { manager.registerDefaultNetworkCallback(callback) }
 
 
 
@@ -2120,7 +2152,9 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
-        networkCallback?.let { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(it) }
+        networkCallback?.let { cb ->
+            runCatching { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(cb) }
+        }
 
 
 
@@ -2129,8 +2163,9 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
         super.onStop()
-
-
+        if (!isChangingConfigurations && !com.shuaib.classmate.ui.ClassMateStartupPrompts.isAwaitingSystemResult()) {
+            com.shuaib.classmate.ui.ClassMateStartupPrompts.resetSessionPrompts()
+        }
 
     }
 
@@ -3266,7 +3301,7 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
-                skip={ if(moveWelcomeStep(shownStep,0)) { welcomeDialog=null; AppPreferences(this).setNotificationsEnabled(false) } },
+                skip={ if(moveWelcomeStep(shownStep,0)) { welcomeDialog=null; AppPreferences(this).setNotificationsEnabled(false); window.decorView.postDelayed({ if(homeShown && !isFinishing) com.shuaib.classmate.ui.ClassMateStartupPrompts.maybeShowBusWidgetPrompt(this) }, 450) } },
 
 
 
@@ -3282,10 +3317,29 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
-        window.decorView.post { showStep() }
+        // Welcome / Semester dialog is deferred until after permissions & widget checkout complete
+    }
 
-
-
+    private fun showComposeWelcomeIfNeeded() {
+        if (isFinishing || isDestroyed || !homeShown) return
+        val activeProfile = profile ?: return
+        val force = welcomeStep > 0
+        if (force) {
+            moveWelcomeStep(welcomeStep, 0)
+        }
+        com.shuaib.classmate.ui.ClassMateWelcomeComposeDialog.maybeShow(
+            activity = this,
+            profile = activeProfile,
+            batchId = selectedBatchId,
+            batchLabel = selectedBatchLabel,
+            departmentName = "",
+            forceShow = force,
+            onSemesterConfigured = { _, _ ->
+                if (homeShown && !isFinishing) {
+                    renderHomeTab(selectedTab)
+                }
+            }
+        )
     }
 
 
@@ -3560,6 +3614,19 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
             if(homeShown && selectedTab==R.id.nav_profile) renderHomeTab(selectedTab)
 
+        if (homeShown && !isFinishing) {
+            window.decorView.postDelayed({
+                if (homeShown && !isFinishing) {
+                    com.shuaib.classmate.ui.ClassMateStartupPrompts.maybeRun(
+                        this,
+                        onRequestNotificationPermission = ::launchNotificationPermissionRequest,
+                        onOpenNotificationSettings = { openNotificationSettings() },
+                        onCheckoutComplete = { showComposeWelcomeIfNeeded() }
+                    )
+                }
+            }, 450)
+        }
+
 
 
         }
@@ -3620,11 +3687,16 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         homeShown = true
 
-
+        com.shuaib.classmate.ui.ClassMateStartupPrompts.resetSessionPrompts()
 
         window.decorView.postDelayed({
             if(homeShown && !isFinishing) {
-                requestNotificationPermissionIfNeeded()
+                com.shuaib.classmate.ui.ClassMateStartupPrompts.maybeRun(
+                    this,
+                    onRequestNotificationPermission = ::launchNotificationPermissionRequest,
+                    onOpenNotificationSettings = { openNotificationSettings() },
+                    onCheckoutComplete = { showComposeWelcomeIfNeeded() }
+                )
                 if(notificationsEnabled()) com.shuaib.classmate.update.UpdateCoordinator.promptOnOpen(this)
             }
         }, 800)
@@ -3840,8 +3912,8 @@ class ClassMateAuthActivity : AppCompatActivity() {
                 listOf(
                     com.shuaib.classmate.ui.ClassMateTab.TIMETABLE,
                     com.shuaib.classmate.ui.ClassMateTab.NOTICES,
-                    com.shuaib.classmate.ui.ClassMateTab.UPCOMING,
                     com.shuaib.classmate.ui.ClassMateTab.COURSES,
+                    com.shuaib.classmate.ui.ClassMateTab.UPCOMING,
                     com.shuaib.classmate.ui.ClassMateTab.SETTINGS
                 )
             }
@@ -3855,38 +3927,57 @@ class ClassMateAuthActivity : AppCompatActivity() {
             val userAvatarUrl = fromProfile ?: fromGoogle ?: fromFirebase
             val userName = profile?.optString("full_name").orEmpty()
 
-            com.shuaib.classmate.ui.ClassMateFloatingNavigationBar(
-                selectedTab = composeSelectedTab,
-                onTabSelected = { tab ->
-                    if (tab == composeSelectedTab) {
-                        // Instagram-style: re-tapping active tab smoothly scrolls the current content to top
-                        homeHost.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvNotices)?.smoothScrollToPosition(0)
-                        homeHost.findViewById<androidx.core.widget.NestedScrollView>(R.id.nestedScrollView)?.smoothScrollTo(0, 0)
-                        homeHost.findViewById<androidx.core.widget.NestedScrollView>(R.id.scrollProfile)?.smoothScrollTo(0, 0)
-                    } else {
-                        composeNavVisible = true
-                        composeSelectedTab = tab
-                        selectedTab = tab.id
-                        if (nav.menu.findItem(tab.id) != null && nav.selectedItemId != tab.id) {
-                            nav.selectedItemId = tab.id
-                        }
-                        composeBadgeMap.remove(tab)
-                        renderHomeTab(tab.id)
+            val onTabSelectedAction: (com.shuaib.classmate.ui.ClassMateTab) -> Unit = { tab ->
+                if (tab == composeSelectedTab) {
+                    homeHost.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvNotices)?.smoothScrollToPosition(0)
+                    homeHost.findViewById<androidx.core.widget.NestedScrollView>(R.id.nestedScrollView)?.smoothScrollTo(0, 0)
+                    homeHost.findViewById<androidx.core.widget.NestedScrollView>(R.id.scrollProfile)?.smoothScrollTo(0, 0)
+                } else {
+                    composeNavVisible = true
+                    composeSelectedTab = tab
+                    selectedTab = tab.id
+                    if (nav.menu.findItem(tab.id) != null && nav.selectedItemId != tab.id) {
+                        nav.selectedItemId = tab.id
                     }
-                },
-                visibleTabs = visibleTabs,
-                batchTabTitle = if (isTeacher) "Students" else "Batch",
-                badges = composeBadgeMap,
-                isVisible = composeNavVisible,
-                userAvatarUrl = userAvatarUrl,
-                userName = userName,
-                onTabLongClick = { tab ->
-                    showTabQuickActionsDialog(tab)
-                },
-                onQuickActionRequest = { tab ->
-                    getQuickActionsForTab(tab)
+                    if (tab != com.shuaib.classmate.ui.ClassMateTab.UPCOMING) {
+                        composeBadgeMap.remove(tab)
+                    }
+                    renderHomeTab(tab.id)
                 }
-            )
+            }
+
+            if (AppPreferences(this@ClassMateAuthActivity).isTelegramBottomBarEnabled()) {
+                com.shuaib.classmate.ui.design.TelegramFloatingBottomBar(
+                    selectedTab = composeSelectedTab,
+                    onTabSelected = onTabSelectedAction,
+                    visibleTabs = visibleTabs,
+                    batchTabTitle = if (isTeacher) "Students" else "Batch",
+                    badges = composeBadgeMap,
+                    isVisible = composeNavVisible,
+                    userAvatarUrl = userAvatarUrl,
+                    userName = userName,
+                    onTabLongClick = { tab ->
+                        showTabQuickActionsDialog(tab)
+                    }
+                )
+            } else {
+                com.shuaib.classmate.ui.ClassMateFloatingNavigationBar(
+                    selectedTab = composeSelectedTab,
+                    onTabSelected = onTabSelectedAction,
+                    visibleTabs = visibleTabs,
+                    batchTabTitle = if (isTeacher) "Students" else "Batch",
+                    badges = composeBadgeMap,
+                    isVisible = composeNavVisible,
+                    userAvatarUrl = userAvatarUrl,
+                    userName = userName,
+                    onTabLongClick = { tab ->
+                        showTabQuickActionsDialog(tab)
+                    },
+                    onQuickActionRequest = { tab ->
+                        getQuickActionsForTab(tab)
+                    }
+                )
+            }
 
 
 
@@ -3899,8 +3990,8 @@ class ClassMateAuthActivity : AppCompatActivity() {
         val activeNavTabs = listOf(
             R.id.nav_timetable,
             R.id.nav_notices,
-            R.id.nav_upcoming,
             R.id.nav_pdf,
+            R.id.nav_upcoming,
             R.id.nav_profile
         )
 
@@ -3911,6 +4002,27 @@ class ClassMateAuthActivity : AppCompatActivity() {
         }
 
         swipeHost.canSwipe = { direction -> !manageOpen && destination(direction) != null }
+
+        // Interactive Telegram-style left-to-right swipe from Timetable tab pulls open the left sidebar!
+        swipeHost.onLeftDrawerDragStart = {
+            val allow = !manageOpen && selectedTab == R.id.nav_timetable && profile != null
+            if (allow) {
+                com.shuaib.classmate.ui.ClassMateHamburgerSheet.beginDragOpen(
+                    activity = this@ClassMateAuthActivity,
+                    scope = lifecycleScope,
+                    batchId = { selectedBatchId },
+                    batchLabel = { selectedBatchLabel },
+                    profile = { profile ?: JSONObject() }
+                )
+            }
+            allow
+        }
+        swipeHost.onLeftDrawerDragMove = { dx ->
+            com.shuaib.classmate.ui.ClassMateHamburgerSheet.updateDragOpen(dx)
+        }
+        swipeHost.onLeftDrawerDragEnd = { dx, vx ->
+            com.shuaib.classmate.ui.ClassMateHamburgerSheet.endDragOpen(dx, vx)
+        }
 
 
 
@@ -4015,7 +4127,9 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         val uploadChipProgress = findViewById<ProgressBar>(R.id.uploadChipProgress)
 
-        lifecycleScope.launch {
+        if (!homeCollectorsStarted) {
+            homeCollectorsStarted = true
+            lifecycleScope.launch {
 
             com.shuaib.classmate.workers.LibraryUploadManager.uploadState.collect { prog ->
 
@@ -4118,6 +4232,7 @@ class ClassMateAuthActivity : AppCompatActivity() {
                     snackbar.show()
                 }
             }
+        }
         }
 
     }
@@ -5302,6 +5417,112 @@ class ClassMateAuthActivity : AppCompatActivity() {
                 host.removeAllViews()
 
 
+
+                val undoPrefs = getSharedPreferences("classmate_semester_undo", MODE_PRIVATE)
+                val undoPrevId = undoPrefs.getString("prev_id_$requestedBatch", "").orEmpty()
+                val undoPrevNum = undoPrefs.getInt("prev_num_$requestedBatch", 0)
+                val undoNewId = undoPrefs.getString("new_id_$requestedBatch", "").orEmpty()
+                val canUndoSemester = undoPrevId.isNotBlank() &&
+                    undoPrevNum > 0 &&
+                    semester?.optString("id") == undoNewId
+
+                val semActionRow = LinearLayout(this@ClassMateAuthActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(0, 0, 0, 12)
+                }
+                val publishBtn = com.google.android.material.button.MaterialButton(
+                    this@ClassMateAuthActivity,
+                    null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle
+                ).apply {
+                    text = if (semester == null) "Publish Semester" else "Publish New Semester"
+                    isAllCaps = false
+                    textSize = 12.5f
+                    setOnClickListener {
+                        pickRow(
+                            "semesters",
+                            "select=id,semester_number,status&batch_id=eq.$requestedBatch&status=neq.active&order=semester_number.asc",
+                            "Publish semester",
+                            { "Semester ${it.optInt("semester_number")}" }
+                        ) { chosen ->
+                            val newId = chosen.getString("id")
+                            val newNum = chosen.optInt("semester_number")
+                            AlertDialog.Builder(this@ClassMateAuthActivity)
+                                .setTitle("Publish Semester $newNum")
+                                .setMessage("Activate Semester $newNum for $selectedBatchLabel?")
+                                .setPositiveButton("Publish") { _, _ ->
+                                    runAction("Publishing semester") {
+                                        val prevId = semester?.optString("id").orEmpty()
+                                        val prevNum = semester?.optInt("semester_number") ?: 0
+                                        ClassMateAuthApi.rpc(
+                                            "publish_semester",
+                                            JSONObject().put("target_semester", newId)
+                                        )
+                                        ClassMateAcademicCache.syncActiveSemester(
+                                            this@ClassMateAuthActivity,
+                                            requestedBatch,
+                                            newId
+                                        )
+                                        if (prevId.isNotBlank() && prevNum > 0) {
+                                            undoPrefs.edit()
+                                                .putString("prev_id_$requestedBatch", prevId)
+                                                .putInt("prev_num_$requestedBatch", prevNum)
+                                                .putString("new_id_$requestedBatch", newId)
+                                                .apply()
+                                        }
+                                        renderHomeTab(R.id.nav_manage)
+                                    }
+                                }
+                                .setNegativeButton("Cancel", null)
+                                .show()
+                        }
+                    }
+                }
+                semActionRow.addView(publishBtn, LinearLayout.LayoutParams(0, -2, 1f))
+
+                if (canUndoSemester) {
+                    val undoBtn = com.google.android.material.button.MaterialButton(
+                        this@ClassMateAuthActivity,
+                        null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle
+                    ).apply {
+                        text = "Undo (Sem $undoPrevNum)"
+                        isAllCaps = false
+                        textSize = 12.5f
+                        setTextColor(getColor(R.color.cm_error))
+                        setOnClickListener {
+                            AlertDialog.Builder(this@ClassMateAuthActivity)
+                                .setTitle("Undo Semester Change")
+                                .setMessage("Switch back to Semester $undoPrevNum?")
+                                .setPositiveButton("Undo") { _, _ ->
+                                    runAction("Reverting semester") {
+                                        ClassMateAuthApi.rpc(
+                                            "publish_semester",
+                                            JSONObject().put("target_semester", undoPrevId)
+                                        )
+                                        ClassMateAcademicCache.syncActiveSemester(
+                                            this@ClassMateAuthActivity,
+                                            requestedBatch,
+                                            undoPrevId
+                                        )
+                                        undoPrefs.edit()
+                                            .remove("prev_id_$requestedBatch")
+                                            .remove("prev_num_$requestedBatch")
+                                            .remove("new_id_$requestedBatch")
+                                            .apply()
+                                        renderHomeTab(R.id.nav_manage)
+                                    }
+                                }
+                                .setNegativeButton("Cancel", null)
+                                .show()
+                        }
+                    }
+                    semActionRow.addView(
+                        undoBtn,
+                        LinearLayout.LayoutParams(-2, -2).apply { marginStart = 12 }
+                    )
+                }
+                host.addView(semActionRow)
 
                 if (semester == null) {
 
@@ -6740,6 +6961,7 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
     private var unreadActivity: ClassMateUnreadActivity? = null
+    private var homeCollectorsStarted = false
 
 
 
@@ -6787,6 +7009,13 @@ class ClassMateAuthActivity : AppCompatActivity() {
                         academicScreens.openDirectNotice(targetNoticeId)
                     }
                 }, 400)
+            }
+        } else if (openTab == "bus_schedule") {
+            com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = true
+            selectedTab = R.id.nav_timetable
+            renderHomeTab(selectedTab)
+            window.decorView.post {
+                findViewById<android.view.View>(R.id.btnToggleBus)?.performClick()
             }
         } else if (openTab in setOf("library", "courses")) {
 
@@ -6856,6 +7085,19 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         super.onResume()
 
+        if (com.shuaib.classmate.ui.design.ClassMateColorThemeManager.needsMainRecreate) {
+            com.shuaib.classmate.ui.design.ClassMateColorThemeManager.needsMainRecreate = false
+            val restart = Intent(this, ClassMateAuthActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                putExtra("open_tab", "timetable")
+            }
+            finish()
+            startActivity(restart)
+            @Suppress("DEPRECATION")
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            return
+        }
+
 
 
         composeNavVisible = true
@@ -6875,6 +7117,19 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
         if(homeShown && selectedTab==R.id.nav_profile) renderHomeTab(selectedTab)
+
+        if (homeShown && !isFinishing) {
+            window.decorView.postDelayed({
+                if (homeShown && !isFinishing) {
+                    com.shuaib.classmate.ui.ClassMateStartupPrompts.maybeRun(
+                        this,
+                        onRequestNotificationPermission = ::launchNotificationPermissionRequest,
+                        onOpenNotificationSettings = { openNotificationSettings() },
+                        onCheckoutComplete = { showComposeWelcomeIfNeeded() }
+                    )
+                }
+            }, 450)
+        }
 
 
 
@@ -6917,17 +7172,37 @@ class ClassMateAuthActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
-    private var notificationOfferShown = false
+    companion object {
+        private var sessionNotificationOfferShown = false
+    }
+
+    private var notificationOfferShown: Boolean
+        get() = sessionNotificationOfferShown
+        set(value) { sessionNotificationOfferShown = value }
 
     private fun requestNotificationPermissionIfNeeded(force: Boolean = false): Boolean {
         if (!force && notificationOfferShown) return false
         if (isFinishing || isDestroyed) return false
-        if (notificationsEnabled()) {
+
+        val osPermissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val osNotificationsOn = androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val prefs = AppPreferences(this)
+
+        // If the user already granted notification permission at the OS level and the channel is active,
+        // keep in-app preference in sync and never re-prompt (e.g. after Dark/Light theme recreation).
+        if (osPermissionGranted && osNotificationsOn && !notificationChannelDisabled()) {
+            if (!prefs.isNotificationsEnabled()) {
+                prefs.setNotificationsEnabled(true)
+            }
             registerFcmToken()
             return false
         }
 
-        val prefs = AppPreferences(this)
+        if (notificationsEnabled()) {
+            registerFcmToken()
+            return false
+        }
         val isAndroid13Plus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
         if (isAndroid13Plus) {

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_bg">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -41,7 +41,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@string/back"
                     android:src="@drawable/ic_chevron_left"
-                    app:tint="@color/cm_text_primary" />
+                    app:tint="?attr/cmTextPrimary" />
             </FrameLayout>
 
             <TextView
@@ -55,7 +55,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="Course Materials"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -99,7 +99,7 @@
                 android:background="@drawable/bg_course_badge"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="CSE-112 • THEORY" />
@@ -113,7 +113,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="2"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 tools:text="Structured Programming Language" />
@@ -132,14 +132,14 @@
                     android:layout_height="16dp"
                     android:contentDescription="Instructor"
                     android:src="@drawable/ic_person"
-                    app:tint="@color/cm_text_secondary" />
+                    app:tint="?attr/cmTextSecondary" />
 
                 <TextView
                     android:id="@+id/tvInstructorName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="12.5sp"
                     tools:text="Prof. Md. Al Amin" />
             </LinearLayout>
@@ -159,7 +159,7 @@
                     android:id="@+id/tvResourceStats"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/cm_primary_dark"
+                    android:textColor="?attr/cmPrimaryDark"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
                     tools:text="8 resources available" />
@@ -230,7 +230,7 @@
                             android:layout_gravity="center"
                             android:contentDescription="Empty"
                             android:src="@drawable/ic_folder_outline"
-                            app:tint="@color/cm_primary" />
+                            app:tint="?attr/cmPrimary" />
                     </FrameLayout>
 
                     <TextView
@@ -241,7 +241,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:gravity="center"
                         android:text="No resources found"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -252,7 +252,7 @@
                         android:layout_marginTop="6dp"
                         android:gravity="center"
                         android:text="No files have been added to this category yet."
-                        android:textColor="@color/cm_text_muted"
+                        android:textColor="?attr/cmTextMuted"
                         android:textSize="13sp" />
 
                     <TextView
@@ -266,11 +266,11 @@
                         android:gravity="center"
                         android:paddingHorizontal="16dp"
                         android:text="Upload resource"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:visibility="gone"
-                        app:drawableTint="@color/cm_primary"
+                        app:drawableTint="?attr/cmPrimary"
                         tools:visibility="visible" />
                 </LinearLayout>
             </FrameLayout>
@@ -288,10 +288,10 @@
         android:contentDescription="Upload File"
         android:src="@drawable/ic_add"
         android:visibility="gone"
-        app:backgroundTint="@color/cm_primary"
+        app:backgroundTint="?attr/cmPrimary"
         app:elevation="6dp"
         app:fabSize="normal"
-        app:tint="@color/cm_on_primary"
+        app:tint="?attr/cmOnPrimary"
         tools:visibility="visible" />
 
     <!-- Shimmer loading state overlay -->
@@ -315,7 +315,7 @@
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:layout_gravity="center"
-        android:indeterminateTint="@color/cm_primary"
+        android:indeterminateTint="?attr/cmPrimary"
         android:visibility="gone" />
 
 </FrameLayout>

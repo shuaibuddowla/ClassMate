@@ -82,8 +82,9 @@ class NoticeReminderBottomSheet : BottomSheetDialogFragment() {
             binding.tvCurrentReminder.text = "Current reminder: ${formatReminderTime(it)}"
         }
         binding.optionsContainer.removeAllViews()
-        val options = if (deadlineMillis != null) {
-            deadlineOptions(deadlineMillis!!)
+        val dl = deadlineMillis
+        val options = if (dl != null) {
+            deadlineOptions(dl)
         } else {
             noDeadlineOptions()
         }

@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -22,9 +22,9 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@android:color/transparent"
             app:title="Timetable Editor"
-            app:titleTextColor="@color/cm_text_primary"
+            app:titleTextColor="?attr/cmTextPrimary"
             app:navigationIcon="@drawable/ic_chevron_left"
-            app:navigationIconTint="@color/cm_text_primary" />
+            app:navigationIconTint="?attr/cmTextPrimary" />
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -64,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:text="No classes scheduled"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:visibility="gone" />
 
         </FrameLayout>
@@ -77,7 +77,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
         android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="@color/cm_primary"
+        app:backgroundTint="?attr/cmPrimary"
         app:tint="@color/white"
         app:elevation="8dp" />
 

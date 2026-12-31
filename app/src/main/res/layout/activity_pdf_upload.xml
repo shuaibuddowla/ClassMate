@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,13 +26,13 @@
                 android:layout_height="40dp"
                 android:src="@drawable/ic_arrow_back"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:tint="@color/cm_primary"/>
+                android:tint="?attr/cmPrimary"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Upload Study Material"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:layout_marginStart="12dp"/>
@@ -46,14 +46,14 @@
             android:hint="Document Title"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_marginBottom="16dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary">
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:inputType="textCapWords"/>
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -65,15 +65,15 @@
             android:hint="Select Subject"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_marginBottom="16dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary">
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary">
 
             <AutoCompleteTextView
                 android:id="@+id/dropdownSubject"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none"
-                android:textColor="@color/cm_text_primary"/>
+                android:textColor="?attr/cmTextPrimary"/>
 
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -83,14 +83,14 @@
             android:hint="Course Code"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_marginBottom="16dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary">
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etCourseCode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:inputType="textCapCharacters" />
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -102,14 +102,14 @@
             android:hint="Description (optional)"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_marginBottom="24dp"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary">
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:inputType="textMultiLine"
                 android:minLines="2"/>
 
@@ -132,7 +132,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="GitHub"
-                android:textColor="@color/cm_text_primary"/>
+                android:textColor="?attr/cmTextPrimary"/>
 
             <Button
                 android:id="@+id/btnModeTelegram"
@@ -141,7 +141,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Telegram"
-                android:textColor="@color/cm_text_primary"/>
+                android:textColor="?attr/cmTextPrimary"/>
 
             <Button
                 android:id="@+id/btnModeDrive"
@@ -150,7 +150,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="LINK"
-                android:textColor="@color/cm_text_primary"/>
+                android:textColor="?attr/cmTextPrimary"/>
 
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -170,7 +170,7 @@
                 android:layout_height="52dp"
                 android:background="@drawable/bg_day_pill_selected"
                 android:text="Pick Library File"
-                android:textColor="@color/cm_on_primary"
+                android:textColor="?attr/cmOnPrimary"
                 android:textSize="15sp"/>
 
             <TextView
@@ -178,7 +178,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="No file selected"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="13sp"
                 android:layout_marginTop="12dp"
                 android:gravity="center"/>
@@ -194,14 +194,14 @@
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_marginBottom="20dp"
             android:visibility="gone"
-            app:boxStrokeColor="@color/cm_primary"
-            app:hintTextColor="@color/cm_primary">
+            app:boxStrokeColor="?attr/cmPrimary"
+            app:hintTextColor="?attr/cmPrimary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etDriveUrl"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:inputType="textUri"/>
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -218,14 +218,14 @@
                 android:id="@+id/progressBar"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:indeterminateTint="@color/cm_primary"
+                android:indeterminateTint="?attr/cmPrimary"
                 android:visibility="gone"/>
 
             <TextView
                 android:id="@+id/tvProgress"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="13sp"
                 android:layout_marginTop="8dp"
                 android:visibility="gone"/>
@@ -239,7 +239,7 @@
             android:layout_height="56dp"
             android:background="@drawable/bg_day_pill_selected"
             android:text="Upload to Library"
-            android:textColor="@color/cm_on_primary"
+            android:textColor="?attr/cmOnPrimary"
             android:textSize="16sp"
             android:textStyle="bold"/>
 

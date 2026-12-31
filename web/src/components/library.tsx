@@ -28,8 +28,19 @@ import {
   AlertCircle,
   AlertTriangle,
   Menu,
+  Download,
+  LoaderCircle,
 } from "lucide-react";
-import { rpc, supabase, edge, openFile, uploadFile, type Row } from "@/lib/api";
+import {
+  rpc,
+  supabase,
+  edge,
+  openFile,
+  downloadFile,
+  isGoogleDriveFolderUrl,
+  uploadFile,
+  type Row,
+} from "@/lib/api";
 import { trackEvent } from "@/lib/analytics";
 import { type R2StorageStats, formatBytes } from "./r2-storage-modal";
 import type { Context } from "./app";
@@ -48,37 +59,6 @@ function GoogleDriveIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-interface AttendanceHistoryItem {
-  session_id: string;
-  date: string;
-  time?: string;
-  room?: string;
-  status: "present" | "absent";
-  method?: "rfid" | "manual";
-  marked_at?: string;
-}
-
-interface StudentAttendanceCourse {
-  semester_course_id: string;
-  course_code: string;
-  course_title: string;
-  course_type: string;
-  credit?: number;
-  teacher_name?: string;
-  attendance_enabled?: boolean;
-  classes_held: number;
-  classes_attended: number;
-  percentage: number;
-  history: AttendanceHistoryItem[];
-}
-
-interface StudentAttendanceSummary {
-  courses: StudentAttendanceCourse[];
-  total_classes_held: number;
-  total_classes_attended: number;
-  overall_percentage: number;
-}
-
 export function Library({ ctx }: { ctx: Context }) {
   const [type, setType] = useState("theory"),
     [search, setSearch] = useState(""),
@@ -88,28 +68,18 @@ export function Library({ ctx }: { ctx: Context }) {
     [allFiles, setAllFiles] = useState(false),
     [editing, setEditing] = useState<Row | null>(null),
     [deleting, setDeleting] = useState<Row | null>(null),
-    [error, setError] = useState<unknown>(null),
-    [attendanceModalOpen, setAttendanceModalOpen] = useState(false),
-    [selectedAttendanceCourse, setSelectedAttendanceCourse] = useState<StudentAttendanceCourse | null>(null);
+    [downloadingId, setDownloadingId] = useState<string | null>(null),
+    [error, setError] = useState<unknown>(null);
   const qc = useQueryClient();
 
-  const myAttendance = useQuery({
-    queryKey: [ctx.user, ctx.batch, "student_my_attendance"],
-    queryFn: async () => {
-      try {
-        const data = await rpc<StudentAttendanceSummary>("student_my_attendance", {
-          target_batch: ctx.batch,
-        });
-        return data || { courses: [], total_classes_held: 0, total_classes_attended: 0, overall_percentage: 0 };
-      } catch {
-        return { courses: [], total_classes_held: 0, total_classes_attended: 0, overall_percentage: 0 };
-      }
-    },
-  });
-
-  const activeRfidCourses = myAttendance.data?.courses || [];
+  const lockedTeacherCourseId =
+    ctx.profile.role === "teacher" ? ctx.selectedCourse?.offering_id || "" : "";
 
   useEffect(() => {
+    if (lockedTeacherCourseId) {
+      setCourse(lockedTeacherCourseId);
+      return;
+    }
     const restore = () => {
       const match = location.hash.match(/^#(?:courses|library)\/course\/([0-9a-f-]{36})$/i);
       setCourse(match && ctx.courses.some(c => c.offering_id === match[1]) ? match[1] : "");
@@ -118,13 +88,14 @@ export function Library({ ctx }: { ctx: Context }) {
     window.addEventListener("hashchange", restore);
     window.addEventListener("popstate", restore);
     return () => { window.removeEventListener("hashchange", restore); window.removeEventListener("popstate", restore); };
-  }, [ctx.batch, ctx.courses]);
+  }, [ctx.batch, ctx.courses, lockedTeacherCourseId]);
   const selectedCourse = ctx.courses.find(c => c.offering_id === course);
   function openCourse(id: string) {
     setSearch(""); setCourse(id);
     history.pushState({classmateCourse:true}, "", `#courses/course/${id}`);
   }
   function closeCourse() {
+    if (lockedTeacherCourseId) return;
     if (history.state?.classmateCourse) history.back();
     else { history.replaceState(null, "", "#courses"); setCourse(""); }
   }
@@ -159,15 +130,19 @@ export function Library({ ctx }: { ctx: Context }) {
       };
     },
   });
+  const activeSemesterNumber = Number(ctx.batchInfo?.active_semester_number) || 0;
+  const activeCourseIds = new Set(
+    (ctx.courses || []).map((c) => String(c.offering_id || "")).filter(Boolean),
+  );
   const files = useInfiniteQuery({
-    queryKey: [ctx.user, ctx.batch, "files", course, search],
+    queryKey: [ctx.user, ctx.batch, "files", course, search, activeSemesterNumber],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       let q = supabase()
         .schema("classmate")
         .from("file_metadata")
         .select(
-          "id,title,category,semester_course_id,size_bytes,mime_type,uploaded_by,created_at,link_url,file_type",
+          "id,title,category,semester_course_id,semester_number,archive_batch_number,size_bytes,mime_type,uploaded_by,created_at,link_url,file_type",
         )
         .eq("batch_id", ctx.batch)
         .eq("status", "active")
@@ -184,7 +159,24 @@ export function Library({ ctx }: { ctx: Context }) {
     getNextPageParam: (last, pages) =>
       last.length === 50 ? pages.length * 50 : undefined,
   });
-  const entries = files.data?.pages.flat() || [];
+  const entries = (files.data?.pages.flat() || []).filter((f: Row) => {
+    // Exclude non-ClassMate external-batch archive uploads
+    if (f.archive_batch_number != null) return false;
+    // Keep Question Bank items strictly in Question Bank (and CSE Archive)
+    if (f.category === "questions") return false;
+    // If linked to a course offering, it must belong to the active semester's courses
+    if (f.semester_course_id) {
+      if (activeCourseIds.size > 0 && !activeCourseIds.has(String(f.semester_course_id))) {
+        return false;
+      }
+      return true;
+    }
+    // Otherwise, if tagged with a semester number, require it to match the active semester
+    if (f.semester_number != null && activeSemesterNumber > 0) {
+      return Number(f.semester_number) === activeSemesterNumber;
+    }
+    return true;
+  });
   const refresh = () =>
     qc.invalidateQueries({ queryKey: [ctx.user, ctx.batch] });
 
@@ -201,6 +193,7 @@ export function Library({ ctx }: { ctx: Context }) {
     items.map((f) => {
       const external = isExternal(f);
       const isDrive = isDriveLink(f.link_url, f);
+      const isDriveFolder = isDrive && isGoogleDriveFolderUrl(f.link_url);
       const fileIconClass = isDrive
         ? "file-icon-drive"
         : external
@@ -215,19 +208,52 @@ export function Library({ ctx }: { ctx: Context }) {
         <FileText size={20} />
       );
 
+      const handleOpen = () => {
+        trackEvent("resource_open", {
+          resource_id: f.id,
+          title: f.title,
+          type: external ? (isDrive ? "gdrive" : "external_link") : "file",
+          course_id: f.course_id,
+        });
+        openFile(f).catch(setError);
+      };
+
+      const handleDownload = async () => {
+        if (isDriveFolder) {
+          handleOpen();
+          return;
+        }
+        setDownloadingId(f.id);
+        setError(null);
+        try {
+          trackEvent("resource_download", {
+            resource_id: f.id,
+            title: f.title,
+            type: external ? (isDrive ? "gdrive" : "external_link") : "file",
+            course_id: f.course_id,
+          });
+          await downloadFile(f);
+        } catch (err) {
+          setError(err);
+        } finally {
+          setDownloadingId((curr) => (curr === f.id ? null : curr));
+        }
+      };
+
+      const canEdit =
+        ctx.owner || (ctx.profile.is_cr && ctx.profile.cr_batch_id === ctx.batch);
+      const canDelete =
+        !ctx.owner &&
+        !ctx.profile.is_cr &&
+        (permissions.data?.courses[f.semester_course_id] ||
+          (!f.semester_course_id && permissions.data?.general));
+
       return (
         <div className={`card file-row ${external ? "file-row-link" : ""}`} key={f.id}>
           <button
+            type="button"
             className="file-open"
-            onClick={() => {
-              trackEvent("resource_open", {
-                resource_id: f.id,
-                title: f.title,
-                type: external ? (isDrive ? "gdrive" : "external_link") : "file",
-                course_id: f.course_id,
-              });
-              openFile(f).catch(setError);
-            }}
+            onClick={handleOpen}
           >
             <span className={`file-icon ${fileIconClass}`}>
               {fileIconNode}
@@ -235,45 +261,121 @@ export function Library({ ctx }: { ctx: Context }) {
             <span>
               <strong className="file-title-row">
                 {f.title}
-                {isDrive && <span className="drive-badge">Drive</span>}
-                {external && !isDrive && <span className="drive-badge external-badge">Link</span>}
+                {isDrive && (
+                  <span className="drive-badge">
+                    {isDriveFolder ? "Drive Folder" : "Drive"}
+                  </span>
+                )}
+                {external && !isDrive && (
+                  <span className="drive-badge external-badge">Link</span>
+                )}
               </strong>
               <small>
-                {external ? (isDrive ? "Google Drive" : "External link") : `${Math.ceil(f.size_bytes / 1024)} KB`}
+                {external
+                  ? isDrive
+                    ? isDriveFolder
+                      ? "Google Drive folder"
+                      : "Google Drive file"
+                    : "External link"
+                  : `${Math.ceil(f.size_bytes / 1024)} KB`}
               </small>
             </span>
           </button>
-          {(ctx.owner ||
-            (ctx.profile.is_cr && ctx.profile.cr_batch_id === ctx.batch)) && (
+          <div className="file-row-actions">
             <button
-              className="icon"
-              aria-label="Edit file"
-              onClick={() => setEditing(f)}
+              type="button"
+              className="file-action-btn open"
+              onClick={handleOpen}
+              aria-label={`Open ${f.title}`}
             >
-              <MoreVertical size={20} />
+              <ExternalLink size={15} strokeWidth={2.2} />
+              <span>Open</span>
             </button>
-          )}
-          {!ctx.owner &&
-            !ctx.profile.is_cr &&
-            (permissions.data?.courses[f.semester_course_id] ||
-              (!f.semester_course_id && permissions.data?.general)) && (
+            {!isDriveFolder && (
               <button
+                type="button"
+                className="file-action-btn download"
+                onClick={handleDownload}
+                disabled={downloadingId === f.id}
+                aria-label={`Download ${f.title}`}
+              >
+                {downloadingId === f.id ? (
+                  <LoaderCircle size={15} className="spin" />
+                ) : (
+                  <Download size={15} strokeWidth={2.2} />
+                )}
+                <span>Download</span>
+              </button>
+            )}
+            {canEdit && (
+              <button
+                type="button"
+                className="icon"
+                aria-label="Edit file"
+                onClick={() => setEditing(f)}
+              >
+                <MoreVertical size={19} />
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
                 className="icon danger"
                 aria-label="Delete file"
                 onClick={() => setDeleting(f)}
               >
-                <Trash2 size={19} />
+                <Trash2 size={18} />
               </button>
             )}
+          </div>
         </div>
       );
     });
+  const courseFileCounts = new Map<string, number>();
+  if (!course) {
+    for (const f of entries) {
+      if (f.semester_course_id) {
+        courseFileCounts.set(
+          f.semester_course_id,
+          (courseFileCounts.get(f.semester_course_id) || 0) + 1,
+        );
+      }
+    }
+  }
+  const theoryCount = ctx.courses.filter(
+    (c) => c.course_type !== "lab" && c.course_type !== "practical",
+  ).length;
+  const labCount = ctx.courses.length - theoryCount;
+  const filteredCourses = ctx.courses
+    .filter((c) => {
+      const isLabOrPractical =
+        c.course_type === "lab" || c.course_type === "practical";
+      const matchesType = type === "lab" ? isLabOrPractical : !isLabOrPractical;
+      const q = search.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        (c.course_title && c.course_title.toLowerCase().includes(q)) ||
+        (c.course_code && c.course_code.toLowerCase().includes(q));
+      return matchesType && matchesSearch;
+    })
+    .sort((a, b) => {
+      const ca = String(a.course_code || "").trim().toUpperCase();
+      const cb = String(b.course_code || "").trim().toUpperCase();
+      const aCse = ca.startsWith("CSE") ? 0 : 1;
+      const bCse = cb.startsWith("CSE") ? 0 : 1;
+      if (aCse !== bCse) return aCse - bCse;
+      return ca.localeCompare(cb, undefined, { numeric: true, sensitivity: "base" });
+    });
+  const COURSE_ACCENTS = [
+    { color: "var(--muted)", bg: "var(--soft)" },
+  ];
+
   return (
     <div
       className={`library-screen ${selectedCourse ? "course-files-page" : ""}`}
     >
-      <div className="page-heading">
-        <div className="page-heading-left">
+      <header className="library-header">
+        <div className="library-header-left">
           {ctx.openDrawer && !selectedCourse && (
             <button
               type="button"
@@ -284,19 +386,44 @@ export function Library({ ctx }: { ctx: Context }) {
               <Menu size={22} strokeWidth={2.2} />
             </button>
           )}
-          <div>
-            {selectedCourse ? (
-              <button className="inline" onClick={closeCourse}>
-                <ArrowLeft size={18} /> Back to Courses
+          <div className="library-title-block">
+            {selectedCourse && !lockedTeacherCourseId ? (
+              <button className="library-back-pill" onClick={closeCourse}>
+                <ArrowLeft size={14} /> Back to Course Materials
               </button>
-            ) : (
-              <span className="eyebrow">COURSES & RESOURCES</span>
-            )}
-            <h1>{selectedCourse?.course_title || "Courses"}</h1>
+            ) : lockedTeacherCourseId && ctx.selectedCourse ? (
+              <span className="library-course-eyebrow">
+                {ctx.selectedCourse.course_code} · {ctx.selectedCourse.batch_label}
+              </span>
+            ) : null}
+            <h1>
+              {lockedTeacherCourseId ? (
+                "Materials"
+              ) : selectedCourse?.course_title ? (
+                selectedCourse.course_title
+              ) : ctx.profile.role === "teacher" ? (
+                "Materials"
+              ) : (
+                <>
+                  <span className="lib-title-desktop">Course Materials</span>
+                  <span className="lib-title-mobile">Materials</span>
+                </>
+              )}
+            </h1>
             <p>
-              {selectedCourse && <span>{selectedCourse.course_code} · </span>}{entries.length}
+              {lockedTeacherCourseId && ctx.selectedCourse ? (
+                <span>{ctx.selectedCourse.course_title} · </span>
+              ) : selectedCourse ? (
+                <span>{selectedCourse.course_code} · </span>
+              ) : (
+                <span>
+                  {ctx.courses.length}{" "}
+                  {ctx.courses.length === 1 ? "course" : "courses"} ·{" "}
+                </span>
+              )}
+              {entries.length}
               {files.hasNextPage ? "+" : ""}{" "}
-              {entries.length === 1 ? "file" : "files"} shown
+              {entries.length === 1 ? "file" : "files"}
             </p>
           </div>
         </div>
@@ -308,124 +435,173 @@ export function Library({ ctx }: { ctx: Context }) {
             aria-expanded={searchOpen}
             onClick={() => setSearchOpen(!searchOpen)}
           >
-            <Search size={20} />
+            <Search size={19} />
           </button>
           {(permissions.data?.general ||
             Object.values(permissions.data?.courses || {}).some(Boolean)) && (
-            <button className="primary" onClick={() => setUpload(true)}>
-              <Plus size={18} />
+            <button
+              className="library-add-btn"
+              onClick={() => setUpload(true)}
+            >
+              <Plus size={16} strokeWidth={2.5} />
               <span>Add file</span>
             </button>
           )}
         </div>
-      </div>
-      <label className={`search library-search ${searchOpen || search ? "open" : ""}`}>
-        <Search size={18} />
+      </header>
+      <label className={`search library-search-bar ${searchOpen || search ? "open" : ""}`}>
+        <Search size={16} />
         <input
           value={search}
           maxLength={100}
           aria-label="Search courses and files"
-          placeholder="Search files and courses"
+          placeholder="Search courses or files…"
           onChange={(e) => setSearch(e.target.value)}
-        />
-      </label>
-      {!selectedCourse && (
-        <button
-          type="button"
-          className="attendance-hero-badge"
-          onClick={() => {
-            setAttendanceModalOpen(true);
-            setSelectedAttendanceCourse(null);
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setSearch("");
+              setSearchOpen(false);
+            }
           }}
-        >
-          <div className="attendance-hero-icon-box">
-            <Radio size={22} />
-          </div>
-          <div className="attendance-hero-info">
-            <div className="attendance-hero-header">
-              <span className="attendance-hero-title">My Attendance</span>
-              <span className="attendance-hero-live-dot" />
-            </div>
-            <p className="attendance-hero-sub">
-              {activeRfidCourses.length > 0
-                ? `${activeRfidCourses.length} ${activeRfidCourses.length === 1 ? "Course" : "Courses"}`
-                : "No courses"}
-            </p>
-          </div>
-          <div className="attendance-hero-action">
-            <span>Logs</span>
-            <ChevronRight size={16} />
-          </div>
-        </button>
-      )}
+        />
+        {search ? (
+          <button
+            type="button"
+            className="cm-search-clear-chip"
+            aria-label="Clear search"
+            onClick={(e) => {
+              e.preventDefault();
+              setSearch("");
+            }}
+          >
+            <X size={14} />
+          </button>
+        ) : null}
+      </label>
 
-      {!selectedCourse && <section className="library-courses">
-        <div className="section-heading">
-          <h2>Courses</h2>
-          <small>
-            {ctx.courses.length}{" "}
-            {ctx.courses.length === 1 ? "course" : "courses"}
-          </small>
-        </div>
-        <div className="segment">
-          <button
-            className={type === "theory" ? "selected" : ""}
-            onClick={() => {
-              setType("theory");
-              setCourse("");
-            }}
-          >
-            Theory
-          </button>
-          <button
-            className={type === "lab" ? "selected" : ""}
-            onClick={() => {
-              setType("lab");
-              setCourse("");
-            }}
-          >
-            Practical / Lab
-          </button>
-        </div>
-        <div className="course-grid">
-            {ctx.courses
-              .filter((c) => {
-                const isLabOrPractical = c.course_type === "lab" || c.course_type === "practical";
-                const matchesType = type === "lab" ? isLabOrPractical : !isLabOrPractical;
-                const q = search.trim().toLowerCase();
-                const matchesSearch =
-                  !q ||
-                  (c.course_title && c.course_title.toLowerCase().includes(q)) ||
-                  (c.course_code && c.course_code.toLowerCase().includes(q));
-                return matchesType && matchesSearch;
-              })
-              .sort((a, b) =>
-                String(a.course_code || "").localeCompare(String(b.course_code || ""), undefined, { numeric: true, sensitivity: "base" })
-              )
-              .map((c) => (
-                <button
-                  className={`card course-tile ${course === c.offering_id ? "active" : ""}`}
-                  key={c.offering_id}
-                  onClick={() => openCourse(c.offering_id)}
-                >
-                  <BookOpen size={23} />
-                  <span>
-                    <strong>{c.course_title}</strong>
-                    <small>{c.course_code}</small>
-                  </span>
-                  <ChevronRight size={17} />
-                </button>
-              ))}
+      {!selectedCourse && (
+        <section className="library-courses">
+          {/* Mobile-only 2-column quick access cards (exact Android parity) */}
+          <div className="cm-mobile-only cm-mobile-quick-row">
+            <button
+              type="button"
+              className="cm-quick-card qb"
+              onClick={() => {
+                location.hash = "#question-bank";
+              }}
+            >
+              <span className="cm-quick-icon qb">
+                <HelpCircle size={17} />
+              </span>
+              <span className="cm-quick-text">
+                <strong>Question Bank</strong>
+                <small>CT &amp; Final papers</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="cm-quick-card archive"
+              onClick={() => {
+                location.hash = "#archive";
+              }}
+            >
+              <span className="cm-quick-icon archive">
+                <GraduationCap size={17} />
+              </span>
+              <span className="cm-quick-text">
+                <strong>CSE Archive</strong>
+                <small>By batch &amp; notes</small>
+              </span>
+            </button>
           </div>
-      </section>}
+
+          <div className="library-courses-toolbar">
+            <span className="library-section-eyebrow">Courses</span>
+            <div className="library-segmented" role="tablist" aria-label="Course type">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={type === "theory"}
+                className={`library-segment-btn ${type === "theory" ? "active" : ""}`}
+                onClick={() => {
+                  setType("theory");
+                  setCourse("");
+                }}
+              >
+                <span>Theory</span>
+                <span className="library-segment-count">{theoryCount}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={type === "lab"}
+                className={`library-segment-btn ${type === "lab" ? "active" : ""}`}
+                onClick={() => {
+                  setType("lab");
+                  setCourse("");
+                }}
+              >
+                <span>Lab</span>
+                <span className="library-segment-count">{labCount}</span>
+              </button>
+            </div>
+          </div>
+          {filteredCourses.length === 0 ? (
+            <div className="card" style={{ padding: "20px", textAlign: "center", color: "var(--muted)", fontSize: "13.5px" }}>
+              No {type === "lab" ? "lab" : "theory"} courses match your search.
+            </div>
+          ) : (
+            <div className="library-course-grid">
+              {filteredCourses.map((c, idx) => {
+                const accent = COURSE_ACCENTS[idx % COURSE_ACCENTS.length];
+                const fileCount = courseFileCounts.get(c.offering_id) || 0;
+                return (
+                  <button
+                    className={`library-course-card ${course === c.offering_id ? "active" : ""}`}
+                    data-course-type={type}
+                    key={c.offering_id}
+                    onClick={() => openCourse(c.offering_id)}
+                  >
+                    <div className="library-course-card-top">
+                      <span
+                        className="library-course-icon"
+                        style={{ background: accent.bg, color: accent.color }}
+                      >
+                        <BookOpen size={17} strokeWidth={2.1} />
+                      </span>
+                      <span
+                        className="library-course-code"
+                        style={{ color: accent.color, background: accent.bg }}
+                      >
+                        {c.course_code}
+                      </span>
+                      <ChevronRight size={16} className="library-course-chevron" />
+                    </div>
+                    <strong className="library-course-title">
+                      {c.course_title}
+                    </strong>
+                    <div className="library-course-meta">
+                      <span>
+                        {fileCount > 0
+                          ? `${fileCount} ${fileCount === 1 ? "file" : "files"}`
+                          : "Open folder"}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
       <section className="library-files">
-        <div className="section-heading">
-          <h2>
+        <div className="library-files-header">
+          <span className="library-section-eyebrow">
             {course ? "Course files" : "Recently shared"}
-          </h2>
+          </span>
           {!course && (
-            <button className="inline" onClick={() => setAllFiles(true)}>
-              All files <ChevronRight size={13} />
+            <button className="library-all-files-btn" onClick={() => setAllFiles(true)}>
+              All files <ChevronRight size={14} />
             </button>
           )}
         </div>
@@ -450,6 +626,29 @@ export function Library({ ctx }: { ctx: Context }) {
             onClick={() => files.fetchNextPage()}
           >
             Load more files
+          </button>
+        )}
+        {selectedCourse && !lockedTeacherCourseId && ctx.profile.role !== "teacher" && (
+          <button
+            type="button"
+            className="qb-shortcut-card"
+            onClick={() => {
+              try {
+                sessionStorage.setItem("cm_qb_course", String(selectedCourse.course_code || ""));
+              } catch {
+                // ignore storage errors
+              }
+              ctx.onNavigateTab?.("question-bank");
+            }}
+          >
+            <span className="qb-shortcut-icon">
+              <HelpCircle size={18} strokeWidth={2} />
+            </span>
+            <span className="qb-shortcut-body">
+              <strong>Need previous-year questions for {selectedCourse.course_code}?</strong>
+              <small>Open Class Test &amp; Semester Final questions in Question Bank</small>
+            </span>
+            <ChevronRight size={16} className="qb-shortcut-chevron" />
           </button>
         )}
       </section>
@@ -563,182 +762,6 @@ export function Library({ ctx }: { ctx: Context }) {
             await refresh();
           }}
         />
-      )}
-      {attendanceModalOpen && (
-        <div
-          className="attendance-bottom-drawer-backdrop"
-          onClick={() => {
-            setAttendanceModalOpen(false);
-            setSelectedAttendanceCourse(null);
-          }}
-        >
-          <div
-            className={`attendance-bottom-drawer ${
-              selectedAttendanceCourse ? "expanded-record-mode" : "course-picker-mode"
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="attendance-drawer-handle" />
-
-            {!selectedAttendanceCourse ? (
-              <div className="attendance-drawer-courses-view">
-                <div className="attendance-drawer-header">
-                  <div className="attendance-drawer-title-group">
-                    <div className="attendance-drawer-icon-box">
-                      <Radio size={20} />
-                    </div>
-                    <div>
-                      <h3>My Attendance</h3>
-                      <p>Select a course to view previous records</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="attendance-drawer-close-btn"
-                    onClick={() => {
-                      setAttendanceModalOpen(false);
-                      setSelectedAttendanceCourse(null);
-                    }}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                <div className="attendance-drawer-course-list">
-                  {activeRfidCourses.length === 0 ? (
-                    <Empty
-                      title="No Attendance Sessions Yet"
-                      body="Attendance logs will appear here once an attendance session has been conducted."
-                    />
-                  ) : (
-                    activeRfidCourses.map((c) => (
-                      <button
-                        key={c.semester_course_id}
-                        type="button"
-                        className="rfid-course-card"
-                        onClick={() => setSelectedAttendanceCourse(c)}
-                      >
-                        <div className="rfid-course-header">
-                          <span className="rfid-course-type">
-                            {c.course_type === "lab" || c.course_type === "practical"
-                              ? "PRACTICAL / LAB"
-                              : c.course_type?.toUpperCase()}
-                          </span>
-                          <span style={{ fontSize: "11px", fontWeight: 700, color: c.percentage >= 75 ? "var(--green)" : "var(--amber)" }}>
-                            {c.classes_attended}/{c.classes_held} ({c.percentage}%)
-                          </span>
-                        </div>
-                        <strong className="rfid-course-title">{c.course_title}</strong>
-                        <div className="rfid-course-footer">
-                          <span>{c.course_code}</span>
-                          <span className="rfid-view-log">
-                            View Daily Log <ChevronRight size={14} />
-                          </span>
-                        </div>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="attendance-drawer-table-view">
-                <div className="attendance-drawer-table-header">
-                  <button
-                    type="button"
-                    className="attendance-drawer-back-btn"
-                    onClick={() => setSelectedAttendanceCourse(null)}
-                  >
-                    <ArrowLeft size={16} /> Courses
-                  </button>
-                  <div className="attendance-drawer-course-heading">
-                    <h4>{selectedAttendanceCourse.course_title}</h4>
-                    <p>{selectedAttendanceCourse.course_code} · Daily Attendance Log</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="attendance-drawer-close-btn"
-                    onClick={() => {
-                      setAttendanceModalOpen(false);
-                      setSelectedAttendanceCourse(null);
-                    }}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                {selectedAttendanceCourse.history.length === 0 ? (
-                  <Empty
-                    title="No History Records"
-                    body="No individual class session logs found for this course."
-                  />
-                ) : (
-                  <div className="attendance-table-wrap">
-                    <table className="attendance-daily-table">
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Class</th>
-                          <th>Status</th>
-                          <th>Time</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selectedAttendanceCourse.history.map((row, idx) => {
-                          const isPresent = row.status === "present";
-                          const dateObj = new Date(row.date);
-                          const isValidDate = !isNaN(dateObj.getTime());
-                          const formattedDate = isValidDate
-                            ? new Intl.DateTimeFormat("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              }).format(dateObj)
-                            : row.date;
-                          const formattedDay = isValidDate
-                            ? new Intl.DateTimeFormat("en-US", {
-                                weekday: "short",
-                              }).format(dateObj)
-                            : "";
-
-                          return (
-                            <tr key={row.session_id || idx}>
-                              <td className="attendance-col-date">
-                                <strong>{formattedDate}</strong>
-                                {formattedDay && <small>{formattedDay}</small>}
-                              </td>
-                              <td>Class #{selectedAttendanceCourse.history.length - idx}</td>
-                              <td>
-                                <span
-                                  className={`attendance-status-pill ${
-                                    isPresent ? "present" : "absent"
-                                  }`}
-                                >
-                                  {isPresent ? (
-                                    <CheckCircle2 size={13} />
-                                  ) : (
-                                    <XCircle size={13} />
-                                  )}
-                                  {isPresent ? "Present" : "Absent"}
-                                </span>
-                              </td>
-                              <td className="attendance-col-time">
-                                {isPresent ? (
-                                  <span>{row.time || "Logged"}</span>
-                                ) : (
-                                  <span className="text-muted">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
       )}
     </div>
   );
@@ -1099,7 +1122,12 @@ function UploadForm({
                 value: defaultCourse || undefined,
                 required: !permissions?.general,
                 options: ctx.courses
-                  .filter((c) => permissions?.courses[c.offering_id])
+                  .filter((c) => {
+                    if (ctx.profile.role === "teacher" && ctx.selectedCourse?.offering_id) {
+                      return c.offering_id === ctx.selectedCourse.offering_id;
+                    }
+                    return permissions?.courses[c.offering_id];
+                  })
                   .sort((a, b) =>
                     String(a.course_code || "").localeCompare(String(b.course_code || ""), undefined, { numeric: true, sensitivity: "base" })
                   )

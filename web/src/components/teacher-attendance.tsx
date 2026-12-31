@@ -92,11 +92,39 @@ function healthColor(pct: number): string {
   return "var(--red, #ef4444)";
 }
 
+function ordinal(n: number): string {
+  if (n === 1) return "1st";
+  if (n === 2) return "2nd";
+  if (n === 3) return "3rd";
+  return `${n}th`;
+}
+
+/**
+ * Derives "2nd Year · 1st Semester" from a course code like "CSE 2105" or "CSE2105",
+ * where the first digit is the year and the second digit is the semester.
+ */
+function formatYearSemesterFromCode(courseCode?: string | null): string | null {
+  if (!courseCode) return null;
+  const match = String(courseCode).match(/(\d)(\d)/);
+  if (!match) return null;
+  const year = parseInt(match[1], 10);
+  const sem = parseInt(match[2], 10);
+  if (year < 1 || year > 6 || sem < 1 || sem > 4) return null;
+  return `${ordinal(year)} Year · ${ordinal(sem)} Semester`;
+}
+
 export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
   const qc = useQueryClient();
 
   // State: selected course for Level 2 (Course view)
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(
+    () => ctx.selectedCourse?.offering_id || null,
+  );
+  useEffect(() => {
+    if (ctx.selectedCourse?.offering_id) {
+      setSelectedCourseId(ctx.selectedCourse.offering_id);
+    }
+  }, [ctx.selectedCourse?.offering_id]);
 
   // State: active session for Level 3 (Fullscreen view)
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -104,6 +132,7 @@ export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
   // Loading & export states
   const [exportingCourseId, setExportingCourseId] = useState<string | null>(null);
   const [startingSession, setStartingSession] = useState(false);
+  const [confirmStartOpen, setConfirmStartOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Determine batches to query (all batches assigned to this teacher)
@@ -126,22 +155,28 @@ export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
             });
             const deptCode = b.departments?.code ? String(b.departments.code).toUpperCase() + " " : "";
             const batchLabel = `${deptCode}Batch ${b.batch_number}`;
+            const sessionText = b.academic_session ? `Session ${b.academic_session}-${Number(b.academic_session) + 1}` : "";
             if (!Array.isArray(raw)) return [];
-            return raw.map((c: any) => ({
-              semester_course_id: c.semester_course_id || c.offering_id || "",
-              batch_id: b.id,
-              batch_label: batchLabel,
-              course_code: c.course_code || "",
-              course_title: c.course_title || "",
-              course_type: (c.course_type || "theory").toLowerCase(),
-              credit: typeof c.credit === "number" ? c.credit : 3.0,
-              teacher_name: c.teacher_name || "Instructor",
-              total_sessions: typeof c.total_sessions === "number" ? c.total_sessions : (c.sessions?.length || 0),
-              enrolled_students: c.enrolled_students ?? c.total_enrolled ?? 0,
-              average_percentage: c.average_percentage ?? c.avg_percentage ?? 0,
-              sessions: Array.isArray(c.sessions) ? c.sessions : [],
-              has_live_session: Array.isArray(c.sessions) && c.sessions.some((s: any) => s.status === "open"),
-            }));
+            return raw.map((c: any) => {
+              const code = c.course_code || "";
+              const yearSem = formatYearSemesterFromCode(code);
+              const fullBatchLabel = [batchLabel, yearSem || sessionText].filter(Boolean).join(" · ");
+              return {
+                semester_course_id: c.semester_course_id || c.offering_id || "",
+                batch_id: b.id,
+                batch_label: fullBatchLabel,
+                course_code: code,
+                course_title: c.course_title || "",
+                course_type: (c.course_type || "theory").toLowerCase(),
+                credit: typeof c.credit === "number" ? c.credit : 3.0,
+                teacher_name: c.teacher_name || "Instructor",
+                total_sessions: typeof c.total_sessions === "number" ? c.total_sessions : (c.sessions?.length || 0),
+                enrolled_students: c.enrolled_students ?? c.total_enrolled ?? 0,
+                average_percentage: c.average_percentage ?? c.avg_percentage ?? 0,
+                sessions: Array.isArray(c.sessions) ? c.sessions : [],
+                has_live_session: Array.isArray(c.sessions) && c.sessions.some((s: any) => s.status === "open"),
+              };
+            });
           } catch (e) {
             console.error("Failed fetching overview for batch", b.id, e);
             return [];
@@ -224,26 +259,40 @@ export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
       <div className="attendance-teacher-section">
         {/* Navigation & Header */}
         <div className="course-attendance-header card">
-          <div className="course-header-top">
-            <button
-              type="button"
-              className="text-button back-to-courses-btn"
-              onClick={() => setSelectedCourseId(null)}
+          <div className="course-header-top" style={{ justifyContent: ctx.selectedCourse?.offering_id ? "flex-start" : undefined }}>
+            {!ctx.selectedCourse?.offering_id && (
+              <button
+                type="button"
+                className="text-button back-to-courses-btn"
+                onClick={() => setSelectedCourseId(null)}
+              >
+                <ArrowLeft size={16} />
+                <span>All Courses</span>
+              </button>
+            )}
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.04em",
+                textTransform: "uppercase",
+                padding: "3px 9px",
+                borderRadius: "999px",
+                background: "rgba(79, 70, 229, 0.12)",
+                color: "var(--primary)",
+              }}
             >
-              <ArrowLeft size={16} />
-              <span>All Courses</span>
-            </button>
-            <span className="course-batch-pill">{activeCourse.batch_label}</span>
+              {activeCourse.course_code} · {activeCourse.batch_label}
+            </span>
           </div>
 
           <div className="course-title-row">
             <div>
-              <span className="course-code-badge">{activeCourse.course_code}</span>
-              <h1 className="course-main-title">{activeCourse.course_title}</h1>
+              <h1 className="course-main-title">Attendance</h1>
               <p className="course-meta-sub">
-                {activeCourse.total_sessions} classes held · {activeCourse.enrolled_students} enrolled students ·{" "}
+                {activeCourse.course_title} · {activeCourse.total_sessions} classes held · {activeCourse.enrolled_students} enrolled ·{" "}
                 <strong style={{ color: healthColor(activeCourse.average_percentage) }}>
-                  {activeCourse.average_percentage}% avg attendance
+                  {activeCourse.average_percentage}% avg
                 </strong>
               </p>
             </div>
@@ -252,29 +301,70 @@ export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
             <div className="course-header-actions">
               <button
                 type="button"
-                className="primary export-semester-btn"
-                disabled={isExporting}
-                onClick={() => handleExportSemesterExcel(activeCourse.semester_course_id)}
-                title="Export semester-wide attendance matrix (.xlsx)"
+                className="primary start-session-btn"
+                disabled={startingSession}
+                onClick={() => setConfirmStartOpen(true)}
+                title={`Start a live RFID & manual attendance session for ${activeCourse.course_code}`}
               >
-                <FileSpreadsheet size={16} />
-                <span>{isExporting ? "Exporting..." : "Export Semester Excel (.xlsx)"}</span>
+                <Radio size={16} />
+                <span>{startingSession ? "Launching..." : "Start Attendance Session"}</span>
               </button>
 
               <button
                 type="button"
-                className="secondary start-session-btn"
-                disabled={startingSession}
-                onClick={() => handleStartSession(activeCourse.semester_course_id)}
+                className="secondary export-semester-btn"
+                disabled={isExporting}
+                onClick={() => handleExportSemesterExcel(activeCourse.semester_course_id)}
+                title={`Download full attendance sheet (.xlsx) for ${activeCourse.course_code} (${activeCourse.batch_label})`}
               >
-                <Radio size={16} />
-                <span>{startingSession ? "Launching..." : "Start Attendance Session"}</span>
+                <FileSpreadsheet size={16} />
+                <span>
+                  {isExporting
+                    ? "Downloading..."
+                    : "Download Full Attendance Sheet"}
+                </span>
               </button>
             </div>
           </div>
         </div>
 
         {actionError && <ErrorBox error={actionError} />}
+
+        {confirmStartOpen && (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)", zIndex: 1200, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+            <div style={{ background: "var(--surface, #fff)", border: "1px solid var(--border, #e2e8f0)", borderRadius: 20, maxWidth: 420, width: "100%", padding: 24, boxShadow: "0 20px 50px rgba(0,0,0,0.35)" }}>
+              <h3 style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 800 }}>Start Attendance Session?</h3>
+              <p style={{ margin: "0 0 18px", fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5 }}>
+                This will open a live attendance session for{" "}
+                <strong>{activeCourse.course_code} — {activeCourse.course_title}</strong> ({activeCourse.batch_label}),
+                activate the classroom RFID reader, and notify enrolled students.
+              </p>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  className="secondary"
+                  style={{ flex: 1 }}
+                  onClick={() => setConfirmStartOpen(false)}
+                  disabled={startingSession}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  style={{ flex: 1 }}
+                  disabled={startingSession}
+                  onClick={async () => {
+                    setConfirmStartOpen(false);
+                    await handleStartSession(activeCourse.semester_course_id);
+                  }}
+                >
+                  {startingSession ? "Launching..." : "Yes, Start Session"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Ongoing Live Session Banner */}
         {liveSession && (
@@ -396,7 +486,7 @@ export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
         <div>
           <span className="eyebrow">TEACHING WORKSPACE</span>
           <h1>Attendance Dashboard</h1>
-          <p>Select an assigned course to view session history, export semester matrices, or launch attendance.</p>
+          <p>Select an assigned course to view session history, download full attendance sheets, or launch attendance.</p>
         </div>
         <Radio size={28} className="text-blue" />
       </div>
@@ -469,8 +559,8 @@ export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
                 <div className="course-card-bottom">
                   <button
                     type="button"
-                    className="icon export-course-mini-btn"
-                    title="Export Semester Excel (.xlsx)"
+                    className="export-course-mini-btn"
+                    title={`Download full attendance sheet (.xlsx) for ${c.course_code} · ${c.batch_label}`}
                     disabled={isExporting}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -478,7 +568,7 @@ export default function TeacherAttendanceDashboard({ ctx }: { ctx: Context }) {
                     }}
                   >
                     <FileSpreadsheet size={16} />
-                    <span>{isExporting ? "Exporting..." : "Export Excel"}</span>
+                    <span>{isExporting ? "Downloading..." : "Download Full Attendance Sheet"}</span>
                   </button>
 
                   <div className="course-card-enter">
@@ -691,6 +781,11 @@ export function FullscreenSessionDashboard({
           <div className="fullscreen-course-badge-row">
             <span className="course-code-tag">{summary?.course_code || "COURSE"}</span>
             <span className="course-title-tag">{summary?.course_title || "Attendance Session"}</span>
+            {formatYearSemesterFromCode(summary?.course_code) && (
+              <span className="closed-status-pill">
+                {formatYearSemesterFromCode(summary?.course_code)}
+              </span>
+            )}
             {isLive ? (
               <span className="live-status-pill">
                 <span className="pulse-dot" />
@@ -842,7 +937,7 @@ export function FullscreenSessionDashboard({
                   <th style={{ width: "160px" }}>Student ID / Roll</th>
                   <th>Student Name</th>
                   <th style={{ width: "130px" }}>Status</th>
-                  <th style={{ width: "200px" }}>Method / Scanned At</th>
+                  <th style={{ width: "140px" }}>Marked At</th>
                   <th style={{ width: "100px", textAlign: "right" }}>Action</th>
                 </tr>
               </thead>
@@ -857,7 +952,6 @@ export function FullscreenSessionDashboard({
                   displayedStudents.map((s) => {
                     const isPresent = s.status === "present";
                     const isPending = togglingStudentId === s.student_id;
-                    const isRfid = s.method === "rfid";
 
                     return (
                       <tr
@@ -903,31 +997,16 @@ export function FullscreenSessionDashboard({
                           )}
                         </td>
 
-                        {/* Method & Timestamp */}
+                        {/* Timestamp */}
                         <td>
-                          {isPresent ? (
-                            <div className="method-pill-group">
-                              {isRfid ? (
-                                <span className="rfid-method-tag" title="Scanned via hardware RFID card">
-                                  <Radio size={13} />
-                                  <span>RFID Card</span>
-                                </span>
-                              ) : (
-                                <span className="manual-method-tag" title="Teacher checklist manual mark">
-                                  <Check size={13} />
-                                  <span>Manual</span>
-                                </span>
-                              )}
-                              {s.marked_at && (
-                                <span className="marked-time-tag">
-                                  {new Date(s.marked_at).toLocaleTimeString("en-US", {
-                                    hour: "numeric",
-                                    minute: "2-digit",
-                                    second: "2-digit",
-                                  })}
-                                </span>
-                              )}
-                            </div>
+                          {isPresent && s.marked_at ? (
+                            <span className="marked-time-tag">
+                              {new Date(s.marked_at).toLocaleTimeString("en-US", {
+                                hour: "numeric",
+                                minute: "2-digit",
+                                second: "2-digit",
+                              })}
+                            </span>
                           ) : (
                             <span style={{ color: "var(--muted)" }}>—</span>
                           )}

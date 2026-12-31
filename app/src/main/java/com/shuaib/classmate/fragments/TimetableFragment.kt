@@ -131,6 +131,10 @@ class TimetableFragment : Fragment() {
         setupHeroClassClickListeners()
         setupHeroCountdownTimer()
         setupScheduleToggle()
+        if (com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode) {
+            com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = false
+            binding.btnToggleBus.performClick()
+        }
         timetableViewModel.refreshAll()
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -190,6 +194,11 @@ class TimetableFragment : Fragment() {
 
         // Refresh greeting (time of day may have changed)
         binding.tvGreeting.text = getGreeting()
+
+        if (com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode) {
+            com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = false
+            binding.btnToggleBus.performClick()
+        }
 
         // Handle target day from notification
         val pendingDay = NotificationRouter.pendingDay

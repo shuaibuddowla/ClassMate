@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_bg">
+    android:background="?attr/cmBg">
 
 
     <com.shuaib.classmate.ui.StarfieldView
@@ -39,7 +39,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="@string/back"
                     android:src="@drawable/ic_chevron_left"
-                    app:tint="@color/cm_text_primary" />
+                    app:tint="?attr/cmTextPrimary" />
             </FrameLayout>
 
             <LinearLayout
@@ -53,7 +53,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="All Uploads"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="24sp"
                     android:textStyle="bold" />
 
@@ -63,7 +63,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="Loading resources"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -123,7 +123,7 @@
                     android:gravity="center"
                     android:padding="18dp"
                     android:text="No uploaded files yet."
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="13sp"
                     android:visibility="gone" />
             </FrameLayout>

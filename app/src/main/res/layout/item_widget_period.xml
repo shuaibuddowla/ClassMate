@@ -3,18 +3,19 @@
     android:id="@+id/layoutWidgetPeriodRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_bus_widget_card"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingVertical="8dp"
-    android:paddingHorizontal="10dp"
-    android:layout_marginVertical="3dp">
+    android:paddingVertical="7dp"
+    android:paddingHorizontal="10dp">
 
     <!-- Status Indicator Pill -->
-    <View
+    <ImageView
         android:id="@+id/vWidgetPeriodIndicator"
         android:layout_width="3.5dp"
         android:layout_height="32dp"
         android:background="@drawable/bg_badge_pill"
+        android:contentDescription="@null"
         android:layout_marginEnd="10dp" />
 
     <!-- Details Section -->
@@ -28,7 +29,7 @@
             android:id="@+id/tvWidgetPeriodSubject"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="13sp"
             android:textStyle="bold"
             android:maxLines="1"
@@ -38,7 +39,7 @@
             android:id="@+id/tvWidgetPeriodMeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="11sp"
             android:layout_marginTop="2.5dp"
             android:maxLines="1"
@@ -58,7 +59,7 @@
             android:id="@+id/tvWidgetPeriodTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_primary"
+            android:textColor="?attr/cmPrimary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -69,7 +70,7 @@
             android:background="@drawable/bg_badge_blue"
             android:paddingHorizontal="6dp"
             android:paddingVertical="1.5dp"
-            android:textColor="@color/cm_primary"
+            android:textColor="?attr/cmPrimary"
             android:textSize="8.5sp"
             android:textStyle="bold"
             android:layout_marginTop="3dp" />

@@ -1929,67 +1929,19 @@ private fun UnifiedWorkspaceHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Search Field
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = surfaceBg,
-                border = BorderStroke(1.dp, borderColor),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search_modern),
-                        contentDescription = "Search",
-                        tint = textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (searchQuery.isEmpty()) {
-                            Text(
-                                text = "Search name, ID, or campaign...",
-                                fontSize = 12.sp,
-                                color = textSecondary.copy(alpha = 0.7f)
-                            )
-                        }
-                        androidx.compose.foundation.text.BasicTextField(
-                            value = searchQuery,
-                            onValueChange = onSearchChange,
-                            singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                color = textPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(
-                            onClick = { onSearchChange("") },
-                            modifier = Modifier.size(20.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "Clear",
-                                tint = textSecondary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
-            }
+            com.shuaib.classmate.ui.search.ClassMateSearchBar(
+                query = searchQuery,
+                onQueryChange = onSearchChange,
+                placeholder = "Search name, ID, or campaign...",
+                isDark = surfaceBg.red < 0.5f,
+                height = 44.dp,
+                modifier = Modifier.weight(1f)
+            )
 
             // Filter Cycle Button
             Surface(
                 onClick = onFilterCycle,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(999.dp),
                 color = surfaceBg,
                 border = BorderStroke(1.dp, borderColor),
                 modifier = Modifier.height(44.dp)
@@ -2287,7 +2239,7 @@ private fun QuickCollectDeskSheet(
 ) {
     var method by remember { mutableStateOf("Cash") }
     var filterText by remember { mutableStateOf("") }
-    val unpaidList = remember(students, campaign.id) {
+    val unpaidList = remember(students.toList(), campaign.id) {
         students.filter { it.paidMap[campaign.id] != true }
     }
     val selectedIds = remember { mutableStateListOf<String>() }
@@ -2627,12 +2579,12 @@ private fun AddFundRecordSheet(
         )
     }
     var method by remember { mutableStateOf(editingTx?.method ?: "Cash") }
-    val defaultCampaignName = remember(campaigns, activeCampaign) {
+    val defaultCampaignName = remember(campaigns.toList(), activeCampaign) {
         campaigns.firstOrNull()?.name ?: activeCampaign
     }
     var reasonInput by remember { mutableStateOf(prefillTitle ?: defaultCampaignName) }
 
-    val matchingStudents = remember(nameInput, students, selectedStudent, isDep) {
+    val matchingStudents = remember(nameInput, students.toList(), selectedStudent, isDep) {
         val q = nameInput.trim().lowercase()
         if (!isDep || q.isEmpty() || selectedStudent != null) {
             emptyList()
@@ -2657,7 +2609,7 @@ private fun AddFundRecordSheet(
         }
     }
 
-    val activeCampId = remember(reasonInput, campaigns) {
+    val activeCampId = remember(reasonInput, campaigns.toList()) {
         campaigns.firstOrNull { it.name.equals(reasonInput.trim(), ignoreCase = true) }?.id
     }
 
@@ -3096,7 +3048,7 @@ private fun TreasuryAnalyticsSheet(
                 Text("CAMPAIGN COLLECTIONS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = textSecondary)
                 Spacer(Modifier.height(14.dp))
 
-                val maxVal = remember(campaigns) { (campaigns.maxOfOrNull { it.collected } ?: 1.0).coerceAtLeast(1.0) }
+                val maxVal = remember(campaigns.toList()) { (campaigns.maxOfOrNull { it.collected } ?: 1.0).coerceAtLeast(1.0) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

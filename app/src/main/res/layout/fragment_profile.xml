@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background"
+    android:background="?attr/cmBg"
     android:fillViewport="true">
 
     <LinearLayout
@@ -22,11 +22,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            app:cardBackgroundColor="@color/cm_surface"
+            app:cardBackgroundColor="?attr/cmSurface"
             app:cardCornerRadius="26dp"
             app:cardElevation="2dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/cm_border"
+            app:strokeColor="?attr/cmBorder"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
@@ -76,7 +76,7 @@
                         android:layout_height="36dp"
                         android:layout_gravity="center"
                         android:visibility="gone"
-                        android:indeterminateTint="@color/cm_primary" />
+                        android:indeterminateTint="?attr/cmPrimary" />
 
                 </FrameLayout>
 
@@ -86,7 +86,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="22sp"
                     android:fontFamily="sans-serif-medium"
                     android:textStyle="bold"
@@ -103,7 +103,7 @@
                     android:layout_marginTop="6dp"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="4dp"
-                    android:textColor="@color/cm_text_inverse"
+                    android:textColor="?attr/cmTextInverse"
                     android:textSize="10.5sp"
                     android:textAllCaps="true"
                     android:textStyle="bold"
@@ -129,7 +129,7 @@
                         android:id="@+id/tvUserSubInfo"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12.5sp"
                         tools:text="IT-22001 · shuaib@mbstu.ac.bd" />
 
@@ -139,7 +139,7 @@
                         android:layout_height="14dp"
                         android:layout_marginStart="6dp"
                         android:src="@drawable/ic_copy"
-                        app:tint="@color/cm_primary"
+                        app:tint="?attr/cmPrimary"
                         android:importantForAccessibility="no" />
                 </LinearLayout>
 
@@ -168,7 +168,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginEnd="5dp"
-                            app:cardBackgroundColor="@color/cm_surface"
+                            app:cardBackgroundColor="?attr/cmSurface"
                             app:cardCornerRadius="16dp"
                             app:cardElevation="0dp"
                             app:strokeWidth="1dp"
@@ -205,7 +205,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="BLOOD GROUP"
-                                        android:textColor="@color/cm_text_muted"
+                                        android:textColor="?attr/cmTextMuted"
                                         android:textSize="9sp"
                                         android:fontFamily="sans-serif-medium"
                                         android:textStyle="bold"
@@ -216,7 +216,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Not set"
-                                        android:textColor="@color/cm_text_primary"
+                                        android:textColor="?attr/cmTextPrimary"
                                         android:textSize="13.5sp"
                                         android:textStyle="bold"
                                         android:layout_marginTop="1dp" />
@@ -226,7 +226,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Tap for Blood Network"
-                                        android:textColor="@color/cm_text_secondary"
+                                        android:textColor="?attr/cmTextSecondary"
                                         android:textSize="10sp"
                                         android:ellipsize="end"
                                         android:maxLines="1" />
@@ -241,11 +241,11 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="5dp"
-                            app:cardBackgroundColor="@color/cm_surface"
+                            app:cardBackgroundColor="?attr/cmSurface"
                             app:cardCornerRadius="16dp"
                             app:cardElevation="0dp"
                             app:strokeWidth="1dp"
-                            app:strokeColor="@color/cm_border"
+                            app:strokeColor="?attr/cmBorder"
                             android:clickable="true"
                             android:focusable="true"
                             android:background="?attr/selectableItemBackground">
@@ -278,7 +278,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="DEPARTMENT &amp; BATCH"
-                                        android:textColor="@color/cm_text_muted"
+                                        android:textColor="?attr/cmTextMuted"
                                         android:textSize="9sp"
                                         android:fontFamily="sans-serif-medium"
                                         android:textStyle="bold"
@@ -291,7 +291,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="CSE · 22"
-                                        android:textColor="@color/cm_text_primary"
+                                        android:textColor="?attr/cmTextPrimary"
                                         android:textSize="13.5sp"
                                         android:textStyle="bold"
                                         android:layout_marginTop="1dp" />
@@ -301,7 +301,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Academic Program"
-                                        android:textColor="@color/cm_text_secondary"
+                                        android:textColor="?attr/cmTextSecondary"
                                         android:textSize="10sp"
                                         android:ellipsize="end"
                                         android:maxLines="1" />
@@ -324,11 +324,11 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginEnd="5dp"
-                            app:cardBackgroundColor="@color/cm_surface"
+                            app:cardBackgroundColor="?attr/cmSurface"
                             app:cardCornerRadius="16dp"
                             app:cardElevation="0dp"
                             app:strokeWidth="1dp"
-                            app:strokeColor="@color/cm_border"
+                            app:strokeColor="?attr/cmBorder"
                             android:clickable="true"
                             android:focusable="true"
                             android:background="?attr/selectableItemBackground">
@@ -361,7 +361,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="HOME TOWN"
-                                        android:textColor="@color/cm_text_muted"
+                                        android:textColor="?attr/cmTextMuted"
                                         android:textSize="9sp"
                                         android:fontFamily="sans-serif-medium"
                                         android:textStyle="bold"
@@ -372,7 +372,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Not set"
-                                        android:textColor="@color/cm_text_primary"
+                                        android:textColor="?attr/cmTextPrimary"
                                         android:textSize="13.5sp"
                                         android:textStyle="bold"
                                         android:layout_marginTop="1dp" />
@@ -382,7 +382,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="District origin"
-                                        android:textColor="@color/cm_text_secondary"
+                                        android:textColor="?attr/cmTextSecondary"
                                         android:textSize="10sp"
                                         android:ellipsize="end"
                                         android:maxLines="1" />
@@ -397,11 +397,11 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="5dp"
-                            app:cardBackgroundColor="@color/cm_surface"
+                            app:cardBackgroundColor="?attr/cmSurface"
                             app:cardCornerRadius="16dp"
                             app:cardElevation="0dp"
                             app:strokeWidth="1dp"
-                            app:strokeColor="@color/cm_border"
+                            app:strokeColor="?attr/cmBorder"
                             android:clickable="true"
                             android:focusable="true"
                             android:background="?attr/selectableItemBackground">
@@ -434,7 +434,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="MOBILE NUMBER"
-                                        android:textColor="@color/cm_text_muted"
+                                        android:textColor="?attr/cmTextMuted"
                                         android:textSize="9sp"
                                         android:fontFamily="sans-serif-medium"
                                         android:textStyle="bold"
@@ -445,7 +445,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Not set"
-                                        android:textColor="@color/cm_text_primary"
+                                        android:textColor="?attr/cmTextPrimary"
                                         android:textSize="13.5sp"
                                         android:textStyle="bold"
                                         android:layout_marginTop="1dp" />
@@ -455,7 +455,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Shared with batch directory"
-                                        android:textColor="@color/cm_text_secondary"
+                                        android:textColor="?attr/cmTextSecondary"
                                         android:textSize="10sp"
                                         android:ellipsize="end"
                                         android:maxLines="1" />
@@ -472,7 +472,7 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginEnd="16dp"
                     android:src="@drawable/ic_edit"
-                    app:tint="@color/cm_on_primary"
+                    app:tint="?attr/cmOnPrimary"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     android:importantForAccessibility="no" />
@@ -486,7 +486,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"
-            app:cardBackgroundColor="@color/cm_surface"
+            app:cardBackgroundColor="?attr/cmSurface"
             app:cardCornerRadius="20dp"
             app:cardElevation="1dp"
             app:strokeWidth="1.2dp"
@@ -529,7 +529,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Blood Emergency Requests"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
 
@@ -553,7 +553,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Find blood donors across batches or request urgent units"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="11.5sp"
                         android:layout_marginTop="2dp" />
                 </LinearLayout>
@@ -562,7 +562,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/cm_text_muted"
+                    app:tint="?attr/cmTextMuted"
                     android:importantForAccessibility="no" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -572,7 +572,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="PREFERENCES &amp; APPEARANCE"
-            android:textColor="@color/cm_primary"
+            android:textColor="?attr/cmPrimary"
             android:textSize="11.5sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
@@ -583,11 +583,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="18dp"
-            app:cardBackgroundColor="@color/cm_surface"
+            app:cardBackgroundColor="?attr/cmSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="1dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/cm_border">
+            app:strokeColor="?attr/cmBorder">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -607,7 +607,7 @@
                         android:padding="8.5dp"
                         android:background="@drawable/bg_settings_icon"
                         android:src="@drawable/ic_dark_mode"
-                        app:tint="@color/cm_primary"
+                        app:tint="?attr/cmPrimary"
                         android:importantForAccessibility="no"/>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -619,7 +619,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Dark mode"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                         <TextView
@@ -627,7 +627,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Use a comfortable dark appearance"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <androidx.appcompat.widget.SwitchCompat
@@ -639,7 +639,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/cm_border"
+                    android:background="?attr/cmBorder"
                     android:layout_marginHorizontal="16dp"/>
 
                 <!-- Auto Mute -->
@@ -666,7 +666,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Auto-mute during class"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                         <TextView
@@ -674,7 +674,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Silence your phone during scheduled periods"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <androidx.appcompat.widget.SwitchCompat
@@ -686,7 +686,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/cm_border"
+                    android:background="?attr/cmBorder"
                     android:layout_marginHorizontal="16dp"/>
 
                 <!-- Shake to Torch -->
@@ -713,7 +713,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Shake for flashlight"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                         <TextView
@@ -721,7 +721,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Quickly toggle the torch with a physical gesture"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <androidx.appcompat.widget.SwitchCompat
@@ -738,7 +738,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="NOTIFICATIONS &amp; CONNECTIVITY"
-            android:textColor="@color/cm_primary"
+            android:textColor="?attr/cmPrimary"
             android:textSize="11.5sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
@@ -749,11 +749,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="18dp"
-            app:cardBackgroundColor="@color/cm_surface"
+            app:cardBackgroundColor="?attr/cmSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="1dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/cm_border">
+            app:strokeColor="?attr/cmBorder">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -773,7 +773,7 @@
                         android:padding="8.5dp"
                         android:background="@drawable/bg_settings_icon"
                         android:src="@drawable/ic_bell_outline"
-                        app:tint="@color/cm_primary"
+                        app:tint="?attr/cmPrimary"
                         android:importantForAccessibility="no"/>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -792,7 +792,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Push notifications"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -815,7 +815,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Notices and academic broadcast alerts"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <androidx.appcompat.widget.SwitchCompat
@@ -832,7 +832,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="UTILITIES &amp; STORAGE"
-            android:textColor="@color/cm_primary"
+            android:textColor="?attr/cmPrimary"
             android:textSize="11.5sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
@@ -843,11 +843,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="18dp"
-            app:cardBackgroundColor="@color/cm_surface"
+            app:cardBackgroundColor="?attr/cmSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="1dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/cm_border">
+            app:strokeColor="?attr/cmBorder">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -872,7 +872,7 @@
                         android:padding="8.5dp"
                         android:background="@drawable/bg_settings_icon"
                         android:src="@drawable/ic_ai_logo"
-                        app:tint="@color/cm_primary"
+                        app:tint="?attr/cmPrimary"
                         android:importantForAccessibility="no"/>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -884,7 +884,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="AI Assistant"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                         <TextView
@@ -892,21 +892,21 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Choose providers and preferred models"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/cm_text_secondary"
+                        app:tint="?attr/cmTextSecondary"
                         android:importantForAccessibility="no"/>
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/cm_border"
+                    android:background="?attr/cmBorder"
                     android:layout_marginHorizontal="16dp"/>
 
                 <!-- Add Home Screen Widget -->
@@ -938,7 +938,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Home screen widget"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                         <TextView
@@ -946,7 +946,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Pin next class period card to your launcher"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <ImageButton
@@ -957,14 +957,14 @@
                         android:background="@android:color/transparent"
                         android:clickable="false"
                         android:focusable="false"
-                        app:tint="@color/cm_text_secondary"
+                        app:tint="?attr/cmTextSecondary"
                         android:importantForAccessibility="no"/>
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/cm_border"
+                    android:background="?attr/cmBorder"
                     android:layout_marginHorizontal="16dp"/>
 
                 <!-- Storage & Offline Cache Manager -->
@@ -996,7 +996,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Storage &amp; offline cache"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                         <TextView
@@ -1005,7 +1005,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Manage downloaded PDFs and local files"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <ImageButton
@@ -1015,7 +1015,7 @@
                         android:background="@android:color/transparent"
                         android:clickable="false"
                         android:focusable="false"
-                        app:tint="@color/cm_text_secondary"
+                        app:tint="?attr/cmTextSecondary"
                         android:importantForAccessibility="no"/>
                 </LinearLayout>
 
@@ -1023,7 +1023,7 @@
                     android:id="@+id/dividerR2Storage"
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/cm_border"
+                    android:background="?attr/cmBorder"
                     android:layout_marginHorizontal="16dp"
                     android:visibility="gone"
                     tools:visibility="visible" />
@@ -1047,7 +1047,7 @@
                         android:padding="8.5dp"
                         android:background="@drawable/bg_settings_icon"
                         android:src="@drawable/ic_cloud"
-                        app:tint="@color/cm_primary"
+                        app:tint="?attr/cmPrimary"
                         android:importantForAccessibility="no"/>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -1064,7 +1064,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Cloudflare R2 storage"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
                             <TextView
@@ -1076,7 +1076,7 @@
                                 android:paddingVertical="1.5dp"
                                 android:background="@drawable/bg_r2_status_pill"
                                 android:text="10 GB Limit"
-                                android:textColor="@color/cm_primary"
+                                android:textColor="?attr/cmPrimary"
                                 android:textSize="9.5sp"
                                 android:textStyle="bold"/>
                         </LinearLayout>
@@ -1086,7 +1086,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Bucket records and 9.9 GB quota limit"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
                     </LinearLayout>
                     <ImageButton
@@ -1096,7 +1096,7 @@
                         android:background="@android:color/transparent"
                         android:clickable="false"
                         android:focusable="false"
-                        app:tint="@color/cm_text_secondary"
+                        app:tint="?attr/cmTextSecondary"
                         android:importantForAccessibility="no"/>
                 </LinearLayout>
 
@@ -1117,7 +1117,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ADMINISTRATION"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.08"
@@ -1130,11 +1130,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="22dp"
                 app:cardElevation="1dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeColor="?attr/cmBorder">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -1154,7 +1154,7 @@
                             android:padding="8dp"
                             android:background="@drawable/bg_settings_icon"
                             android:src="@drawable/ic_calendar"
-                            app:tint="@color/cm_primary"
+                            app:tint="?attr/cmPrimary"
                             android:importantForAccessibility="no"/>
 
                         <LinearLayout
@@ -1168,7 +1168,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Active Semester"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="14.5sp"
                                 android:fontFamily="sans-serif-medium"
                                 android:textStyle="bold"/>
@@ -1178,7 +1178,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Your batch is currently on this semester"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="11sp"
                                 android:layout_marginTop="2dp"/>
                         </LinearLayout>
@@ -1188,7 +1188,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="3RD SEMESTER"
-                            android:textColor="@color/cm_text_inverse"
+                            android:textColor="?attr/cmTextInverse"
                             android:background="@drawable/bg_role_badge"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
@@ -1285,11 +1285,11 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="22dp"
                 app:cardElevation="1dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeColor="?attr/cmBorder">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -1321,7 +1321,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Admin Control Center"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
                             android:layout_marginStart="14dp"/>
@@ -1329,7 +1329,7 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no"/>
                     </LinearLayout>
 
@@ -1337,7 +1337,7 @@
                         android:id="@+id/dividerUserManagement"
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/cm_border"
+                        android:background="?attr/cmBorder"
                         android:layout_marginHorizontal="16dp"/>
 
                     <!-- Manage Users and Roles -->
@@ -1364,7 +1364,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Manage Users &amp; Roles"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
                             android:layout_marginStart="14dp"/>
@@ -1372,7 +1372,7 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no"/>
                     </LinearLayout>
 
@@ -1380,7 +1380,7 @@
                         android:id="@+id/dividerFriendsToggle"
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/cm_border"
+                        android:background="?attr/cmBorder"
                         android:layout_marginHorizontal="16dp"
                         android:visibility="gone"/>
 
@@ -1407,7 +1407,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Make Friends List Public"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold"
                             android:layout_marginStart="14dp"/>
@@ -1426,7 +1426,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="SYSTEM &amp; UPDATES"
-            android:textColor="@color/cm_primary"
+            android:textColor="?attr/cmPrimary"
             android:textSize="11.5sp"
             android:textStyle="bold"
             android:letterSpacing="0.08"
@@ -1438,11 +1438,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="24dp"
-            app:cardBackgroundColor="@color/cm_surface"
+            app:cardBackgroundColor="?attr/cmSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="1dp"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/cm_border">
+            app:strokeColor="?attr/cmBorder">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -1464,7 +1464,7 @@
                         android:padding="8dp"
                         android:background="@drawable/bg_settings_icon"
                         android:src="@drawable/ic_badge"
-                        app:tint="@color/cm_primary"
+                        app:tint="?attr/cmPrimary"
                         android:importantForAccessibility="no"/>
                     <LinearLayout
                         android:layout_width="0dp"
@@ -1476,7 +1476,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="ClassMate Version"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="14.5sp"
                             android:textStyle="bold"/>
                         <TextView
@@ -1484,7 +1484,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Loading..."
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp"
                             android:layout_marginTop="1dp"/>
                     </LinearLayout>
@@ -1493,7 +1493,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/cm_border"
+                    android:background="?attr/cmBorder"
                     android:layout_marginHorizontal="16dp"/>
 
                 <androidx.appcompat.widget.SwitchCompat
@@ -1503,7 +1503,7 @@
                     android:minHeight="64dp"
                     android:paddingHorizontal="16dp"
                     android:text="Automatic App Updates"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="14.5sp"
                     android:checked="true" />
 
@@ -1514,7 +1514,7 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="8dp"
                     android:text="Automatically download and install new ClassMate releases."
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11.5sp" />
 
                 <androidx.appcompat.widget.SwitchCompat
@@ -1524,14 +1524,14 @@
                     android:minHeight="56dp"
                     android:paddingHorizontal="16dp"
                     android:text="Download using Wi-Fi only"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="14.5sp"
                     android:checked="true" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/cm_border"
+                    android:background="?attr/cmBorder"
                     android:layout_marginHorizontal="16dp"/>
 
                 <!-- Check for Updates -->
@@ -1551,14 +1551,14 @@
                         android:padding="8dp"
                         android:background="@drawable/bg_settings_icon"
                         android:src="@drawable/ic_download_outline"
-                        app:tint="@color/cm_primary"
+                        app:tint="?attr/cmPrimary"
                         android:importantForAccessibility="no"/>
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Check for Updates"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="14.5sp"
                         android:textStyle="bold"
                         android:layout_marginStart="14dp"/>
@@ -1569,13 +1569,13 @@
                         android:visibility="gone"
                         android:layout_marginEnd="8dp"
                         style="?android:attr/progressBarStyleSmall"
-                        android:indeterminateTint="@color/cm_primary"/>
+                        android:indeterminateTint="?attr/cmPrimary"/>
                     <ImageView
                         android:id="@+id/ivCheckUpdatesChevron"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/cm_text_secondary"
+                        app:tint="?attr/cmTextSecondary"
                         android:importantForAccessibility="no"/>
                 </LinearLayout>
 

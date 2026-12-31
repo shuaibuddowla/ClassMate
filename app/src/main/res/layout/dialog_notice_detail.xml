@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/cm_surface"
+    android:background="?attr/cmSurface"
     android:orientation="vertical">
 
     <!-- Compact Header: Bold Title Only (Cross button removed) -->
@@ -23,7 +23,7 @@
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:lineSpacingExtra="2dp"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="18.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -31,7 +31,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="0.8dp"
-        android:background="@color/cm_divider" />
+        android:background="?attr/cmDivider" />
 
     <!-- Compact Scrollable Body Content -->
     <androidx.core.widget.NestedScrollView
@@ -54,7 +54,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:lineSpacingExtra="4dp"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textIsSelectable="true"
                 android:textSize="15sp" />
 
@@ -82,7 +82,7 @@
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:src="@drawable/ic_open_external"
-                        app:tint="@color/cm_primary" />
+                        app:tint="?attr/cmPrimary" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -90,7 +90,7 @@
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:text="Attached File Resource"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -100,7 +100,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
                         android:text="Open"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -110,7 +110,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="0.8dp"
-        android:background="@color/cm_divider" />
+        android:background="?attr/cmDivider" />
 
     <!-- Action Buttons Footer (Split: Close on Left, Copy on Right) -->
     <LinearLayout
@@ -129,10 +129,10 @@
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:text="Close"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="13sp"
             app:cornerRadius="10dp"
-            app:strokeColor="@color/cm_divider" />
+            app:strokeColor="?attr/cmDivider" />
 
         <View
             android:layout_width="0dp"
@@ -147,14 +147,14 @@
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:text="Copy"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="13sp"
             app:cornerRadius="10dp"
             app:icon="@drawable/ic_copy"
             app:iconGravity="textStart"
             app:iconPadding="6dp"
             app:iconSize="15dp"
-            app:iconTint="@color/cm_text_primary"
-            app:strokeColor="@color/cm_divider" />
+            app:iconTint="?attr/cmTextPrimary"
+            app:strokeColor="?attr/cmDivider" />
     </LinearLayout>
 </LinearLayout>

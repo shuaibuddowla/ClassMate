@@ -128,7 +128,7 @@ internal class ClassMateWelcomeUi(private val activity: Activity) {
             }
         }
         hero.addView(ImageView(activity).apply {
-            setImageResource(R.drawable.ic_classmate_logo); contentDescription = "ClassMate"
+            setImageResource(R.drawable.ic_classmate_logo_current); contentDescription = "ClassMate"
             scaleType = ImageView.ScaleType.FIT_CENTER
         }, LinearLayout.LayoutParams(dp(80), dp(80)))
         text("Your campus. One place.", 22f, ink, hero).setTypeface(null, Typeface.BOLD)
@@ -142,7 +142,7 @@ internal class ClassMateWelcomeUi(private val activity: Activity) {
         val hero = FrameLayout(activity)
         hero.addView(OrbitView(activity, complete), FrameLayout.LayoutParams(-1, -1))
         hero.addView(ImageView(activity).apply {
-            setImageResource(R.drawable.ic_classmate_logo)
+            setImageResource(R.drawable.ic_classmate_logo_current)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = if (complete) "ClassMate profile verified" else "ClassMate app logo"
             elevation = dp(12).toFloat()

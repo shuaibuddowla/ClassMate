@@ -2,14 +2,14 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <solid android:color="@color/cm_surface" />
+            <solid android:color="?attr/cmSurface" />
             <corners android:topLeftRadius="16dp" android:topRightRadius="16dp" />
         </shape>
     </item>
     <item android:gravity="top">
         <shape>
             <size android:height="1dp" />
-            <solid android:color="@color/cm_border" />
+            <solid android:color="?attr/cmBorder" />
         </shape>
     </item>
 </layer-list>

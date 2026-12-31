@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.button.MaterialButton
 import com.shuaib.classmate.R
+import com.shuaib.classmate.ui.design.applyTgPressScale
 
 class NoticeFeedAdapter(
     private val callbacks: NoticeCardCallbacks,
@@ -51,6 +52,7 @@ class NoticeFeedAdapter(
             }
             VIEW_TYPE_NOTICE -> {
                 val view = inflater.inflate(R.layout.item_notice_modern, parent, false)
+                view.applyTgPressScale(pressedScale = 0.985f, enableHaptic = false)
                 NoticeModernViewHolder(view, callbacks)
             }
             VIEW_TYPE_PAGING -> {
@@ -87,11 +89,22 @@ class NoticeFeedAdapter(
         private val dividerLine: View = itemView.findViewById(R.id.dateDividerLine)
 
         fun bind(header: NoticeFeedRow.DateHeader) {
-            tvTitle.text = header.title
-            dividerLine.visibility = if (header.isFirst) View.GONE else View.VISIBLE
+            // Visible compact in-between date pill synced with NoticeStickyDateDecoration
             val density = itemView.resources.displayMetrics.density
-            val topPad = if (header.isFirst) (4 * density).toInt() else (4 * density).toInt()
-            val bottomPad = (12 * density).toInt()
+            val lp = itemView.layoutParams ?: RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                itemView.layoutParams = lp
+            }
+            itemView.visibility = View.VISIBLE
+            tvTitle.text = header.title
+            tvTitle.visibility = View.VISIBLE
+            dividerLine.visibility = View.GONE
+            val topPad = if (header.isFirst) (8f * density).toInt() else (10f * density).toInt()
+            val bottomPad = (8f * density).toInt()
             itemView.setPadding(0, topPad, 0, bottomPad)
         }
     }

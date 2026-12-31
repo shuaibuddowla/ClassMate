@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light-mode full semantic color palette overlays -->
+    <style name="ThemeOverlay.ClassMate.Classic" parent="">
+        <item name="colorPrimary">@color/pal_light_1D4ED8</item>
+        <item name="colorOnPrimary">@color/pal_light_FFFFFF</item>
+        <item name="colorSurface">@color/pal_light_FFFFFF</item>
+        <item name="colorOnSurface">@color/pal_light_020617</item>
+        <item name="colorOnSurfaceVariant">@color/pal_light_0F172A</item>
+        <item name="android:windowBackground">@color/pal_light_F1F5F9</item>
+        <item name="android:textColorPrimary">@color/pal_light_020617</item>
+        <item name="android:textColorSecondary">@color/pal_light_0F172A</item>
+
+        <item name="cmBg">@color/pal_light_F1F5F9</item>
+        <item name="cmBgSecondary">@color/pal_light_E5E7EB</item>
+        <item name="cmSurface">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceElevated">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceGlass">@color/pal_light_F7FAFF</item>
+        <item name="cmCard">@color/pal_light_FFFFFF</item>
+        <item name="cmCardAlt">@color/pal_light_E5E7EB</item>
+        <item name="cmTextPrimary">@color/pal_light_020617</item>
+        <item name="cmTextSecondary">@color/pal_light_0F172A</item>
+        <item name="cmTextMuted">@color/pal_light_334155</item>
+        <item name="cmTextDisabled">@color/pal_light_64748B</item>
+        <item name="cmTextInverse">@color/pal_light_FFFFFF</item>
+        <item name="cmBorder">@color/pal_light_94A3B8</item>
+        <item name="cmBorderStrong">@color/pal_light_475569</item>
+        <item name="cmDivider">@color/pal_light_CBD5E1</item>
+        <item name="cmPrimary">@color/pal_light_1D4ED8</item>
+        <item name="cmPrimaryLight">@color/pal_light_3B82F6</item>
+        <item name="cmPrimaryDark">@color/pal_light_1E40AF</item>
+        <item name="cmPrimaryContainer">@color/pal_light_DBEAFE</item>
+        <item name="cmPrimarySoft">@color/pal_light_EEF4FF</item>
+        <item name="cmOnPrimary">@color/pal_light_FFFFFF</item>
+    </style>
+
+    <style name="ThemeOverlay.ClassMate.Monochrome" parent="">
+        <item name="colorPrimary">@color/pal_light_141414</item>
+        <item name="colorOnPrimary">@color/pal_light_FFFFFF</item>
+        <item name="colorSurface">@color/pal_light_FFFFFF</item>
+        <item name="colorOnSurface">@color/pal_light_0A0A0A</item>
+        <item name="colorOnSurfaceVariant">@color/pal_light_3F3F46</item>
+        <item name="android:windowBackground">@color/pal_light_EEEEEE</item>
+        <item name="android:textColorPrimary">@color/pal_light_0A0A0A</item>
+        <item name="android:textColorSecondary">@color/pal_light_3F3F46</item>
+
+        <item name="cmBg">@color/pal_light_EEEEEE</item>
+        <item name="cmBgSecondary">@color/pal_light_E4E4E7</item>
+        <item name="cmSurface">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceElevated">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceGlass">@color/pal_light_FAFAFA</item>
+        <item name="cmCard">@color/pal_light_FFFFFF</item>
+        <item name="cmCardAlt">@color/pal_light_E4E4E7</item>
+        <item name="cmTextPrimary">@color/pal_light_0A0A0A</item>
+        <item name="cmTextSecondary">@color/pal_light_3F3F46</item>
+        <item name="cmTextMuted">@color/pal_light_71717A</item>
+        <item name="cmTextDisabled">@color/pal_light_A1A1AA</item>
+        <item name="cmTextInverse">@color/pal_light_FFFFFF</item>
+        <item name="cmBorder">@color/pal_light_A1A1AA</item>
+        <item name="cmBorderStrong">@color/pal_light_52525B</item>
+        <item name="cmDivider">@color/pal_light_D4D4D8</item>
+        <item name="cmPrimary">@color/pal_light_141414</item>
+        <item name="cmPrimaryLight">@color/pal_light_3F3F46</item>
+        <item name="cmPrimaryDark">@color/pal_light_09090B</item>
+        <item name="cmPrimaryContainer">@color/pal_light_E4E4E7</item>
+        <item name="cmPrimarySoft">@color/pal_light_F4F4F5</item>
+        <item name="cmOnPrimary">@color/pal_light_FFFFFF</item>
+    </style>
+
+    <style name="ThemeOverlay.ClassMate.Telegram" parent="">
+        <item name="colorPrimary">@color/pal_light_2AABEE</item>
+        <item name="colorOnPrimary">@color/pal_light_FFFFFF</item>
+        <item name="colorSurface">@color/pal_light_FFFFFF</item>
+        <item name="colorOnSurface">@color/pal_light_0E1C26</item>
+        <item name="colorOnSurfaceVariant">@color/pal_light_345063</item>
+        <item name="android:windowBackground">@color/pal_light_EBF3FA</item>
+        <item name="android:textColorPrimary">@color/pal_light_0E1C26</item>
+        <item name="android:textColorSecondary">@color/pal_light_345063</item>
+
+        <item name="cmBg">@color/pal_light_EBF3FA</item>
+        <item name="cmBgSecondary">@color/pal_light_E0ECF6</item>
+        <item name="cmSurface">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceElevated">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceGlass">@color/pal_light_F5FAFE</item>
+        <item name="cmCard">@color/pal_light_FFFFFF</item>
+        <item name="cmCardAlt">@color/pal_light_E0ECF6</item>
+        <item name="cmTextPrimary">@color/pal_light_0E1C26</item>
+        <item name="cmTextSecondary">@color/pal_light_345063</item>
+        <item name="cmTextMuted">@color/pal_light_5D7A8C</item>
+        <item name="cmTextDisabled">@color/pal_light_8AA2B3</item>
+        <item name="cmTextInverse">@color/pal_light_FFFFFF</item>
+        <item name="cmBorder">@color/pal_light_AAC7DA</item>
+        <item name="cmBorderStrong">@color/pal_light_6C93AD</item>
+        <item name="cmDivider">@color/pal_light_CEE0EC</item>
+        <item name="cmPrimary">@color/pal_light_2AABEE</item>
+        <item name="cmPrimaryLight">@color/pal_light_52B8F2</item>
+        <item name="cmPrimaryDark">@color/pal_light_1E8BC3</item>
+        <item name="cmPrimaryContainer">@color/pal_light_D8F0FC</item>
+        <item name="cmPrimarySoft">@color/pal_light_E8F6FE</item>
+        <item name="cmOnPrimary">@color/pal_light_FFFFFF</item>
+    </style>
+
+    <style name="ThemeOverlay.ClassMate.Emerald" parent="">
+        <item name="colorPrimary">@color/pal_light_059669</item>
+        <item name="colorOnPrimary">@color/pal_light_FFFFFF</item>
+        <item name="colorSurface">@color/pal_light_FFFFFF</item>
+        <item name="colorOnSurface">@color/pal_light_062019</item>
+        <item name="colorOnSurfaceVariant">@color/pal_light_274A3E</item>
+        <item name="android:windowBackground">@color/pal_light_ECF7F2</item>
+        <item name="android:textColorPrimary">@color/pal_light_062019</item>
+        <item name="android:textColorSecondary">@color/pal_light_274A3E</item>
+
+        <item name="cmBg">@color/pal_light_ECF7F2</item>
+        <item name="cmBgSecondary">@color/pal_light_DFF0E8</item>
+        <item name="cmSurface">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceElevated">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceGlass">@color/pal_light_F3FBF7</item>
+        <item name="cmCard">@color/pal_light_FFFFFF</item>
+        <item name="cmCardAlt">@color/pal_light_DFF0E8</item>
+        <item name="cmTextPrimary">@color/pal_light_062019</item>
+        <item name="cmTextSecondary">@color/pal_light_274A3E</item>
+        <item name="cmTextMuted">@color/pal_light_4B7062</item>
+        <item name="cmTextDisabled">@color/pal_light_7C9C90</item>
+        <item name="cmTextInverse">@color/pal_light_FFFFFF</item>
+        <item name="cmBorder">@color/pal_light_91C9B2</item>
+        <item name="cmBorderStrong">@color/pal_light_4C9C7D</item>
+        <item name="cmDivider">@color/pal_light_C2E5D6</item>
+        <item name="cmPrimary">@color/pal_light_059669</item>
+        <item name="cmPrimaryLight">@color/pal_light_10B981</item>
+        <item name="cmPrimaryDark">@color/pal_light_047857</item>
+        <item name="cmPrimaryContainer">@color/pal_light_D1FAE5</item>
+        <item name="cmPrimarySoft">@color/pal_light_E6F9F1</item>
+        <item name="cmOnPrimary">@color/pal_light_FFFFFF</item>
+    </style>
+
+    <style name="ThemeOverlay.ClassMate.Midnight" parent="">
+        <item name="colorPrimary">@color/pal_light_6D28D9</item>
+        <item name="colorOnPrimary">@color/pal_light_FFFFFF</item>
+        <item name="colorSurface">@color/pal_light_FFFFFF</item>
+        <item name="colorOnSurface">@color/pal_light_16102A</item>
+        <item name="colorOnSurfaceVariant">@color/pal_light_3E355C</item>
+        <item name="android:windowBackground">@color/pal_light_F1EFFC</item>
+        <item name="android:textColorPrimary">@color/pal_light_16102A</item>
+        <item name="android:textColorSecondary">@color/pal_light_3E355C</item>
+
+        <item name="cmBg">@color/pal_light_F1EFFC</item>
+        <item name="cmBgSecondary">@color/pal_light_E7E3F8</item>
+        <item name="cmSurface">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceElevated">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceGlass">@color/pal_light_F7F6FE</item>
+        <item name="cmCard">@color/pal_light_FFFFFF</item>
+        <item name="cmCardAlt">@color/pal_light_E7E3F8</item>
+        <item name="cmTextPrimary">@color/pal_light_16102A</item>
+        <item name="cmTextSecondary">@color/pal_light_3E355C</item>
+        <item name="cmTextMuted">@color/pal_light_635A82</item>
+        <item name="cmTextDisabled">@color/pal_light_9087B0</item>
+        <item name="cmTextInverse">@color/pal_light_FFFFFF</item>
+        <item name="cmBorder">@color/pal_light_B4A9E6</item>
+        <item name="cmBorderStrong">@color/pal_light_7E6DC9</item>
+        <item name="cmDivider">@color/pal_light_D8D1F5</item>
+        <item name="cmPrimary">@color/pal_light_6D28D9</item>
+        <item name="cmPrimaryLight">@color/pal_light_8B5CF6</item>
+        <item name="cmPrimaryDark">@color/pal_light_5B21B6</item>
+        <item name="cmPrimaryContainer">@color/pal_light_EDE9FE</item>
+        <item name="cmPrimarySoft">@color/pal_light_F3F0FF</item>
+        <item name="cmOnPrimary">@color/pal_light_FFFFFF</item>
+    </style>
+
+    <style name="ThemeOverlay.ClassMate.Amber" parent="">
+        <item name="colorPrimary">@color/pal_light_D97706</item>
+        <item name="colorOnPrimary">@color/pal_light_FFFFFF</item>
+        <item name="colorSurface">@color/pal_light_FFFFFF</item>
+        <item name="colorOnSurface">@color/pal_light_261708</item>
+        <item name="colorOnSurfaceVariant">@color/pal_light_54391D</item>
+        <item name="android:windowBackground">@color/pal_light_FBF4EA</item>
+        <item name="android:textColorPrimary">@color/pal_light_261708</item>
+        <item name="android:textColorSecondary">@color/pal_light_54391D</item>
+
+        <item name="cmBg">@color/pal_light_FBF4EA</item>
+        <item name="cmBgSecondary">@color/pal_light_F3E8D8</item>
+        <item name="cmSurface">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceElevated">@color/pal_light_FFFFFF</item>
+        <item name="cmSurfaceGlass">@color/pal_light_FDF9F3</item>
+        <item name="cmCard">@color/pal_light_FFFFFF</item>
+        <item name="cmCardAlt">@color/pal_light_F3E8D8</item>
+        <item name="cmTextPrimary">@color/pal_light_261708</item>
+        <item name="cmTextSecondary">@color/pal_light_54391D</item>
+        <item name="cmTextMuted">@color/pal_light_7D5F3F</item>
+        <item name="cmTextDisabled">@color/pal_light_AB8E6E</item>
+        <item name="cmTextInverse">@color/pal_light_FFFFFF</item>
+        <item name="cmBorder">@color/pal_light_D3B489</item>
+        <item name="cmBorderStrong">@color/pal_light_A8804C</item>
+        <item name="cmDivider">@color/pal_light_EAD7BC</item>
+        <item name="cmPrimary">@color/pal_light_D97706</item>
+        <item name="cmPrimaryLight">@color/pal_light_F59E0B</item>
+        <item name="cmPrimaryDark">@color/pal_light_B45309</item>
+        <item name="cmPrimaryContainer">@color/pal_light_FEF3C7</item>
+        <item name="cmPrimarySoft">@color/pal_light_FFF8EB</item>
+        <item name="cmOnPrimary">@color/pal_light_FFFFFF</item>
+    </style>
+</resources>

@@ -20,7 +20,7 @@
             android:layout_height="18dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_pdf"
-            app:tint="@color/cm_primary" />
+            app:tint="?attr/cmPrimary" />
     </FrameLayout>
 
     <TextView
@@ -29,7 +29,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
         android:fontFamily="serif"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="17sp"
         android:textStyle="bold"
         tools:text="128" />
@@ -39,7 +39,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="9.5sp"
         tools:text="Total Resources" />
 </LinearLayout>

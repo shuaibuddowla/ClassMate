@@ -14,6 +14,7 @@ data class PendingFundTransaction(
     val studentProfileId: String? = null,
     val collectionId: String? = null,
     val notes: String? = null,
+    val method: String = "Cash",
     val timestamp: Long = System.currentTimeMillis(),
     val syncStatus: String = "pending" // "pending", "syncing", "failed"
 ) {
@@ -28,6 +29,7 @@ data class PendingFundTransaction(
         put("student_profile_id", studentProfileId ?: JSONObject.NULL)
         put("collection_id", collectionId ?: JSONObject.NULL)
         put("notes", notes ?: JSONObject.NULL)
+        put("method", method)
         put("timestamp", timestamp)
         put("sync_status", syncStatus)
     }
@@ -43,6 +45,7 @@ data class PendingFundTransaction(
         put("student_profile_id", studentProfileId ?: "")
         put("collection_id", collectionId ?: "")
         put("notes", notes ?: "")
+        put("method", method)
         val todayStr = java.time.LocalDate.now().toString()
         put("transacted_at", todayStr)
         put("created_at", todayStr)
@@ -61,6 +64,7 @@ data class PendingFundTransaction(
             studentProfileId = json.optString("student_profile_id").takeIf { it.isNotBlank() && it != "null" },
             collectionId = json.optString("collection_id").takeIf { it.isNotBlank() && it != "null" },
             notes = json.optString("notes").takeIf { it.isNotBlank() && it != "null" },
+            method = json.optString("method", "Cash").ifBlank { "Cash" },
             timestamp = json.optLong("timestamp", System.currentTimeMillis()),
             syncStatus = json.optString("sync_status", "pending")
         )

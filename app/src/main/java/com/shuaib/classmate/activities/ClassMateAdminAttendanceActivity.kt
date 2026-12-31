@@ -119,6 +119,11 @@ class ClassMateAdminAttendanceActivity : AppCompatActivity() {
             etCardUid.setText(passedCardUid)
             Toast.makeText(this, "Card $passedCardUid ready. Select a student to assign.", Toast.LENGTH_LONG).show()
         }
+
+        // Telegram-style left-edge swipe-back on pushed Manage Attendance screen
+        window.decorView.post {
+            com.shuaib.classmate.ui.design.TelegramSwipeBack.attach(this)
+        }
     }
 
     override fun onResume() {
@@ -219,20 +224,18 @@ class ClassMateAdminAttendanceActivity : AppCompatActivity() {
             saveStudentCard()
         }
 
-        etCourseSearch.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun afterTextChanged(s: android.text.Editable?) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                courseSearchQuery = s?.toString()?.trim().orEmpty()
-                ivClearCourseSearch.visibility = if (courseSearchQuery.isNotBlank()) View.VISIBLE else View.GONE
+        val courseSearchContainer = findViewById<View>(R.id.courseSearchContainer)
+        val ivCourseSearchIcon = findViewById<ImageView>(R.id.ivCourseSearchIcon)
+        com.shuaib.classmate.ui.search.ClassMateSearchUi.attach(
+            container = courseSearchContainer,
+            input = etCourseSearch,
+            icon = ivCourseSearchIcon,
+            clearButton = ivClearCourseSearch,
+            onQueryChanged = { raw ->
+                courseSearchQuery = raw.trim()
                 renderCourseCards()
             }
-        })
-
-        ivClearCourseSearch.setOnClickListener {
-            ClassMateHaptics.selection(it)
-            etCourseSearch.setText("")
-        }
+        )
     }
 
     private fun applySafeInsets() {

@@ -11,7 +11,7 @@
     android:clipToOutline="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/cm_card"
+    app:cardBackgroundColor="?attr/cmCard"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
     app:strokeColor="@color/cm_border_glass"
@@ -39,7 +39,7 @@
                 android:layout_height="42dp"
                 android:layout_gravity="start|center_vertical"
                 android:background="@drawable/bg_badge_pill"
-                android:backgroundTint="@color/cm_primary" />
+                android:backgroundTint="?attr/cmPrimary" />
         </FrameLayout>
 
         <!-- Time Timeline Section (Fixed & Aligned) -->
@@ -68,7 +68,7 @@
                         android:layout_height="14dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_clock"
-                        app:tint="@color/cm_primary" />
+                        app:tint="?attr/cmPrimary" />
                 </FrameLayout>
 
                 <TextView
@@ -76,7 +76,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:maxLines="1" />
@@ -91,7 +91,7 @@
                     android:layout_width="1.5dp"
                     android:layout_height="match_parent"
                     android:layout_gravity="center_horizontal"
-                    android:background="@color/cm_divider" />
+                    android:background="?attr/cmDivider" />
             </FrameLayout>
 
             <!-- End Time Row -->
@@ -113,7 +113,7 @@
                         android:id="@+id/tvEndTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/cm_text_muted"
+                        android:textColor="?attr/cmTextMuted"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:maxLines="1" />
@@ -123,7 +123,7 @@
         <View
             android:layout_width="1dp"
             android:layout_height="56dp"
-            android:background="@color/cm_divider" />
+            android:background="?attr/cmDivider" />
 
         <!-- Main Content -->
         <LinearLayout
@@ -145,7 +145,7 @@
                 android:breakStrategy="high_quality"
                 android:hyphenationFrequency="normal"
                 android:lineSpacingMultiplier="1.10"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
 
@@ -162,7 +162,7 @@
                     android:layout_height="12dp"
                     android:layout_marginEnd="4dp"
                     android:src="@drawable/ic_person"
-                    app:tint="@color/cm_text_disabled" />
+                    app:tint="?attr/cmTextDisabled" />
 
                 <TextView
                     android:id="@+id/tvTeacher"
@@ -170,7 +170,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="11.5sp" />
             </LinearLayout>
 
@@ -188,7 +188,7 @@
                     android:layout_height="12dp"
                     android:layout_marginEnd="4dp"
                     android:src="@drawable/ic_room_door"
-                    app:tint="@color/cm_text_disabled" />
+                    app:tint="?attr/cmTextDisabled" />
 
                 <TextView
                     android:id="@+id/tvRoom"
@@ -196,7 +196,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="11.5sp" />
             </LinearLayout>
 
@@ -225,7 +225,7 @@
             android:layout_width="1dp"
             android:layout_height="52dp"
             android:layout_marginHorizontal="4dp"
-            android:background="@color/cm_divider"
+            android:background="?attr/cmDivider"
             android:visibility="gone" />
 
         <!-- Side Info (Type & Duration) -->
@@ -249,7 +249,7 @@
                 android:minWidth="58dp"
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="5dp"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="9.5sp"
                 android:textStyle="bold" />
 
@@ -267,13 +267,13 @@
                     android:layout_height="13dp"
                     android:layout_marginEnd="4dp"
                     android:src="@drawable/ic_clock"
-                    app:tint="@color/cm_text_disabled" />
+                    app:tint="?attr/cmTextDisabled" />
 
                 <TextView
                     android:id="@+id/tvDuration"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>

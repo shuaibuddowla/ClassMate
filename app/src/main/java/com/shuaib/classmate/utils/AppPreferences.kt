@@ -89,6 +89,24 @@ class AppPreferences(context: Context) {
             .apply()
     }
 
+    fun isTelegramBottomBarEnabled(): Boolean =
+        prefs.getBoolean("use_telegram_bottom_bar", true)
+
+    fun setTelegramBottomBarEnabled(enabled: Boolean) {
+        prefs.edit()
+            .putBoolean("use_telegram_bottom_bar", enabled)
+            .apply()
+    }
+
+    fun getColorTheme(): String =
+        prefs.getString("color_theme", "classic") ?: "classic"
+
+    fun setColorTheme(themeId: String) {
+        prefs.edit()
+            .putString("color_theme", themeId)
+            .apply()
+    }
+
     fun isAutoMuteEnabled(): Boolean =
         prefs.getBoolean("auto_mute_enabled", false)
 

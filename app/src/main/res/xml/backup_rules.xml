@@ -9,4 +9,5 @@
     <exclude domain="sharedpref" path="classmate_notification_identity_staging.xml" />
     <exclude domain="database" path="classmate_academic.db" />
     <exclude domain="database" path="classmate-offline.db" />
+    <exclude domain="sharedpref" path="classmate_assessments_store.xml" />
 </full-backup-content>

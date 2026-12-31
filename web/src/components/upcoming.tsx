@@ -20,6 +20,10 @@ import {
   CheckCircle2,
   AlertCircle,
   FileText,
+  Zap,
+  FlaskConical,
+  Presentation,
+  ClipboardList,
 } from "lucide-react";
 import { supabase, rpc, rows, type Row } from "@/lib/api";
 import type { Context } from "./app";
@@ -94,6 +98,21 @@ export const ASSESSMENT_CONFIGS: Record<
     border: "rgba(236, 72, 153, 0.3)",
   },
 };
+
+function AssessmentTypeIcon({
+  type,
+  size = 13,
+}: {
+  type?: string;
+  size?: number;
+}) {
+  const norm = normalizeAssessmentType(type);
+  if (norm === "assignment") return <FileText size={size} strokeWidth={2.1} />;
+  if (norm === "quiz") return <Zap size={size} strokeWidth={2.1} />;
+  if (norm === "lab_report") return <FlaskConical size={size} strokeWidth={2.1} />;
+  if (norm === "presentation") return <Presentation size={size} strokeWidth={2.1} />;
+  return <ClipboardList size={size} strokeWidth={2.1} />;
+}
 
 /**
  * Normalizes different assessment type keys (e.g. "class_test", "CLASS_TEST", "ct", "CT")
@@ -219,12 +238,51 @@ export function Upcoming({ ctx }: { ctx: Context }) {
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
   const [deletingAssessment, setDeletingAssessment] = useState<Assessment | null>(null);
 
-  const canManage = Boolean(
-    ctx.owner ||
-      ctx.profile?.role === "admin" ||
-      ctx.profile?.role === "teacher" ||
-      ctx.profile?.is_cr
+  const isGlobalManager = Boolean(
+    ctx.owner || ctx.profile?.role === "admin" || ctx.profile?.is_cr
   );
+  const isTeacher = ctx.profile?.role === "teacher";
+
+  const { data: teacherAllowedCourses = [] } = useQuery({
+    queryKey: [
+      ctx.user,
+      ctx.batch,
+      "classwork-teacher-courses",
+      (ctx.courses || []).map((c) => c.offering_id).join(","),
+    ],
+    enabled: Boolean(isTeacher && !isGlobalManager && ctx.batch && (ctx.courses || []).length > 0),
+    queryFn: async () => {
+      const checks = await Promise.all(
+        (ctx.courses || []).map(async (c) => {
+          try {
+            const ok = await rpc<boolean>("can_post", {
+              target_batch: ctx.batch,
+              target_course: c.offering_id,
+            });
+            return ok ? c.offering_id : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+      return checks.filter((id): id is string => Boolean(id));
+    },
+  });
+
+  const assignedCourseIds = useMemo(
+    () => new Set(teacherAllowedCourses),
+    [teacherAllowedCourses]
+  );
+
+  const canManage =
+    isGlobalManager || (isTeacher && assignedCourseIds.size > 0);
+
+  const canManageAssessment = (item: Assessment | null) =>
+    Boolean(
+      item &&
+        (isGlobalManager ||
+          (isTeacher && item.course_id && assignedCourseIds.has(item.course_id)))
+    );
 
   // Fetch assessments for the active batch
   const {
@@ -233,7 +291,7 @@ export function Upcoming({ ctx }: { ctx: Context }) {
     error,
     refetch,
   } = useQuery({
-    queryKey: [ctx.user, ctx.batch, "assessments"],
+    queryKey: [ctx.user, ctx.batch, "assessments", isTeacher ? ctx.selectedCourse?.offering_id || "" : "all"],
     enabled: !!ctx.batch,
     queryFn: async () => {
       const data = await rows(
@@ -242,7 +300,11 @@ export function Upcoming({ ctx }: { ctx: Context }) {
         "*",
         "deadline_date"
       );
-      return (data || []) as Assessment[];
+      const list = (data || []) as Assessment[];
+      if (isTeacher && !isGlobalManager && ctx.selectedCourse?.offering_id) {
+        return list.filter((a) => a.course_id === ctx.selectedCourse?.offering_id);
+      }
+      return list;
     },
   });
 
@@ -396,55 +458,33 @@ export function Upcoming({ ctx }: { ctx: Context }) {
       <header className="upcoming-header">
         <div className="upcoming-header-top">
           <div className="upcoming-title-group">
-            {showHistory ? (
+            {ctx.openDrawer && (
               <button
                 type="button"
-                className="icon back-btn"
-                aria-label="Back to Upcoming"
-                onClick={closeHistory}
+                className="icon hamburger-btn"
+                aria-label="Open navigation menu"
+                onClick={ctx.openDrawer}
               >
-                <ArrowLeft size={22} strokeWidth={2.2} />
+                <Menu size={22} strokeWidth={2.2} />
               </button>
-            ) : (
-              ctx.openDrawer && (
-                <button
-                  type="button"
-                  className="icon hamburger-btn"
-                  aria-label="Open navigation menu"
-                  onClick={ctx.openDrawer}
-                >
-                  <Menu size={22} strokeWidth={2.2} />
-                </button>
-              )
             )}
             <div className="upcoming-title-text">
-              <h1>{showHistory ? "Assessment History" : "Upcoming"}</h1>
+              {isTeacher && ctx.selectedCourse && (
+                <span className="upcoming-course-eyebrow">
+                  {ctx.selectedCourse.course_code} · {ctx.selectedCourse.batch_label}
+                </span>
+              )}
+              <h1>Classwork</h1>
               <p>
-                {showHistory
-                  ? "Past exams, completed assignments & archives"
+                {isTeacher && ctx.selectedCourse
+                  ? ctx.selectedCourse.course_title
                   : "Class tests, assignments & lab deadlines"}
               </p>
             </div>
           </div>
 
           <div className="upcoming-header-actions">
-            {!showHistory ? (
-              <button
-                type="button"
-                className="upcoming-history-btn"
-                onClick={openHistory}
-                aria-label="View assessment history"
-              >
-                <History size={16} strokeWidth={2.2} />
-                <span>History</span>
-              </button>
-            ) : (
-              <span className="upcoming-records-count-pill">
-                {pastItems.length} Records
-              </span>
-            )}
-
-            {canManage && !showHistory && (
+            {canManage && !showHistory && (timelineItems.length > 0 || heroAssessment !== null) && (
               <button
                 type="button"
                 className="upcoming-post-btn"
@@ -453,10 +493,40 @@ export function Upcoming({ ctx }: { ctx: Context }) {
                   setIsPosting(true);
                 }}
               >
-                <Plus size={18} strokeWidth={2.5} />
-                <span>Post</span>
+                <Plus size={16} strokeWidth={2.5} />
+                <span>New</span>
               </button>
             )}
+          </div>
+        </div>
+
+        {/* Segmented Upcoming | Past Toggle */}
+        <div className="upcoming-toolbar">
+          <div className="upcoming-segmented" role="tablist" aria-label="Classwork timeline view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!showHistory}
+              className={`upcoming-segment-btn ${!showHistory ? "active" : ""}`}
+              onClick={() => {
+                if (showHistory) closeHistory();
+              }}
+            >
+              <span>Upcoming</span>
+              <span className="upcoming-segment-count">{upcomingItems.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={showHistory}
+              className={`upcoming-segment-btn ${showHistory ? "active" : ""}`}
+              onClick={() => {
+                if (!showHistory) openHistory();
+              }}
+            >
+              <span>Past</span>
+              <span className="upcoming-segment-count">{pastItems.length}</span>
+            </button>
           </div>
         </div>
       </header>
@@ -471,7 +541,6 @@ export function Upcoming({ ctx }: { ctx: Context }) {
             className={`upcoming-filter-chip ${filter === "all" ? "active" : ""}`}
             onClick={() => setFilter("all")}
           >
-            <span>✨</span>
             <span>All</span>
           </button>
 
@@ -489,10 +558,13 @@ export function Upcoming({ ctx }: { ctx: Context }) {
                 className={`upcoming-filter-chip ${filter === key ? "active" : ""}`}
                 onClick={() => setFilter(key)}
               >
-                <span>{cfg.emoji}</span>
-                <span>
-                  {cfg.short} {count > 0 ? `(${count})` : ""}
+                <span className="upcoming-chip-icon" style={filter === key ? undefined : { color: cfg.color }}>
+                  <AssessmentTypeIcon type={key} size={13} />
                 </span>
+                <span>{cfg.short}</span>
+                {count > 0 && (
+                  <span className="upcoming-chip-count">{count}</span>
+                )}
               </button>
             );
           })}
@@ -536,7 +608,8 @@ export function Upcoming({ ctx }: { ctx: Context }) {
                         border: `1px solid ${cfg.border}`,
                       }}
                     >
-                      {cfg.emoji} {cfg.label}
+                      <AssessmentTypeIcon type={heroAssessment.type} size={12} />
+                      <span>{cfg.label}</span>
                     </span>
                   );
                 })()}
@@ -584,42 +657,66 @@ export function Upcoming({ ctx }: { ctx: Context }) {
           )}
 
           {/* Timeline List */}
-          <div className="upcoming-section-header">
-            <h3 className="upcoming-section-title">
-              {showHistory
-                ? `Past Records (${timelineItems.length})`
-                : `Next Upcomings (${timelineItems.length})`}
-            </h3>
-          </div>
+          {(timelineItems.length > 0 || heroAssessment !== null) && (
+            <div className="upcoming-section-header">
+              <h3 className="upcoming-section-title">
+                {showHistory
+                  ? `Past · ${timelineItems.length}`
+                  : heroAssessment
+                    ? `Later · ${timelineItems.length}`
+                    : `Upcoming · ${timelineItems.length}`}
+              </h3>
+            </div>
+          )}
 
           {timelineItems.length === 0 && !heroAssessment ? (
             <div className="upcoming-empty">
               <div className="upcoming-empty-icon">
-                <CalendarCheck size={28} />
+                <CalendarCheck size={24} strokeWidth={2} />
               </div>
               <h3>
-                {showHistory
-                  ? "No past assessments found"
-                  : "No upcoming assessments scheduled"}
+                {filter !== "all"
+                  ? `No ${ASSESSMENT_CONFIGS[filter]?.label.toLowerCase() || "items"} ${showHistory ? "archived" : "scheduled"}`
+                  : showHistory
+                    ? "No past classwork yet"
+                    : canManage
+                      ? "No upcoming classwork"
+                      : "All caught up"}
               </h3>
               <p>
-                {showHistory
-                  ? "Completed exams and past deadlines will appear here for records."
-                  : "Enjoy your free time! When CRs or instructors post an assessment, it will show up here."}
+                {filter !== "all"
+                  ? "Switch back to All to view other classwork items."
+                  : showHistory
+                    ? "Completed exams and past deadlines will appear here automatically."
+                    : isTeacher
+                      ? "Schedule a class test, assignment, quiz, lab report, or presentation for this course. Students will be notified automatically."
+                      : isGlobalManager
+                        ? "Everything is clear for now. Post an assessment to notify your batch and enable reminders."
+                        : "No upcoming class tests, assignments, or lab deadlines are scheduled right now."}
               </p>
-              {canManage && !showHistory && (
+              {filter !== "all" ? (
                 <button
                   type="button"
-                  className="upcoming-post-btn"
-                  style={{ marginTop: "1rem" }}
-                  onClick={() => {
-                    setEditingAssessment(null);
-                    setIsPosting(true);
-                  }}
+                  className="secondary upcoming-empty-secondary-btn"
+                  onClick={() => setFilter("all")}
                 >
-                  <Plus size={16} />
-                  <span>Post First Assessment</span>
+                  Show all classwork
                 </button>
+              ) : (
+                canManage &&
+                !showHistory && (
+                  <button
+                    type="button"
+                    className="upcoming-post-btn"
+                    onClick={() => {
+                      setEditingAssessment(null);
+                      setIsPosting(true);
+                    }}
+                  >
+                    <Plus size={16} strokeWidth={2.5} />
+                    <span>New assessment</span>
+                  </button>
+                )
               )}
             </div>
           ) : (
@@ -657,7 +754,8 @@ export function Upcoming({ ctx }: { ctx: Context }) {
                           border: `1px solid ${cfg.border}`,
                         }}
                       >
-                        {cfg.emoji} {cfg.label}
+                        <AssessmentTypeIcon type={item.type} size={12} />
+                        <span>{cfg.label}</span>
                       </span>
                     </div>
 
@@ -729,7 +827,8 @@ export function Upcoming({ ctx }: { ctx: Context }) {
                         border: `1px solid ${cfg.border}`,
                       }}
                     >
-                      {cfg.emoji} {cfg.label}
+                      <AssessmentTypeIcon type={detailAssessment.type} size={12} />
+                      <span>{cfg.label}</span>
                     </span>
                   );
                 })()}
@@ -820,8 +919,8 @@ export function Upcoming({ ctx }: { ctx: Context }) {
               </button>
             )}
 
-            {/* Admin Management Actions */}
-            {canManage && (
+            {/* Admin / Assigned Teacher Management Actions */}
+            {canManageAssessment(detailAssessment) && (
               <div className="upcoming-detail-actions">
                 <button
                   type="button"
@@ -867,6 +966,13 @@ export function Upcoming({ ctx }: { ctx: Context }) {
       {isPosting && (
         <PostAssessmentModal
           ctx={ctx}
+          allowedCourseIds={
+            isTeacher && !isGlobalManager
+              ? ctx.selectedCourse?.offering_id
+                ? new Set([ctx.selectedCourse.offering_id])
+                : assignedCourseIds
+              : null
+          }
           initial={editingAssessment}
           close={() => {
             setIsPosting(false);
@@ -891,11 +997,13 @@ export function Upcoming({ ctx }: { ctx: Context }) {
  */
 function PostAssessmentModal({
   ctx,
+  allowedCourseIds,
   initial,
   close,
   onSuccess,
 }: {
   ctx: Context;
+  allowedCourseIds: Set<string> | null;
   initial: Assessment | null;
   close: () => void;
   onSuccess: () => void;
@@ -905,7 +1013,10 @@ function PostAssessmentModal({
     initial?.type ? normalizeAssessmentType(initial.type) : "ct"
   );
   const [courseOfferingId, setCourseOfferingId] = useState<string>(
-    initial?.course_id || ""
+    initial?.course_id ||
+      (allowedCourseIds && allowedCourseIds.size === 1
+        ? Array.from(allowedCourseIds)[0]
+        : "")
   );
   const [title, setTitle] = useState<string>(initial?.title || "");
   const [deadlineDate, setDeadlineDate] = useState<string>(
@@ -924,10 +1035,12 @@ function PostAssessmentModal({
     message: string;
   } | null>(null);
 
-  // Available courses for active batch (sorted by course code)
-  const courses = [...(ctx.courses || [])].sort((a, b) =>
-    String(a.course_code || "").localeCompare(String(b.course_code || ""), undefined, { numeric: true, sensitivity: "base" })
-  );
+  // Available courses for active batch (sorted by course code; teachers restricted to assigned courses)
+  const courses = [...(ctx.courses || [])]
+    .filter((c) => !allowedCourseIds || allowedCourseIds.has(c.offering_id))
+    .sort((a, b) =>
+      String(a.course_code || "").localeCompare(String(b.course_code || ""), undefined, { numeric: true, sensitivity: "base" })
+    );
 
   // When both course and deadlineDate are selected, query routine slots for autofill
   useEffect(() => {
@@ -1116,7 +1229,9 @@ function PostAssessmentModal({
                   }}
                   onClick={() => setType(key)}
                 >
-                  <span>{cfg.emoji}</span>
+                  <span style={{ display: "inline-flex", color: cfg.color }}>
+                    <AssessmentTypeIcon type={key} size={14} />
+                  </span>
                   <span>{cfg.label}</span>
                 </button>
               );

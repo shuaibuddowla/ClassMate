@@ -656,52 +656,189 @@ fun PostNoticeScreen(
         }
     }
 
-    // AI Title Progress & Publishing HUD Dialog
+    // AI Title Progress & Publishing HUD Dialog (refined, step-aware)
     if (showAiProgressDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            confirmButton = {
-                TextButton(onClick = onRunInBackground) {
-                    Text("Run in background", fontFamily = PlusJakartaBold, color = primaryColor)
-                }
-            },
-            title = {
-                Column {
-                    Text(
-                        text = "✨ CLASSMATE AI ENGINE",
-                        fontSize = 11.sp,
-                        fontFamily = PlusJakartaBold,
-                        fontWeight = FontWeight.Bold,
-                        color = primaryColor,
-                        letterSpacing = 1.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+        val stepLower = submissionStepText.lowercase()
+        val isUploading = stepLower.contains("upload")
+        val isPosting = stepLower.contains("publishing")
+        val isAiStep = !isUploading && !isPosting
+        val stepCardBg = if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+        val stepBorder = if (isDark) Color(0x1FFFFFFF) else Color(0x120F172A)
+        val doneColor = Color(0xFF10B981)
+        val mutedText = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = {}
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = if (isDark) Color(0xFF131A2A) else Color(0xFFFFFFFF),
+                border = BorderStroke(1.dp, if (isDark) Color(0x26FFFFFF) else Color(0x100F172A)),
+                shadowElevation = 12.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Header AI spinner badge
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(primaryColor.copy(alpha = if (isDark) 0.18f else 0.10f))
+                    ) {
+                        CircularProgressIndicator(
+                            color = primaryColor,
+                            trackColor = primaryColor.copy(alpha = 0.18f),
+                            strokeWidth = 3.dp,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = primaryColor.copy(alpha = if (isDark) 0.18f else 0.10f)
+                    ) {
+                        Text(
+                            text = "CLASSMATE AI",
+                            fontSize = 10.sp,
+                            fontFamily = PlusJakartaBold,
+                            fontWeight = FontWeight.Bold,
+                            color = primaryColor,
+                            letterSpacing = 0.9.sp,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
                     Text(
                         text = "Publishing Notice",
-                        fontSize = 17.sp,
+                        fontSize = 18.sp,
                         fontFamily = PlusJakartaBold,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         color = AssessmentColors.primaryTextColor(isDark)
                     )
-                }
-            },
-            text = {
-                Column(modifier = Modifier.padding(top = 4.dp)) {
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = primaryColor
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
-                        text = submissionStepText.ifBlank { "Detecting title & formatting notice with ClassMate AI…" },
-                        fontSize = 13.sp,
-                        color = if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
+                        text = submissionStepText.ifBlank { "Preparing your notice…" },
+                        fontSize = 12.5.sp,
+                        color = mutedText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Live step checklist
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = stepCardBg,
+                        border = BorderStroke(1.dp, stepBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            val steps = buildList {
+                                add(Triple("Smart title & formatting", isAiStep, isUploading || isPosting))
+                                if (attachments.isNotEmpty()) {
+                                    add(Triple("Uploading ${attachments.size} attachment${if (attachments.size > 1) "s" else ""}", isUploading, isPosting))
+                                }
+                                add(Triple("Posting to batch feed", isPosting, false))
+                            }
+                            steps.forEach { (label, active, completed) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                when {
+                                                    completed -> doneColor.copy(alpha = 0.16f)
+                                                    active -> primaryColor.copy(alpha = 0.16f)
+                                                    else -> mutedText.copy(alpha = 0.14f)
+                                                }
+                                            )
+                                    ) {
+                                        when {
+                                            completed -> Text("✓", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = doneColor)
+                                            active -> CircularProgressIndicator(
+                                                color = primaryColor,
+                                                strokeWidth = 2.dp,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                            else -> Box(
+                                                modifier = Modifier
+                                                    .size(5.dp)
+                                                    .clip(CircleShape)
+                                                    .background(mutedText.copy(alpha = 0.45f))
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = label,
+                                        fontSize = 12.5.sp,
+                                        fontFamily = PlusJakartaBold,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = when {
+                                            completed -> doneColor
+                                            active -> AssessmentColors.primaryTextColor(isDark)
+                                            else -> mutedText
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Full-width tonal Run in background button
+                    Surface(
+                        onClick = onRunInBackground,
+                        shape = RoundedCornerShape(12.dp),
+                        color = primaryColor.copy(alpha = if (isDark) 0.18f else 0.10f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = "Run in background",
+                                fontSize = 13.5.sp,
+                                fontFamily = PlusJakartaBold,
+                                fontWeight = FontWeight.Bold,
+                                color = primaryColor
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "You can leave this screen — publishing continues safely.",
+                        fontSize = 11.sp,
+                        color = mutedText,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
-            },
-            containerColor = if (isDark) Color(0xFF131A2A) else Color(0xFFFFFFFF),
-            shape = RoundedCornerShape(20.dp)
-        )
+            }
+        }
     }
 
     // Recent Notice Full Details Preview Dialog

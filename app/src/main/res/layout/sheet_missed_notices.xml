@@ -71,7 +71,7 @@
                     android:background="@drawable/bg_speed_dial_pill"
                     android:gravity="center"
                     android:paddingHorizontal="8dp"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="11sp"
                     android:fontFamily="@font/plus_jakarta_sans_bold"
                     tools:text="3 new" />
@@ -152,7 +152,7 @@
             android:insetBottom="0dp"
             android:textColor="#FFFFFF"
             android:fontFamily="@font/plus_jakarta_sans_bold"
-            app:backgroundTint="@color/cm_primary"
+            app:backgroundTint="?attr/cmPrimary"
             app:cornerRadius="14dp"
             app:icon="@drawable/ic_chevron_right"
             app:iconGravity="textEnd"

@@ -22,7 +22,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
             android:src="@drawable/ic_arrow_back"
-            android:tint="@color/cm_text_primary" />
+            android:tint="?attr/cmTextPrimary" />
 
         <FrameLayout
             android:layout_width="40dp"
@@ -38,7 +38,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_users"
-                android:tint="@color/cm_on_primary" />
+                android:tint="?attr/cmOnPrimary" />
         </FrameLayout>
 
         <LinearLayout
@@ -55,7 +55,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="CODRIX-22"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -78,7 +78,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="24 members"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -90,7 +90,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Search"
             android:src="@drawable/ic_search_modern"
-            android:tint="@color/cm_text_secondary" />
+            android:tint="?attr/cmTextSecondary" />
     </LinearLayout>
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -99,7 +99,7 @@
         android:layout_height="2dp"
         android:indeterminate="true"
         android:visibility="gone"
-        app:indicatorColor="@color/cm_primary"
+        app:indicatorColor="?attr/cmPrimary"
         app:layout_constraintTop_toBottomOf="@id/chatToolbar"
         app:trackColor="?android:attr/colorBackground" />
 
@@ -108,7 +108,7 @@
         android:layout_width="match_parent"
         android:layout_height="24dp"
         android:gravity="center"
-        android:textColor="@color/cm_on_primary"
+        android:textColor="?attr/cmOnPrimary"
         android:textSize="11sp"
         android:textStyle="bold"
         android:visibility="gone"
@@ -118,7 +118,7 @@
         android:id="@+id/pinnedBanner"
         android:layout_width="match_parent"
         android:layout_height="44dp"
-        android:background="@color/cm_surface_glass"
+        android:background="?attr/cmSurfaceGlass"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -128,7 +128,7 @@
         <View
             android:layout_width="2dp"
             android:layout_height="24dp"
-            android:background="@color/cm_primary" />
+            android:background="?attr/cmPrimary" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -141,7 +141,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Pinned Message"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
@@ -151,7 +151,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -161,14 +161,14 @@
             android:layout_height="32dp"
             android:gravity="center"
             android:text="X"
-            android:textColor="@color/cm_text_secondary" />
+            android:textColor="?attr/cmTextSecondary" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/searchBar"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="@color/cm_surface"
+        android:background="?attr/cmSurface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
@@ -178,15 +178,15 @@
         <EditText
             android:id="@+id/etSearchMessages"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_chat_input_modern"
+            android:background="@drawable/bg_cm_search_pill"
             android:hint="Search messages..."
             android:imeOptions="actionSearch"
             android:inputType="text"
             android:paddingHorizontal="14dp"
-            android:textColor="@color/cm_text_primary"
-            android:textColorHint="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextPrimary"
+            android:textColorHint="?attr/cmTextSecondary"
             android:textSize="15sp" />
 
         <TextView
@@ -195,7 +195,7 @@
             android:layout_height="48dp"
             android:gravity="center"
             android:text="X"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="18sp" />
     </LinearLayout>
 
@@ -203,7 +203,7 @@
         android:id="@+id/rvSearchResults"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="@color/cm_background"
+        android:background="?attr/cmBg"
         android:elevation="4dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/swipeRefresh"
@@ -242,14 +242,14 @@
             android:layout_height="120dp"
             android:alpha="0.6"
             android:src="@drawable/ic_chat"
-            android:tint="@color/cm_primary" />
+            android:tint="?attr/cmPrimary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="No messages yet"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -259,7 +259,7 @@
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:text="Start the conversation with the class group."
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -291,14 +291,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:indeterminate="true"
-                app:indicatorColor="@color/cm_primary" />
+                app:indicatorColor="?attr/cmPrimary" />
         </FrameLayout>
 
         <LinearLayout
             android:id="@+id/replyEditBar"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:background="@color/cm_surface"
+            android:background="?attr/cmSurface"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
@@ -307,7 +307,7 @@
             <View
                 android:layout_width="2dp"
                 android:layout_height="32dp"
-                android:background="@color/cm_primary" />
+                android:background="?attr/cmPrimary" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -320,7 +320,7 @@
                     android:id="@+id/tvModeTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -330,7 +330,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -340,7 +340,7 @@
                 android:layout_height="32dp"
                 android:gravity="center"
                 android:text="X"
-                android:textColor="@color/cm_text_secondary" />
+                android:textColor="?attr/cmTextSecondary" />
         </LinearLayout>
 
         <TextView
@@ -349,7 +349,7 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="20dp"
             android:paddingBottom="4dp"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="12sp"
             android:textStyle="italic"
             android:visibility="gone" />
@@ -379,7 +379,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_attach"
-                    android:tint="@color/cm_text_secondary" />
+                    android:tint="?attr/cmTextSecondary" />
 
                 <EditText
                     android:id="@+id/etMessage"
@@ -392,8 +392,8 @@
                     android:maxLines="6"
                     android:minHeight="40dp"
                     android:paddingHorizontal="8dp"
-                    android:textColor="@color/cm_text_primary"
-                    android:textColorHint="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextPrimary"
+                    android:textColorHint="?attr/cmTextSecondary"
                     android:textSize="16sp" />
 
                 <ImageButton
@@ -402,7 +402,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_smile"
-                    android:tint="@color/cm_text_secondary" />
+                    android:tint="?attr/cmTextSecondary" />
             </LinearLayout>
 
             <FrameLayout
@@ -416,7 +416,7 @@
                     android:layout_height="48dp"
                     android:background="@drawable/bg_chat_fab_gradient"
                     android:src="@drawable/ic_mic"
-                    android:tint="@color/cm_on_primary" />
+                    android:tint="?attr/cmOnPrimary" />
 
                 <ImageButton
                     android:id="@+id/btnSend"
@@ -424,7 +424,7 @@
                     android:layout_height="48dp"
                     android:background="@drawable/bg_chat_fab_gradient"
                     android:src="@drawable/ic_send"
-                    android:tint="@color/cm_on_primary"
+                    android:tint="?attr/cmOnPrimary"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>

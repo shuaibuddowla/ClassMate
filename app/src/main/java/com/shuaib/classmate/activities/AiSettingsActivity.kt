@@ -38,6 +38,10 @@ class AiSettingsActivity : AppCompatActivity() {
         setupToolbar()
         setupAiSettings()
         setupWorkspaceButton()
+
+        window.decorView.post {
+            com.shuaib.classmate.ui.design.TelegramSwipeBack.attach(this)
+        }
     }
 
     private fun setupToolbar() {

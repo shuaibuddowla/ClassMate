@@ -8,7 +8,7 @@
     <item android:gravity="bottom">
         <shape>
             <size android:height="1dp" />
-            <solid android:color="@color/cm_surface" />
+            <solid android:color="?attr/cmSurface" />
         </shape>
     </item>
 </layer-list>

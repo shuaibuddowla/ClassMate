@@ -333,7 +333,7 @@ fun UpcomingAssessmentsScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
+                        .padding(start = 24.dp, end = 24.dp, bottom = 96.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Card(

@@ -6,9 +6,9 @@
         <shape>
             <gradient
                 android:angle="315"
-                android:startColor="@color/cm_background"
-                android:centerColor="@color/cm_surface"
-                android:endColor="@color/cm_background" />
+                android:startColor="?attr/cmBg"
+                android:centerColor="?attr/cmSurface"
+                android:endColor="?attr/cmBg" />
         </shape>
     </item>
 </layer-list>

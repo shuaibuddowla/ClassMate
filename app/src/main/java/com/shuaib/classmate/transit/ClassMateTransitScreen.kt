@@ -652,116 +652,27 @@ fun ClassMateTransitScreenContent(activity: AppCompatActivity) {
 
         ) {
 
-            Surface(
-
-                shape = RoundedCornerShape(18.dp),
-
-                color = Color(0xF20F172A),
-
-                border = BorderStroke(1.dp, Color(0x6638BDF8)),
-
-                shadowElevation = 8.dp,
-
-                modifier = Modifier.fillMaxWidth()
-
-            ) {
-
-                Row(
-
-                    modifier = Modifier
-
-                        .fillMaxWidth()
-
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-
-                    verticalAlignment = Alignment.CenterVertically,
-
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-
-                ) {
-
-                    Icon(
-
-                        imageVector = Icons.Default.Search,
-
-                        contentDescription = "Search",
-
-                        tint = Color(0xFF38BDF8),
-
-                        modifier = Modifier.size(20.dp)
-
-                    )
-
-
-
-                    TextField(
-
-                        value = searchQuery,
-
-                        onValueChange = { searchQuery = it },
-
-                        placeholder = {
-
-                            Text(
-
-                                "Search bus, route, or stoppage...",
-
-                                color = Color(0xFF94A3B8),
-
-                                fontSize = 13.sp
-
-                            )
-
-                        },
-
-                        colors = TextFieldDefaults.colors(
-
-                            focusedContainerColor = Color.Transparent,
-
-                            unfocusedContainerColor = Color.Transparent,
-
-                            disabledContainerColor = Color.Transparent,
-
-                            focusedIndicatorColor = Color.Transparent,
-
-                            unfocusedIndicatorColor = Color.Transparent,
-
-                            focusedTextColor = Color.White,
-
-                            unfocusedTextColor = Color.White
-
-                        ),
-
-                        singleLine = true,
-
-                        modifier = Modifier.weight(1f)
-
-                    )
-
-
-
+            com.shuaib.classmate.ui.search.ClassMateSearchBar(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Search bus, route, or stoppage...",
+                isDark = true,
+                height = 48.dp,
+                resultCount = if (searchQuery.isNotBlank()) filteredBuses.size else null,
+                accentColor = Color(0xFF38BDF8),
+                modifier = Modifier.fillMaxWidth(),
+                trailingContent = {
                     IconButton(
-
                         onClick = {
-
                             osmMapView?.controller?.animateTo(GeoPoint(24.2356, 89.8918), 16.0, 1000L)
-
                             vibrateTick(context)
-
                         },
-
                         modifier = Modifier
-
                             .size(34.dp)
-
-                            .background(Color(0xFF1E293B), RoundedCornerShape(10.dp))
-
+                            .background(Color(0xFF1E293B), CircleShape)
                     ) {
-
                         Icon(
-
                             imageVector = Icons.Default.Place,
-
                             contentDescription = "Center Campus",
 
                             tint = Color(0xFF38BDF8),
@@ -774,7 +685,7 @@ fun ClassMateTransitScreenContent(activity: AppCompatActivity) {
 
                 }
 
-            }
+            )
 
 
 

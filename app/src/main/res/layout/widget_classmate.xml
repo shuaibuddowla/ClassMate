@@ -4,11 +4,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/bg_widget"
+    android:background="@drawable/bg_bus_widget_shell"
     android:padding="10dp">
 
-    <!-- Header -->
+    <!-- Compact Header -->
     <LinearLayout
+        android:id="@+id/widgetOverviewHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
@@ -16,49 +17,51 @@
         android:layout_marginBottom="6dp">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_marginEnd="6dp"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginEnd="7dp"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_classmate_logo_mark" />
+            android:src="@mipmap/ic_launcher_round" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="ClassMate"
-            android:textColor="@color/cm_primary"
-            android:textSize="14sp"
-            android:textStyle="bold"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <TextView
-            android:id="@+id/tvWidgetDay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/cm_text_secondary"
-            android:textSize="11sp"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ClassMate"
+                android:textColor="?attr/cmTextPrimary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:maxLines="1" />
 
+            <TextView
+                android:id="@+id/tvWidgetDay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:textColor="?attr/cmTextSecondary"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnWidgetOpen"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:padding="5dp"
+            android:background="@drawable/bg_toggle_container"
+            android:src="@drawable/ic_refresh"
+            android:tint="?attr/cmTextSecondary"
+            android:contentDescription="Refresh overview widget" />
     </LinearLayout>
 
-    <!-- Divider -->
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#1AFFFFFF"
-        android:layout_marginBottom="6dp"
-        android:importantForAccessibility="no" />
-
-    <!-- Today's Classes Scrollable List -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="TODAY'S SCHEDULE"
-        android:textColor="@color/cm_text_secondary"
-        android:textSize="8.5sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.15"
-        android:layout_marginBottom="2dp"/>
-
+    <!-- Today's Classes -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -70,7 +73,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:divider="@android:color/transparent"
-            android:dividerHeight="2dp"
+            android:dividerHeight="4dp"
             android:scrollbars="none" />
 
         <TextView
@@ -78,115 +81,104 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
+            android:background="@drawable/bg_bus_widget_card"
+            android:padding="10dp"
             android:text="No classes scheduled today"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="12sp"
             android:visibility="gone" />
-
     </FrameLayout>
 
-    <!-- Divider -->
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#1AFFFFFF"
-        android:layout_marginBottom="6dp"
-        android:importantForAccessibility="no" />
-
-    <!-- Assignment deadline -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="UPCOMING DEADLINE"
-        android:textColor="@color/cm_text_secondary"
-        android:textSize="8.5sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.15"
-        android:layout_marginBottom="2dp"/>
-
+    <!-- Compact Upcoming Deadline Card -->
     <LinearLayout
+        android:id="@+id/widgetDeadlineRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="6dp">
+        android:background="@drawable/bg_bus_widget_card"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="7dp"
+        android:layout_marginBottom="5dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="DUE"
+            android:textColor="?attr/cmPrimary"
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:background="@drawable/bg_badge_blue"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:layout_marginEnd="8dp" />
 
         <TextView
             android:id="@+id/tvWidgetAssignment"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="@color/cm_text_primary"
-            android:textSize="12.5sp"
+            android:layout_marginEnd="6dp"
+            android:text="No upcoming deadlines"
+            android:textColor="?attr/cmTextPrimary"
+            android:textSize="12sp"
+            android:textStyle="bold"
             android:maxLines="1"
-            android:ellipsize="end"/>
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/tvWidgetDaysLeft"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_success"
-            android:textSize="11.5sp"
-            android:textStyle="bold"/>
-
+            android:textColor="#10B981"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
     </LinearLayout>
 
-    <!-- Divider -->
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#1AFFFFFF"
-        android:layout_marginBottom="6dp"
-        android:importantForAccessibility="no" />
-
-    <!-- Latest Notice -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="LATEST NOTICE"
-        android:textColor="@color/cm_text_secondary"
-        android:textSize="8.5sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.15"
-        android:layout_marginBottom="2dp"/>
-
+    <!-- Compact Latest Notice Card -->
     <LinearLayout
         android:id="@+id/widgetNoticeRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="6dp">
+        android:background="@drawable/bg_bus_widget_card"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="7dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="NOTICE"
+            android:textColor="?attr/cmTextSecondary"
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:background="@drawable/bg_toggle_container"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:layout_marginEnd="8dp" />
 
         <TextView
             android:id="@+id/tvWidgetNoticeTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="@color/cm_text_primary"
-            android:textSize="12.5sp"
+            android:layout_marginEnd="6dp"
+            android:text="No notices yet"
+            android:textColor="?attr/cmTextPrimary"
+            android:textSize="12sp"
+            android:textStyle="bold"
             android:maxLines="1"
-            android:ellipsize="end"/>
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/tvWidgetNoticeTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_primary"
-            android:textSize="11.5sp"
-            android:textStyle="bold"/>
-
+            android:textColor="?attr/cmPrimary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
     </LinearLayout>
-
-    <!-- Open app button -->
-    <Button
-        android:id="@+id/btnWidgetOpen"
-        android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:background="@drawable/bg_gradient_button"
-        android:text="Open ClassMate"
-        android:textColor="@color/cm_on_primary"
-        android:textSize="11.5sp"
-        android:layout_marginTop="2dp"/>
-
 </LinearLayout>

@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <!-- Header -->
     <LinearLayout
@@ -22,14 +22,14 @@
             android:layout_height="40dp"
             android:src="@drawable/ic_arrow_back"
             android:background="?attr/selectableItemBackgroundBorderless"
-            app:tint="@color/cm_primary"/>
+            app:tint="?attr/cmPrimary"/>
 
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Create New Poll"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="18sp"
             android:textStyle="bold"
             android:layout_marginStart="12dp"/>
@@ -52,11 +52,11 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
+                app:strokeColor="?attr/cmBorder"
                 android:layout_marginBottom="24dp">
 
                 <LinearLayout
@@ -69,7 +69,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="POLL QUESTION"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.1"
@@ -80,7 +80,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="What's on your mind?"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textColorHint="#445577"
                         android:background="@android:color/transparent"
                         android:inputType="textCapSentences|textMultiLine"
@@ -95,7 +95,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="POLL OPTIONS"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -116,7 +116,7 @@
                 android:layout_gravity="center_horizontal"
                 android:background="@drawable/bg_badge_purple"
                 android:text="+ Add Option"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textAllCaps="false"
                 android:paddingHorizontal="24dp"
                 android:layout_marginTop="8dp"
@@ -125,11 +125,11 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
+                app:strokeColor="?attr/cmBorder"
                 android:layout_marginBottom="24dp">
 
                 <LinearLayout
@@ -149,7 +149,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Multiple answers"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -158,7 +158,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:text="Students can choose more than one option."
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -166,7 +166,7 @@
                         android:id="@+id/switchMultipleAnswers"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:buttonTint="@color/cm_primary" />
+                        android:buttonTint="?attr/cmPrimary" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -174,11 +174,11 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border"
+                app:strokeColor="?attr/cmBorder"
                 android:layout_marginBottom="24dp">
 
                 <LinearLayout
@@ -191,7 +191,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="EXPIRATION"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.1"
@@ -209,8 +209,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="1h"
-                            android:textColor="@color/cm_text_primary"
-                            android:buttonTint="@color/cm_primary"/>
+                            android:textColor="?attr/cmTextPrimary"
+                            android:buttonTint="?attr/cmPrimary"/>
 
                         <RadioButton
                             android:id="@+id/rb6Hours"
@@ -218,8 +218,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="6h"
-                            android:textColor="@color/cm_text_primary"
-                            android:buttonTint="@color/cm_primary"/>
+                            android:textColor="?attr/cmTextPrimary"
+                            android:buttonTint="?attr/cmPrimary"/>
 
                         <RadioButton
                             android:id="@+id/rb24Hours"
@@ -227,9 +227,9 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="24h"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:checked="true"
-                            android:buttonTint="@color/cm_primary"/>
+                            android:buttonTint="?attr/cmPrimary"/>
 
                         <RadioButton
                             android:id="@+id/rb48Hours"
@@ -237,8 +237,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="48h"
-                            android:textColor="@color/cm_text_primary"
-                            android:buttonTint="@color/cm_primary"/>
+                            android:textColor="?attr/cmTextPrimary"
+                            android:buttonTint="?attr/cmPrimary"/>
                     </RadioGroup>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -250,7 +250,7 @@
         android:id="@+id/progressBar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:indeterminateTint="@color/cm_primary"
+        android:indeterminateTint="?attr/cmPrimary"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/btnPublish"
         app:layout_constraintStart_toStartOf="parent"
@@ -263,7 +263,7 @@
         android:layout_height="60dp"
         android:background="@drawable/bg_gradient_button"
         android:text="🚀 Create Poll"
-        android:textColor="@color/cm_on_primary"
+        android:textColor="?attr/cmOnPrimary"
         android:textSize="16sp"
         android:textStyle="bold"
         android:layout_margin="16dp"

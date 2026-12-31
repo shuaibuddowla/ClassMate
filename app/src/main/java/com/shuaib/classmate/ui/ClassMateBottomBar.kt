@@ -117,13 +117,11 @@ fun ClassMateFloatingNavigationBar(
     val view = androidx.compose.ui.platform.LocalView.current
     val haptic = LocalHapticFeedback.current
 
-    // Instagram solid monochrome palette
+    // Telegram-inspired frosted glass translucent bottom bar
     val activeColor = if (isDark) Color(0xFFFFFFFF) else Color(0xFF18181B)
     val inactiveColor = if (isDark) Color(0xFFA1A1AA) else Color(0xFF71717A)
-    // Instagram solid 100% opaque bottom bar
-    val barBg = if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
-    // Instagram 1px hairline divider shadow line
-    val topBorderColor = if (isDark) Color(0xFF262626) else Color(0xFFDBDBDB)
+    val barBg = if (isDark) Color(0xDC0A0F1A) else Color(0xE0FFFFFF)
+    val topBorderColor = if (isDark) Color(0x33FFFFFF) else Color(0x1F0F172A)
     val badgeDotColor = Color(0xFFFF3040)
 
     // Quick actions sheet state
@@ -307,21 +305,35 @@ fun ClassMateFloatingNavigationBar(
                                         modifier = Modifier.size(27.dp)
                                     )
 
-                                    // Instagram Notification Red Dot at top-right
+                                    // Telegram-style unread badge: animated count pill for NavBadge.Count, crisp dot for NavBadge.Dot
                                     val badge = badges[tab]
                                     if (badge != null && !isSelected) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .offset(x = 2.dp, y = (-2).dp)
-                                                .size(7.dp)
-                                                .border(
-                                                    width = 1.5.dp,
-                                                    color = barBg,
-                                                    shape = CircleShape
+                                        when (badge) {
+                                            is NavBadge.Count -> if (badge.count > 0) {
+                                                com.shuaib.classmate.ui.design.TgBadgeCount(
+                                                    count = badge.count,
+                                                    containerColor = badgeDotColor,
+                                                    contentColor = Color.White,
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .offset(x = 8.dp, y = (-5).dp)
                                                 )
-                                                .background(badgeDotColor, CircleShape)
-                                        )
+                                            }
+                                            NavBadge.Dot -> {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .offset(x = 2.dp, y = (-2).dp)
+                                                        .size(7.dp)
+                                                        .border(
+                                                            width = 1.5.dp,
+                                                            color = barBg,
+                                                            shape = CircleShape
+                                                        )
+                                                        .background(badgeDotColor, CircleShape)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

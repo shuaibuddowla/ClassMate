@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- C:/Users/USER/AndroidStudioProjects/ClassMate/app/src/main/res/anim/slide_out_right.xml -->
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@anim/tg_ease_out_quint"
+    android:shareInterpolator="true">
     <translate
-        android:duration="350"
+        android:duration="320"
         android:fromXDelta="0%"
-        android:interpolator="@android:anim/accelerate_interpolator"
         android:toXDelta="100%" />
     <alpha
-        android:duration="350"
+        android:duration="220"
         android:fromAlpha="1.0"
-        android:toAlpha="0.0" />
+        android:toAlpha="0.92" />
 </set>

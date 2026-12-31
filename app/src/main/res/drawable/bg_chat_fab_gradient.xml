@@ -4,7 +4,7 @@
     <gradient
         android:angle="135"
         android:endColor="#2563EB"
-        android:startColor="@color/cm_primary" />
+        android:startColor="?attr/cmPrimary" />
     <size
         android:width="56dp"
         android:height="56dp" />

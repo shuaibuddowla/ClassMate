@@ -923,6 +923,18 @@ class MainActivity : AppCompatActivity() {
                 "notices" -> showMainTab(R.id.nav_notices)
                 "polls" -> showMainTab(R.id.nav_notices)
                 "timetable" -> showMainTab(R.id.nav_timetable)
+                "bus_schedule" -> {
+                    com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = true
+                    showMainTab(R.id.nav_timetable)
+                    binding.mainViewPager.post {
+                        if (com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode) {
+                            findViewById<android.view.View>(R.id.btnToggleBus)?.let { btn ->
+                                com.shuaib.classmate.widget.BusScheduleWidget.pendingOpenBusMode = false
+                                btn.performClick()
+                            }
+                        }
+                    }
+                }
                 "pdf_library" -> showMainTab(R.id.nav_pdf)
             }
         }

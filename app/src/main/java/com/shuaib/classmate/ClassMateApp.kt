@@ -58,6 +58,7 @@ class ClassMateApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.init(this)
         UpdateNotifications.createChannel(this)
         val prefs = AppPreferences(this)
         if (prefs.pendingMandatoryVersionCode() <= BuildConfig.VERSION_CODE)
@@ -83,7 +84,11 @@ class ClassMateApp : Application() {
             override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
-            override fun onActivityDestroyed(activity: Activity) = Unit
+            override fun onActivityDestroyed(activity: Activity) {
+                com.shuaib.classmate.ui.ClassMateHamburgerSheet.clearIfHost(activity)
+                com.shuaib.classmate.ui.ClassMateStartupPrompts.clearIfHost(activity)
+                com.shuaib.classmate.ui.ClassMateWelcomeComposeDialog.clearIfHost(activity)
+            }
         })
         CoroutineScope(Dispatchers.IO).launch {
             runCatching { UpdateCoordinator.schedule(this@ClassMateApp) }

@@ -3,7 +3,7 @@
     <item android:state_checked="true">
         <shape>
             <corners android:radius="20dp" />
-            <solid android:color="@color/cm_primary" />
+            <solid android:color="?attr/cmPrimary" />
         </shape>
     </item>
     <item>

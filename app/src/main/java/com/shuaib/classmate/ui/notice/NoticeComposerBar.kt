@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shuaib.classmate.R
 import com.shuaib.classmate.ui.assessment.PlusJakartaBold
+import com.shuaib.classmate.ui.design.TelegramMotionTokens
 
 /**
  * Voice-reactive, layout-stable audio level meter for real-time voice recording.
@@ -76,7 +77,7 @@ fun PremiumVoiceRecordingWaveform(
             val targetH = minHeightDp + (maxHeightDp - minHeightDp) * (clampedAmp * weight)
             val animatedH by animateFloatAsState(
                 targetValue = targetH,
-                animationSpec = tween(durationMillis = 95, easing = FastOutSlowInEasing),
+                animationSpec = tween(durationMillis = 80, easing = TelegramMotionTokens.EaseOutQuart),
                 label = "voiceBar$i"
             )
 
@@ -113,7 +114,7 @@ fun GlowingRecordingDot(
         initialValue = 0.45f,
         targetValue = 0.12f,
         animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
+            animation = tween(720, easing = TelegramMotionTokens.EaseOutQuint),
             repeatMode = RepeatMode.Reverse
         ),
         label = "haloAlpha"

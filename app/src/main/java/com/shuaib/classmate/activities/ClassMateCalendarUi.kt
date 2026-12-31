@@ -22,12 +22,20 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
+data class CalendarClassRow(
+    val time: String,
+    val course: String,
+    val room: String = "",
+    val cancelled: Boolean = false
+)
+
 /** Shared university calendar. All event content comes from Supabase or its last sync. */
 internal class ClassMateCalendarUi(
     private val activity: AppCompatActivity,
     private val scope: CoroutineScope,
     private val data: ClassMateCalendarData,
     private val owner: () -> Boolean,
+    private val classesForDate: ((LocalDate) -> List<CalendarClassRow>)? = null,
 ) {
     val scroll = ScrollView(activity).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
     private val panel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(6), dp(16), dp(128)) }
@@ -143,6 +151,66 @@ internal class ClassMateCalendarUi(
         val eventList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val eventSurface = surface().apply { addView(eventList) }
         if (visible.isNotEmpty()) panel.addView(eventSurface, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+
+        if (selected != null && selectedClosure == null && classesForDate != null) {
+            val dayClasses = classesForDate.invoke(selected!!)
+            if (dayClasses.isNotEmpty()) {
+                val classHeading = LinearLayout(activity).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(2), dp(16), dp(2), dp(6))
+                }
+                classHeading.addView(
+                    label("Classes (${dayClasses.size})", 15f, true),
+                    LinearLayout.LayoutParams(0, -2, 1f)
+                )
+                panel.addView(classHeading)
+
+                val classList = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+                val classSurface = surface().apply { addView(classList) }
+                dayClasses.forEachIndexed { idx, cls ->
+                    if (idx > 0) {
+                        classList.addView(
+                            View(activity).apply { setBackgroundColor(color(R.color.cm_calendar_border)) },
+                            LinearLayout.LayoutParams(-1, dp(1)).apply { leftMargin = dp(16); rightMargin = dp(16) }
+                        )
+                    }
+                    val row = LinearLayout(activity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(16), dp(12), dp(16), dp(12))
+                    }
+                    val topLine = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
+                    topLine.addView(
+                        label(cls.course, 14f, true).apply {
+                            if (cls.cancelled) setTextColor(color(R.color.cm_calendar_closed))
+                        },
+                        LinearLayout.LayoutParams(0, -2, 1f)
+                    )
+                    if (cls.cancelled) {
+                        topLine.addView(
+                            label("Cancelled", 11f, true).apply {
+                                setTextColor(color(R.color.cm_calendar_closed))
+                            }
+                        )
+                    }
+                    row.addView(topLine)
+                    val meta = buildString {
+                        append(cls.time)
+                        if (cls.room.isNotBlank() && cls.room != "null") {
+                            append(" · ")
+                            append(if (cls.room.firstOrNull()?.isDigit() == true) "Room ${cls.room}" else cls.room)
+                        }
+                    }
+                    row.addView(
+                        label(meta, 12f).apply {
+                            setTextColor(color(R.color.cm_calendar_muted))
+                            setPadding(0, dp(3), 0, 0)
+                        }
+                    )
+                    classList.addView(row)
+                }
+                panel.addView(classSurface, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            }
+        }
         val surfaceColor = color(R.color.cm_surface)
         visible.sortedBy { it.start }.groupBy { it.title }.entries.forEachIndexed { index, (title, group) ->
             if (index > 0) eventList.addView(View(activity).apply { setBackgroundColor(color(R.color.cm_calendar_border)) }, LinearLayout.LayoutParams(-1, dp(1)).apply { leftMargin = dp(16); rightMargin = dp(16) })

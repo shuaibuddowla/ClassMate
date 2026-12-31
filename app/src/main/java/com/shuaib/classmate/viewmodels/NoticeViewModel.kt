@@ -63,8 +63,10 @@ class NoticeViewModel(application: Application) : AndroidViewModel(application) 
                 runCatching { repository.syncFromSupabase(batch) }
                     .onFailure { android.util.Log.w("NoticeViewModel", "V2 notice refresh failed", it) }
                 repository.syncFromFirestore(batch, Source.SERVER)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("NoticeViewModel", "Notice refresh failed", e)
             } finally {
                 _isRefreshing.value = false
             }

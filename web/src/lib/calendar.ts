@@ -22,8 +22,8 @@ export function scopesFor(date: string, events: Row[]) {
 }
 export function busKind(date: string, events: Row[], weekendDays: number[] = [4, 5]) {
   const scopes = scopesFor(date, events);
-  if (scopes.has("university")) return "closed";
   if (scopes.has("working_day")) return "office_open";
+  if (scopes.has("university") || scopes.has("classes")) return "closed";
   return (weekendDays && weekendDays.length ? weekendDays : [4, 5]).includes(parseDate(date).getDay()) ? "closed" : "office_open";
 }
 export function classesClosed(date: string, events: Row[], weekendDays: number[] = [4, 5]) {

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Runtime semantic theme attributes for full-app palette switching -->
+    <attr name="cmBg" format="color" />
+    <attr name="cmBgSecondary" format="color" />
+    <attr name="cmSurface" format="color" />
+    <attr name="cmSurfaceElevated" format="color" />
+    <attr name="cmSurfaceGlass" format="color" />
+    <attr name="cmCard" format="color" />
+    <attr name="cmCardAlt" format="color" />
+
+    <attr name="cmTextPrimary" format="color" />
+    <attr name="cmTextSecondary" format="color" />
+    <attr name="cmTextMuted" format="color" />
+    <attr name="cmTextDisabled" format="color" />
+    <attr name="cmTextInverse" format="color" />
+
+    <attr name="cmBorder" format="color" />
+    <attr name="cmBorderStrong" format="color" />
+    <attr name="cmDivider" format="color" />
+
+    <attr name="cmPrimary" format="color" />
+    <attr name="cmPrimaryLight" format="color" />
+    <attr name="cmPrimaryDark" format="color" />
+    <attr name="cmPrimaryContainer" format="color" />
+    <attr name="cmPrimarySoft" format="color" />
+    <attr name="cmOnPrimary" format="color" />
+</resources>

@@ -41,7 +41,7 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
         val assessmentReminder = inputData.getString("kind") == "assessment_reminder"
         val noticeUpdated = inputData.getString("kind") == "notice_updated"
         val noticeDeleted = inputData.getString("kind") == "notice_deleted"
-        if (identity == null || (!release && !blood && identity.optString("role") == "student" && identity.optString("batch_id") != inputData.getString("batch_id"))) {
+        if (identity == null || (!release && !blood && identity.getString("role") == "student" && identity.getString("batch_id") != inputData.getString("batch_id"))) {
             try {
                 identity = ClassMateAuthApi.initializeProfile()
                 if (identity != null) ClassMateAuthApi.saveNotificationIdentity(identity)
@@ -55,12 +55,12 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
             "attendance_marked"
         )
         val targetRecipient = inputData.getString("recipient_id")
-        if (isTargetedPersonal && !targetRecipient.isNullOrBlank() && targetRecipient != identity.optString("id")) {
+        if (isTargetedPersonal && !targetRecipient.isNullOrBlank() && targetRecipient != identity.getString("id")) {
             return Result.success()
         }
         if (!ClassMatePushPolicy.addressedToCurrentUser(inputData.getString("project_ref"),inputData.getString("recipient_id"),
-                inputData.getString("batch_id"),release || blood,expectedProject,identity.optString("id"),identity.optString("verification_status"),
-                identity.optString("role"),identity.optString("batch_id"))) return Result.success()
+                inputData.getString("batch_id"),release || blood,expectedProject,identity.getString("id"),identity.getString("verification_status"),
+                identity.getString("role"),identity.getString("batch_id"))) return Result.success()
         if (release && (inputData.getString("version_code")?.toLongOrNull() ?: 0L) <= BuildConfig.VERSION_CODE) return Result.success()
         var bloodDetails:JSONObject?=null
         if(blood) {
@@ -75,7 +75,7 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
             val targetId = inputData.getString("record_id")
             if (!targetId.isNullOrBlank()) {
                 manager.cancel(targetId.hashCode())
-                val batchId = inputData.getString("batch_id") ?: identity.optString("batch_id")
+                val batchId = inputData.getString("batch_id") ?: identity.getString("batch_id")
                 val groupKey = "classmate_group_batch_${batchId.ifBlank { "general" }}"
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     val remainingInGroup = manager.activeNotifications.count {
@@ -176,7 +176,7 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
             assessmentReminder && asmtId.isNotBlank() -> "${asmtId}_$reminderType"
             else -> inputData.getString("record_id")
         }
-        val ledger = ClassMatePushLedger(context, identity.optString("id"))
+        val ledger = ClassMatePushLedger(context, identity.getString("id"))
         val isActiveNoticeForUpdate = if (noticeUpdated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val recId = inputData.getString("record_id")
             !recId.isNullOrBlank() && manager.activeNotifications.any { it.id == recId.hashCode() }
@@ -212,7 +212,7 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
                     }
                     blood -> Intent(context,com.shuaib.classmate.activities.ClassMateBloodActivity::class.java).putExtra("request_id",key)
                     fund -> Intent(context,com.shuaib.classmate.activities.ClassMateBatchFundActivity::class.java).apply {
-                        putExtra("batch_id", inputData.getString("batch_id") ?: identity.optString("batch_id"))
+                        putExtra("batch_id", inputData.getString("batch_id") ?: identity.getString("batch_id"))
                         if (inputData.getString("kind") == "batch_fund_reminder") {
                             putExtra("open_payers", true)
                         }
@@ -244,7 +244,7 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
                     ?: if (isPollPush) "Tap Vote to cast your vote on this poll" else "New class update available"
                 val formattedTitle = com.shuaib.classmate.activities.ClassMateNoticeText.parseMarkup(context, rawTitle, isForNotification = true)
                 val formattedBody = com.shuaib.classmate.activities.ClassMateNoticeText.parseMarkup(context, rawBody, isForNotification = true)
-                val batchId = inputData.getString("batch_id") ?: identity.optString("batch_id")
+                val batchId = inputData.getString("batch_id") ?: identity.getString("batch_id")
                 val groupKey = if (blood) "classmate_group_blood" else "classmate_group_batch_${batchId.ifBlank { "general" }}"
                 val builder = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_classmate_notification)
                     .setColor(0xFF3B82F6.toInt()).setContentTitle(formattedTitle)
@@ -263,7 +263,7 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
                     val volunteerIntent=Intent(intent).putExtra("volunteer_now",true)
                     val volunteer=PendingIntent.getActivity(context,(key+"donate").hashCode(),volunteerIntent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                     if(bloodDetails?.optBoolean("can_donate")==true) builder.addAction(R.drawable.ic_classmate_notification,"I can donate",volunteer)
-                    bloodDetails?.optString("attendant_phone")?.takeIf { it.matches(Regex("\\+[1-9][0-9]{7,14}")) }?.let { phone ->
+                    bloodDetails?.getString("attendant_phone")?.takeIf { it.matches(Regex("\\+[1-9][0-9]{7,14}")) }?.let { phone ->
                         val call=PendingIntent.getActivity(context,(key+"call").hashCode(),Intent(Intent.ACTION_DIAL,android.net.Uri.parse("tel:$phone")),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                         builder.addAction(R.drawable.ic_classmate_notification,"Call attendant",call)
                     }
@@ -347,7 +347,7 @@ class ClassMatePushWorker(context: Context, params: WorkerParameters) : Coroutin
         if(release) UpdateCoordinator.enqueueReleaseCheck(context)
         if(!release) {
             com.shuaib.classmate.activities.ClassMateUnreadActivity.changed()
-            val batch = inputData.getString("batch_id") ?: identity.optString("batch_id")
+            val batch = inputData.getString("batch_id") ?: identity.getString("batch_id")
             if (!batch.isNullOrBlank()) {
                 runCatching {
                     com.shuaib.classmate.repositories.AssessmentRepository.getInstance(context).refreshFromRemote(batch)

@@ -4,7 +4,7 @@
 export function OrbitLogo() {
   return (
     <div className="classmate-logo-mark">
-      <img src="/logo.png" alt="ClassMate" width={112} height={112} />
+      <img src="/logo.png?v=2" alt="ClassMate" width={112} height={112} />
     </div>
   );
 }

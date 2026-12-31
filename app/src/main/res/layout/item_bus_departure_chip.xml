@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:textSize="11sp"
         android:textStyle="bold"
-        android:textColor="@color/cm_text_primary" />
+        android:textColor="?attr/cmTextPrimary" />
 
     <TextView
         android:id="@+id/tvChipNextBadge"

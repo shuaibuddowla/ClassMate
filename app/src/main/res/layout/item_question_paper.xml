@@ -24,7 +24,7 @@
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_result"
-            app:tint="@color/cm_on_primary" />
+            app:tint="?attr/cmOnPrimary" />
     </FrameLayout>
 
     <!-- Info -->
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="14sp"
             android:textStyle="bold"
             tools:text="Final Exam 2023 — CSE-201" />
@@ -60,7 +60,7 @@
                 android:background="@drawable/bg_library_badge_red"
                 android:paddingHorizontal="7dp"
                 android:paddingVertical="2dp"
-                android:textColor="@color/cm_on_primary"
+                android:textColor="?attr/cmOnPrimary"
                 android:textSize="9sp"
                 android:textStyle="bold"
                 tools:text="FINAL" />
@@ -73,7 +73,7 @@
                 android:background="@drawable/bg_library_badge_blue"
                 android:paddingHorizontal="7dp"
                 android:paddingVertical="2dp"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="9sp"
                 android:textStyle="bold"
                 tools:text="2023" />
@@ -99,7 +99,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:textSize="10.5sp"
             tools:text="By Admin · 3 days ago" />
     </LinearLayout>
@@ -115,7 +115,7 @@
         android:minWidth="52dp"
         android:paddingHorizontal="10dp"
         android:text="Open"
-        android:textColor="@color/cm_on_primary"
+        android:textColor="?attr/cmOnPrimary"
         android:textSize="10.5sp"
         android:textStyle="bold" />
 

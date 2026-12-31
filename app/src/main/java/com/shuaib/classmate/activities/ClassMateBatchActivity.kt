@@ -49,6 +49,10 @@ class ClassMateBatchActivity : AppCompatActivity() {
 
         setContentView(container)
 
+        window.decorView.post {
+            com.shuaib.classmate.ui.design.TelegramSwipeBack.attach(this)
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
             val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())

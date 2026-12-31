@@ -22,7 +22,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Dues Tracker"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -31,7 +31,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Track batchmates' contributions &amp; dues by campaign."
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="12.5sp"
         android:layout_marginTop="2dp" />
 
@@ -79,7 +79,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Orientation"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="15.5sp"
                 android:textStyle="bold"
                 android:singleLine="true"
@@ -155,7 +155,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="৳ 28,000 Collected"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -184,9 +184,9 @@
         app:boxCornerRadiusTopEnd="16dp"
         app:boxCornerRadiusBottomStart="16dp"
         app:boxCornerRadiusBottomEnd="16dp"
-        app:boxStrokeColor="@color/cm_border"
+        app:boxStrokeColor="?attr/cmBorder"
         app:startIconDrawable="@drawable/ic_search_modern"
-        app:startIconTint="@color/cm_text_secondary"
+        app:startIconTint="?attr/cmTextSecondary"
         app:endIconMode="clear_text">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -196,7 +196,7 @@
             android:hint="Search by name or student ID"
             android:singleLine="true"
             android:textSize="13sp"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Segmented Filter Pills (Unpaid / Paid / All) -->

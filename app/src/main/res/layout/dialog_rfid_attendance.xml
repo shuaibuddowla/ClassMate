@@ -58,7 +58,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="My Attendance"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Select a course to view previous records"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -78,7 +78,7 @@
                 android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_close"
-                app:tint="@color/cm_text_muted"
+                app:tint="?attr/cmTextMuted"
                 android:contentDescription="Close" />
         </LinearLayout>
 
@@ -90,8 +90,8 @@
             android:layout_marginTop="12dp"
             app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/cm_card"
-            app:strokeColor="@color/cm_border"
+            app:cardBackgroundColor="?attr/cmCard"
+            app:strokeColor="?attr/cmBorder"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -107,7 +107,7 @@
                     android:padding="4dp"
                     android:background="@drawable/bg_segmented_container"
                     android:src="@drawable/ic_rfid_signal"
-                    app:tint="@color/cm_primary"
+                    app:tint="?attr/cmPrimary"
                     android:importantForAccessibility="no" />
 
                 <LinearLayout
@@ -122,7 +122,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="ClassMate Smart Card"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -132,7 +132,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
                         android:text="Checking card status..."
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
@@ -211,7 +211,7 @@
                 android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_close"
-                app:tint="@color/cm_text_muted"
+                app:tint="?attr/cmTextMuted"
                 android:contentDescription="Close" />
         </LinearLayout>
 
@@ -226,7 +226,7 @@
                 android:id="@+id/tvTableCourseTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 tools:text="Computer Organization &amp; Architecture" />
@@ -236,7 +236,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="12.5sp"
                 tools:text="CSE 2105 · Daily Attendance Log" />
         </LinearLayout>
@@ -247,7 +247,7 @@
             android:layout_height="1dp"
             android:layout_marginTop="12dp"
             android:layout_marginBottom="8dp"
-            android:background="@color/cm_border" />
+            android:background="?attr/cmBorder" />
 
         <!-- Minimal Day-wise Table Container -->
         <androidx.core.widget.NestedScrollView

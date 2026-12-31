@@ -118,21 +118,18 @@ class ClassMateCourseFilesActivity : AppCompatActivity() {
     }
 
     private fun setupSearch() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun afterTextChanged(s: Editable?) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                search = s?.toString()?.trim().orEmpty()
-                binding.ivClearSearch.isVisible = search.isNotBlank()
+        com.shuaib.classmate.ui.search.ClassMateSearchUi.attach(
+            container = binding.searchContainer,
+            input = binding.etSearch,
+            icon = binding.ivSearchIcon,
+            clearButton = binding.ivClearSearch,
+            onQueryChanged = { raw ->
+                search = raw.trim()
                 if (::adapter.isInitialized) {
                     showFiles()
                 }
             }
-        })
-
-        binding.ivClearSearch.applyClickAnimation {
-            binding.etSearch.setText("")
-        }
+        )
     }
 
     private fun setupRecyclerView() {

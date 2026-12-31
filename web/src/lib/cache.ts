@@ -44,6 +44,12 @@ export function clearAcademic() {
   for (const key of Object.keys(localStorage))
     if (key.startsWith(PREFIX)) localStorage.removeItem(key);
 }
+export function clearAcademicForUser(user: string) {
+  const userPrefix = `${PREFIX}${user}:`;
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith(userPrefix)) localStorage.removeItem(key);
+  localStorage.removeItem(`classmate:batch:${user}`);
+}
 export function stripContacts(profile: Row) {
   const { mobile_number, home_town, blood_group, current_residence, ...safe } =
     profile;

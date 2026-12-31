@@ -57,7 +57,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -70,7 +70,7 @@
                     android:paddingHorizontal="5dp"
                     android:paddingVertical="1dp"
                     android:text="Author"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="9.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -82,7 +82,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:lineSpacingExtra="2dp"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -99,7 +99,7 @@
                 android:id="@+id/tvTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11sp" />
 
             <TextView
@@ -109,7 +109,7 @@
                 android:layout_marginStart="12dp"
                 android:background="?attr/selectableItemBackground"
                 android:text="Like"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 
@@ -120,7 +120,7 @@
                 android:layout_marginStart="12dp"
                 android:background="?attr/selectableItemBackground"
                 android:text="Reply"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 
@@ -141,14 +141,14 @@
                     android:layout_width="10dp"
                     android:layout_height="10dp"
                     android:src="@drawable/ic_heart_filled"
-                    app:tint="@color/cm_primary" />
+                    app:tint="?attr/cmPrimary" />
 
                 <TextView
                     android:id="@+id/tvLikeCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="3dp"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>

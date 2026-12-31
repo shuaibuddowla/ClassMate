@@ -76,37 +76,30 @@ object AssessmentColors {
     }
 
     @Composable
-    fun screenBackgroundColor(dark: Boolean = isSystemInDarkTheme()): Color {
-        return if (dark) Color(0xFF0A0F1D) else Color(0xFFF8FAFC)
-    }
+    fun screenBackgroundColor(dark: Boolean = isSystemInDarkTheme()): Color =
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(dark).bg
 
     @Composable
-    fun surfaceColor(dark: Boolean = isSystemInDarkTheme()): Color {
-        return if (dark) Color(0xFF131A2A) else Color(0xFFFFFFFF)
-    }
+    fun surfaceColor(dark: Boolean = isSystemInDarkTheme()): Color =
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(dark).surface
 
     @Composable
-    fun elevatedSurfaceColor(dark: Boolean = isSystemInDarkTheme()): Color {
-        return if (dark) Color(0xFF141D30) else Color(0xFFF8FAFC)
-    }
+    fun elevatedSurfaceColor(dark: Boolean = isSystemInDarkTheme()): Color =
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(dark).surfaceElevated
 
     @Composable
-    fun cardBorderColor(dark: Boolean = isSystemInDarkTheme()): Color {
-        return if (dark) Color(0x28FFFFFF) else Color(0x14000000)
-    }
+    fun cardBorderColor(dark: Boolean = isSystemInDarkTheme()): Color =
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(dark).border.copy(alpha = if (dark) 0.45f else 0.35f)
 
     @Composable
-    fun primaryTextColor(dark: Boolean = isSystemInDarkTheme()): Color {
-        return if (dark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
-    }
+    fun primaryTextColor(dark: Boolean = isSystemInDarkTheme()): Color =
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(dark).textPrimary
 
     @Composable
-    fun secondaryTextColor(dark: Boolean = isSystemInDarkTheme()): Color {
-        return if (dark) Color(0xFF94A3B8) else Color(0xFF64748B)
-    }
+    fun secondaryTextColor(dark: Boolean = isSystemInDarkTheme()): Color =
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(dark).textSecondary
 
     @Composable
-    fun tertiaryTextColor(dark: Boolean = isSystemInDarkTheme()): Color {
-        return if (dark) Color(0xFF64748B) else Color(0xFF94A3B8)
-    }
+    fun tertiaryTextColor(dark: Boolean = isSystemInDarkTheme()): Color =
+        com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(dark).textMuted
 }

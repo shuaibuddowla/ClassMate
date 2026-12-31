@@ -182,9 +182,16 @@ internal object ClassMateTeachersDialog {
             rv.visibility = if (filteredList.isEmpty()) View.GONE else View.VISIBLE
         }
 
-        etSearch.doAfterTextChanged {
-            applyFilter(it?.toString().orEmpty())
-        }
+        val teachersSearchContainer = view.findViewById<View>(R.id.teachersSearchContainer)
+        val ivSearchTeachersIcon = view.findViewById<ImageView>(R.id.ivSearchTeachersIcon)
+        val ivClearTeachersSearch = view.findViewById<ImageView>(R.id.ivClearTeachersSearch)
+        com.shuaib.classmate.ui.search.ClassMateSearchUi.attach(
+            container = teachersSearchContainer,
+            input = etSearch,
+            icon = ivSearchTeachersIcon,
+            clearButton = ivClearTeachersSearch,
+            onQueryChanged = { applyFilter(it) }
+        )
 
         // Fetch teachers data
         scope.launch {

@@ -47,6 +47,30 @@ object ThemeColors {
         }
     }
 
+    /**
+     * Switches theme mode with a subtle Telegram-inspired haptic + smooth fade transition
+     * instead of a harsh instantaneous blink.
+     */
+    fun applyThemeModeSmoothly(activity: android.app.Activity, mode: String) {
+        val decor = activity.window?.decorView
+        decor?.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        if (decor != null) {
+            decor.animate()
+                .alpha(0.88f)
+                .setDuration(90L)
+                .setInterpolator(com.shuaib.classmate.ui.design.TelegramMotionTokens.viewEaseOutQuart)
+                .withEndAction {
+                    applyThemeMode(activity, mode)
+                    @Suppress("DEPRECATION")
+                    activity.overridePendingTransition(R.anim.fade_in, R.anim.fade_out)
+                    decor.alpha = 1f
+                }
+                .start()
+        } else {
+            applyThemeMode(activity, mode)
+        }
+    }
+
     fun get(context: Context, @ColorRes colorRes: Int): Int =
         ContextCompat.getColor(context, colorRes)
 

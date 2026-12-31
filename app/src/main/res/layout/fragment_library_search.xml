@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_bg">
+    android:background="?attr/cmBg">
 
 
     <com.shuaib.classmate.ui.StarfieldView
@@ -42,15 +42,17 @@
                     android:layout_gravity="center"
                     android:contentDescription="Back"
                     android:src="@drawable/ic_arrow_back"
-                    app:tint="@color/cm_text_primary" />
+                    app:tint="?attr/cmTextPrimary" />
             </FrameLayout>
 
-            <FrameLayout
+            <LinearLayout
                 android:id="@+id/searchContainer"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
-                android:background="@drawable/bg_library_search_container"
+                android:background="@drawable/bg_cm_search_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:paddingStart="16dp"
                 android:paddingEnd="8dp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -59,39 +61,53 @@
                 app:layout_constraintTop_toTopOf="parent">
 
                 <ImageView
-                    android:layout_width="21dp"
-                    android:layout_height="21dp"
-                    android:layout_gravity="center_vertical|start"
+                    android:id="@+id/ivLibrarySearchIcon"
+                    android:layout_width="19dp"
+                    android:layout_height="19dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_search_modern"
-                    app:tint="@color/cm_text_secondary" />
+                    app:tint="@color/cm_search_icon_idle" />
 
                 <EditText
                     android:id="@+id/etSearch"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="32dp"
-                    android:layout_marginEnd="42dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
                     android:background="@android:color/transparent"
                     android:hint="Search PDFs, subjects, slides..."
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:maxLines="1"
-                    android:textColor="@color/cm_text_primary"
-                    android:textColorHint="@color/cm_text_secondary"
+                    android:singleLine="true"
+                    android:textColor="?attr/cmTextPrimary"
+                    android:textColorHint="?attr/cmTextDisabled"
                     android:textSize="14sp" />
 
                 <ImageView
+                    android:id="@+id/btnClearSearch"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_cm_search_chip"
+                    android:contentDescription="Clear search"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_close"
+                    android:visibility="gone"
+                    app:tint="?attr/cmTextSecondary" />
+
+                <ImageView
                     android:id="@+id/btnSearchFilter"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="center_vertical|end"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:padding="8dp"
                     android:src="@drawable/ic_filter_sliders"
-                    app:tint="@color/cm_text_secondary" />
-            </FrameLayout>
+                    app:tint="?attr/cmTextSecondary" />
+            </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <HorizontalScrollView
@@ -132,7 +148,7 @@
                     android:layout_height="29dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_search_modern"
-                    app:tint="@color/cm_text_primary" />
+                    app:tint="?attr/cmTextPrimary" />
             </FrameLayout>
 
             <TextView
@@ -143,7 +159,7 @@
                 android:fontFamily="serif"
                 android:gravity="center"
                 android:text="Search your library"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -155,7 +171,7 @@
                 android:gravity="center"
                 android:lineSpacingExtra="2dp"
                 android:text="Find PDFs, slides, notes, subjects, and lab files."
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="14sp" />
         </LinearLayout>
 

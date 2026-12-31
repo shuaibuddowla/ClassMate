@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/cm_bg">
+    android:background="?attr/cmBg">
 
     <!-- Top App Bar with safe insets -->
     <LinearLayout
@@ -16,7 +16,7 @@
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
         android:paddingVertical="12dp"
-        android:background="@color/cm_card">
+        android:background="?attr/cmCard">
 
         <ImageButton
             android:id="@+id/btnBack"
@@ -24,7 +24,7 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_arrow_back"
-            app:tint="@color/cm_text_primary"
+            app:tint="?attr/cmTextPrimary"
             android:contentDescription="Back" />
 
         <LinearLayout
@@ -39,7 +39,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Manage Attendance"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:maxLines="1"
@@ -50,7 +50,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="RFID Hardware Station &amp; Batch Records"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:textSize="12sp"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -62,7 +62,7 @@
             android:layout_height="38dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_refresh"
-            app:tint="@color/cm_text_secondary"
+            app:tint="?attr/cmTextSecondary"
             android:contentDescription="Refresh" />
 
         <ImageButton
@@ -72,7 +72,7 @@
             android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_open_external"
-            app:tint="@color/cm_text_secondary"
+            app:tint="?attr/cmTextSecondary"
             android:contentDescription="Open in Browser" />
     </LinearLayout>
 
@@ -86,8 +86,8 @@
         android:layout_marginBottom="8dp"
         app:cardCornerRadius="16dp"
         app:cardElevation="2dp"
-        app:cardBackgroundColor="@color/cm_card"
-        app:strokeColor="@color/cm_border"
+        app:cardBackgroundColor="?attr/cmCard"
+        app:strokeColor="?attr/cmBorder"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -124,7 +124,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="ESP32 RFID STATION"
-                        android:textColor="@color/cm_text_muted"
+                        android:textColor="?attr/cmTextMuted"
                         android:textSize="10.5sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.08" />
@@ -135,7 +135,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
                         android:text="Station Standby"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -148,7 +148,7 @@
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="IDLE"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -179,7 +179,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Computer Organization &amp; Architecture"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="13.5sp" />
 
                 <TextView
@@ -188,7 +188,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="Running since 10:04 AM · Ready for card taps"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11.5sp" />
             </LinearLayout>
 
@@ -239,15 +239,15 @@
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingVertical="6dp"
-        android:background="@color/cm_bg">
+        android:background="?attr/cmBg">
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="44dp"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/cm_card"
-            app:strokeColor="@color/cm_border"
+            app:cardBackgroundColor="?attr/cmCard"
+            app:strokeColor="?attr/cmBorder"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -268,7 +268,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     app:cornerRadius="10dp"
-                    app:backgroundTint="@color/cm_primary"
+                    app:backgroundTint="?attr/cmPrimary"
                     android:textColor="@android:color/white" />
 
                 <com.google.android.material.button.MaterialButton
@@ -284,7 +284,7 @@
                     android:insetBottom="0dp"
                     app:cornerRadius="10dp"
                     app:backgroundTint="@android:color/transparent"
-                    android:textColor="@color/cm_text_muted" />
+                    android:textColor="?attr/cmTextMuted" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
@@ -328,39 +328,44 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="8dp"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             tools:text="6 Courses · 18 Sessions · 84% Avg" />
 
                         <LinearLayout
+                            android:id="@+id/courseSearchContainer"
                             android:layout_width="match_parent"
-                            android:layout_height="42dp"
-                            android:background="@drawable/bg_library_search_html"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_cm_search_pill"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="12dp">
+                            android:paddingStart="14dp"
+                            android:paddingEnd="8dp">
 
                             <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
+                                android:id="@+id/ivCourseSearchIcon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
                                 android:src="@drawable/ic_search_modern"
-                                app:tint="@color/cm_text_muted"
+                                app:tint="@color/cm_search_icon_idle"
                                 android:importantForAccessibility="no" />
 
                             <EditText
                                 android:id="@+id/etCourseSearch"
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
-                                android:layout_marginHorizontal="8dp"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginEnd="6dp"
                                 android:layout_weight="1"
                                 android:background="@null"
                                 android:hint="Search course code or title..."
                                 android:imeOptions="actionSearch"
                                 android:inputType="text"
                                 android:maxLines="1"
-                                android:textColor="@color/cm_text_primary"
-                                android:textColorHint="@color/cm_text_muted"
+                                android:singleLine="true"
+                                android:textColor="?attr/cmTextPrimary"
+                                android:textColorHint="?attr/cmTextDisabled"
                                 android:textSize="13.5sp" />
 
                             <ImageView
@@ -370,7 +375,7 @@
                                 android:padding="3dp"
                                 android:src="@drawable/ic_close"
                                 android:visibility="gone"
-                                app:tint="@color/cm_text_muted"
+                                app:tint="?attr/cmTextMuted"
                                 android:contentDescription="Clear search" />
                         </LinearLayout>
                     </LinearLayout>
@@ -389,7 +394,7 @@
                         android:layout_marginTop="40dp"
                         android:gravity="center"
                         android:text="No courses found for this batch.\nAdd courses in Batch Administration."
-                        android:textColor="@color/cm_text_muted"
+                        android:textColor="?attr/cmTextMuted"
                         android:textSize="14sp"
                         android:visibility="gone" />
 
@@ -431,8 +436,8 @@
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="1dp"
-                    app:cardBackgroundColor="@color/cm_card"
-                    app:strokeColor="@color/cm_border"
+                    app:cardBackgroundColor="?attr/cmCard"
+                    app:strokeColor="?attr/cmBorder"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -445,7 +450,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Assign Card to Student"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
@@ -454,7 +459,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Search for a student by ID, Roll or Name, then enter the RFID Card UID."
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp" />
 
                         <!-- Step 1: Student Search / Picker -->
@@ -469,7 +474,7 @@
                             app:boxCornerRadiusBottomStart="12dp"
                             app:boxCornerRadiusTopEnd="12dp"
                             app:boxCornerRadiusTopStart="12dp"
-                            app:boxStrokeColor="@color/cm_primary">
+                            app:boxStrokeColor="?attr/cmPrimary">
 
                             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                                 android:id="@+id/actvStudentSearch"
@@ -477,7 +482,7 @@
                                 android:layout_height="wrap_content"
                                 android:completionThreshold="1"
                                 android:inputType="text"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="14sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -496,7 +501,7 @@
                                 android:id="@+id/tvSelectedStudentName"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold"
                                 tools:text="Shuaib Ahmed (CE25032)" />
@@ -506,7 +511,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="11.5sp"
                                 tools:text="Current Card: ••••7B12" />
 
@@ -517,7 +522,7 @@
                                 android:layout_height="34dp"
                                 android:layout_marginTop="6dp"
                                 android:text="Write to Physical Card"
-                                android:textColor="@color/cm_primary"
+                                android:textColor="?attr/cmPrimary"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold"
                                 android:paddingHorizontal="10dp"
@@ -526,9 +531,9 @@
                                 android:visibility="gone"
                                 app:icon="@drawable/ic_rfid_signal"
                                 app:iconSize="13dp"
-                                app:iconTint="@color/cm_primary"
+                                app:iconTint="?attr/cmPrimary"
                                 app:cornerRadius="8dp"
-                                app:strokeColor="@color/cm_primary" />
+                                app:strokeColor="?attr/cmPrimary" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnAdminRestartCard"
@@ -563,14 +568,14 @@
                             app:boxCornerRadiusBottomStart="12dp"
                             app:boxCornerRadiusTopEnd="12dp"
                             app:boxCornerRadiusTopStart="12dp"
-                            app:boxStrokeColor="@color/cm_primary">
+                            app:boxStrokeColor="?attr/cmPrimary">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etCardUid"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textCapCharacters"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="14sp" />
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -584,7 +589,7 @@
                             android:text="Save &amp; Assign Card"
                             android:textSize="14sp"
                             android:textStyle="bold"
-                            app:backgroundTint="@color/cm_primary"
+                            app:backgroundTint="?attr/cmPrimary"
                             app:cornerRadius="12dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -604,7 +609,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Batch Students &amp; Cards"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -613,7 +618,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="0 Students"
-                        android:textColor="@color/cm_text_muted"
+                        android:textColor="?attr/cmTextMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
 

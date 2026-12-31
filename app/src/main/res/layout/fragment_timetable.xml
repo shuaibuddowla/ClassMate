@@ -7,7 +7,7 @@
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
             <!-- ═══════════════════════════════════════════════════ -->
             <!-- APP BRAND HEADER (Notices Style Floating Header)       -->
@@ -47,7 +47,7 @@
                             android:layout_height="23dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_hamburger_menu"
-                            app:tint="@color/cm_text_primary" />
+                            app:tint="?attr/cmTextPrimary" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -67,7 +67,7 @@
                             android:fontFamily="@font/plus_jakarta_sans_extrabold"
                             android:includeFontPadding="false"
                             android:text="Timetable"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="23sp"
                             android:textStyle="bold" />
 
@@ -121,7 +121,7 @@
                         android:layout_height="13dp"
                         android:layout_marginEnd="5dp"
                         android:src="@drawable/ic_add"
-                        app:tint="@color/cm_primary" />
+                        app:tint="?attr/cmPrimary" />
 
                     <TextView
                         android:id="@+id/tvAddPeriod"
@@ -129,7 +129,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/plus_jakarta_sans_bold"
                         android:text="Add Period"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -189,7 +189,7 @@
                     android:background="@android:color/transparent"
                     android:gravity="center"
                     android:text="Bus Schedule"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:maxLines="1"
@@ -208,7 +208,7 @@
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:clickable="true"
                     android:focusable="true" />
 
@@ -701,7 +701,7 @@
                     android:layout_height="wrap_content"
                     android:text="TODAY'S SCHEDULE"
                     android:fontFamily="sans-serif"
-                    android:textColor="@color/cm_text_disabled"
+                    android:textColor="?attr/cmTextDisabled"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.12"
@@ -715,7 +715,7 @@
                     android:fontFamily="sans-serif"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="3dp"
-                    android:textColor="@color/cm_primary"
+                    android:textColor="?attr/cmPrimary"
                     android:textSize="11sp"
                     android:textStyle="bold"/>
 
@@ -783,7 +783,7 @@
                     android:background="@android:color/transparent"
                     android:gravity="center"
                     android:text="🏛️ ক্যাম্পাস ➔ শহর"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:clickable="true"
@@ -797,7 +797,7 @@
                     android:background="@android:color/transparent"
                     android:gravity="center"
                     android:text="🏙️ শহর ➔ ক্যাম্পাস"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:clickable="true"
@@ -854,7 +854,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="📝 UPCOMING DEADLINES"
-                    android:textColor="@color/cm_text_disabled"
+                    android:textColor="?attr/cmTextDisabled"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.12"
@@ -907,7 +907,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/no_classes_title"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="19sp"
                     android:textStyle="bold"
                     android:gravity="center"
@@ -918,7 +918,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/enjoy_free_day"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="14sp"
                     android:gravity="center"
                     android:layout_marginTop="6dp"

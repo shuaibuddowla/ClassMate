@@ -174,6 +174,7 @@
 
     <!-- Widget -->
     <string name="widget_description">ClassMate - today\'s schedule, deadlines, and latest notices</string>
+    <string name="widget_bus_description">Live MBSTU bus schedule with next departure countdowns</string>
 
     <!-- Chat -->
     <string name="forwarded_from_format">\u21AA Forwarded from %s</string>

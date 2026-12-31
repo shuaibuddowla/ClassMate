@@ -93,6 +93,33 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Person",
+      "@id": "https://classmatebd.vercel.app/#developer",
+      "name": "Mohammad Shuaib-Ud-Dowla",
+      "url": "https://shuaibuddowla.github.io",
+      "email": "mailto:shuaibuddowla.personal@gmail.com",
+      "jobTitle": "Creator & Software Developer",
+      "description":
+        "Mohammad Shuaib-Ud-Dowla is the independent software developer who designed and built ClassMate, the smart campus companion for Mawlana Bhashani Science and Technology University (MBSTU).",
+      "affiliation": {
+        "@type": "CollegeOrUniversity",
+        "name": "Mawlana Bhashani Science and Technology University",
+        "alternateName": "MBSTU",
+      },
+      "knowsAbout": [
+        "Android Development",
+        "Next.js",
+        "Supabase",
+        "RFID Attendance Systems",
+        "ClassMate",
+      ],
+      "sameAs": [
+        "https://shuaibuddowla.github.io",
+        "https://github.com/shuaibuddowla",
+        "https://facebook.com/shuaibuddowla",
+      ],
+    },
+    {
       "@type": "WebSite",
       "@id": "https://classmatebd.vercel.app/#website",
       "name": "ClassMate",
@@ -101,6 +128,9 @@ const jsonLd = {
       "description":
         "Smart campus companion for MBSTU students and faculty: class routines, RFID attendance, academic notices, bus schedules, and study materials.",
       "inLanguage": "en-US",
+      "creator": {
+        "@id": "https://classmatebd.vercel.app/#developer",
+      },
       "publisher": {
         "@id": "https://classmatebd.vercel.app/#organization",
       },
@@ -112,7 +142,7 @@ const jsonLd = {
       "alternateName": "ClassMate MBSTU",
       "url": "https://classmatebd.vercel.app",
       "downloadUrl": "https://classmatebd.vercel.app/download",
-      "softwareVersion": "1.1.50",
+      "softwareVersion": "1.1.51",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Android 8.0+, Web, iOS",
       "description":
@@ -132,9 +162,10 @@ const jsonLd = {
       },
       "screenshot": "https://classmatebd.vercel.app/opengraph-image",
       "author": {
-        "@type": "Person",
-        "name": "Mohammad Shuaib-Ud-Dowla",
-        "url": "https://shuaibuddowla.github.io",
+        "@id": "https://classmatebd.vercel.app/#developer",
+      },
+      "creator": {
+        "@id": "https://classmatebd.vercel.app/#developer",
       },
     },
     {
@@ -153,9 +184,7 @@ const jsonLd = {
         "Course Library",
       ],
       "founder": {
-        "@type": "Person",
-        "name": "Mohammad Shuaib-Ud-Dowla",
-        "url": "https://shuaibuddowla.github.io",
+        "@id": "https://classmatebd.vercel.app/#developer",
       },
       "sameAs": [
         "https://github.com/shuaibuddowla/ClassMate",

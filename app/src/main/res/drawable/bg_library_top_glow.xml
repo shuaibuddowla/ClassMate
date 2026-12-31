@@ -3,5 +3,5 @@
     <gradient
         android:angle="270"
         android:endColor="@android:color/transparent"
-        android:startColor="@color/cm_bg_secondary" />
+        android:startColor="?attr/cmBgSecondary" />
 </shape>

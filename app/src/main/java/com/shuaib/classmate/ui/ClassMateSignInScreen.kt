@@ -16,7 +16,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -179,7 +181,8 @@ fun ClassMateSignInScreen(
             // Hero Logo + Accent Rays + Brand Header
             AnimatedVisibility(
                 visible = entered,
-                enter = fadeIn(tween(420)) + expandVertically(tween(420))
+                enter = fadeIn(tween(520, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(520, easing = FastOutSlowInEasing)) { -it / 8 }
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,11 +199,11 @@ fun ClassMateSignInScreen(
                             modifier = Modifier.fillMaxSize()
                         )
                         Image(
-                            painter = painterResource(id = R.drawable.ic_classmate_logo),
+                            painter = painterResource(id = R.drawable.ic_classmate_logo_current),
                             contentDescription = "ClassMate",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
-                                .size(88.dp)
+                                .size(84.dp)
                                 .scale(logoScale)
                         )
                     }
@@ -226,7 +229,13 @@ fun ClassMateSignInScreen(
                 }
             }
 
-            // Main Sign-In Card
+            // Main Sign-In Card (Staggered smooth entrance)
+            AnimatedVisibility(
+                visible = entered,
+                enter = fadeIn(tween(560, delayMillis = 90, easing = FastOutSlowInEasing)) +
+                    slideInVertically(tween(560, delayMillis = 90, easing = FastOutSlowInEasing)) { it / 12 } +
+                    scaleIn(initialScale = 0.97f, animationSpec = tween(560, delayMillis = 90, easing = FastOutSlowInEasing))
+            ) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = Color.White,
@@ -349,6 +358,7 @@ fun ClassMateSignInScreen(
                         FooterLink(text = "Terms of Service", onClick = onTermsClick)
                     }
                 }
+            }
             }
 
             // Status Message (Errors or Info)

@@ -48,7 +48,7 @@
                 android:id="@+id/tvTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:maxLines="2"
@@ -59,7 +59,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
@@ -67,7 +67,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/cm_divider"
+        android:background="?attr/cmDivider"
         android:layout_marginBottom="16dp" />
 
     <!-- Action Buttons -->
@@ -87,7 +87,7 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_library_outline"
-            app:tint="@color/cm_primary"
+            app:tint="?attr/cmPrimary"
             android:layout_marginEnd="16dp" />
 
         <TextView
@@ -95,7 +95,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Open Online"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -125,7 +125,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Download Offline"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -167,7 +167,7 @@
         android:layout_marginTop="8dp"
         android:background="@drawable/bg_library_row"
         android:text="Manage file  ·  Edit or delete"
-        android:textColor="@color/cm_primary"
+        android:textColor="?attr/cmPrimary"
         android:textSize="14sp"
         android:visibility="gone" />
 

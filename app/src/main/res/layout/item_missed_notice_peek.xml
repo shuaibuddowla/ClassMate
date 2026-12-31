@@ -35,7 +35,7 @@
                 android:background="@drawable/bg_peek_category_pill"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="10.5sp"
                 android:fontFamily="@font/plus_jakarta_sans_bold"
                 tools:text="GENERAL" />

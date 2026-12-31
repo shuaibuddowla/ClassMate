@@ -41,7 +41,7 @@
             android:id="@+id/tvShortcutTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -50,7 +50,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextSecondary"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -59,6 +59,6 @@
         android:layout_height="18dp"
         android:layout_marginStart="8dp"
         android:src="@drawable/ic_chevron_right"
-        app:tint="@color/cm_text_muted" />
+        app:tint="?attr/cmTextMuted" />
 
 </LinearLayout>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="sharedpref" path="classmate_assessments_store.xml" />
         <exclude domain="sharedpref" path="classmate_prefs.xml" />
         <exclude domain="sharedpref" path="classmate_auth_production.xml" />
         <exclude domain="sharedpref" path="classmate_auth_staging.xml" />
@@ -12,6 +13,7 @@
         <exclude domain="database" path="classmate-offline.db" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="sharedpref" path="classmate_assessments_store.xml" />
         <exclude domain="sharedpref" path="classmate_prefs.xml" />
         <exclude domain="sharedpref" path="classmate_auth_production.xml" />
         <exclude domain="sharedpref" path="classmate_auth_staging.xml" />

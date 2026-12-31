@@ -19,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Fund Ledger"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -29,9 +29,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        app:tabIndicatorColor="@color/cm_primary"
-        app:tabSelectedTextColor="@color/cm_primary"
-        app:tabTextColor="@color/cm_text_secondary">
+        app:tabIndicatorColor="?attr/cmPrimary"
+        app:tabSelectedTextColor="?attr/cmPrimary"
+        app:tabTextColor="?attr/cmTextSecondary">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
@@ -64,7 +64,7 @@
             android:hint="Search student, ID, or description"
             android:singleLine="true"
             android:textSize="13sp"
-            android:textColor="@color/cm_text_primary" />
+            android:textColor="?attr/cmTextPrimary" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Shimmer Skeleton Loading -->

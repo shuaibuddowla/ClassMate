@@ -10,7 +10,7 @@
     android:foreground="?attr/selectableItemBackground"
     app:cardCornerRadius="20dp"
     app:cardElevation="0dp"
-    app:cardBackgroundColor="@color/cm_surface"
+    app:cardBackgroundColor="?attr/cmSurface"
     app:strokeWidth="1dp"
     app:strokeColor="@color/cm_border_glass">
 
@@ -36,7 +36,7 @@
                 android:padding="8dp"
                 android:background="@drawable/bg_toggle_container"
                 android:src="@drawable/ic_bus"
-                app:tint="@color/cm_primary"
+                app:tint="?attr/cmPrimary"
                 android:importantForAccessibility="no" />
 
             <LinearLayout
@@ -51,7 +51,7 @@
                     android:layout_height="wrap_content"
                     android:textSize="16.5sp"
                     android:textStyle="bold"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:maxLines="1" />
 
                 <TextView
@@ -60,7 +60,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:textSize="12sp"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:maxLines="1"
                     android:visibility="gone" />
             </LinearLayout>
@@ -83,7 +83,7 @@
                     android:layout_height="13dp"
                     android:layout_marginEnd="4dp"
                     android:src="@drawable/ic_location"
-                    app:tint="@color/cm_primary"
+                    app:tint="?attr/cmPrimary"
                     android:importantForAccessibility="no" />
 
                 <TextView
@@ -93,7 +93,7 @@
                     android:text="Track"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="@color/cm_primary" />
+                    android:textColor="?attr/cmPrimary" />
             </LinearLayout>
         </LinearLayout>
 
@@ -126,7 +126,7 @@
                     android:text="Campus → City"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
 
                 <TextView
                     android:id="@+id/tvCampusStatusBadge"
@@ -163,7 +163,7 @@
                 android:layout_marginTop="6dp"
                 android:text="No scheduled trips"
                 android:textSize="12sp"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -197,7 +197,7 @@
                     android:text="City → Campus"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textColor="@color/cm_text_secondary" />
+                    android:textColor="?attr/cmTextSecondary" />
 
                 <TextView
                     android:id="@+id/tvCityStatusBadge"
@@ -234,7 +234,7 @@
                 android:layout_marginTop="6dp"
                 android:text="No scheduled trips"
                 android:textSize="12sp"
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

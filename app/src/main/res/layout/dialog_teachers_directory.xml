@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/plus_jakarta_sans_bold"
                 android:text="Teachers Directory"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="20sp" />
 
             <TextView
@@ -45,7 +45,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="12sp"
                 tools:text="Faculty contacts &amp; assigned courses" />
         </LinearLayout>
@@ -85,33 +85,58 @@
                 android:focusable="true"
                 android:padding="6dp"
                 android:src="@drawable/ic_close"
-                app:tint="@color/cm_text_secondary"
+                app:tint="?attr/cmTextSecondary"
                 android:contentDescription="Close" />
         </LinearLayout>
     </RelativeLayout>
 
     <!-- Search input -->
-    <FrameLayout
+    <LinearLayout
+        android:id="@+id/teachersSearchContainer"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="46dp"
         android:layout_marginHorizontal="20dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_search_input">
+        android:background="@drawable/bg_cm_search_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="8dp">
+
+        <ImageView
+            android:id="@+id/ivSearchTeachersIcon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_search_modern"
+            app:tint="@color/cm_search_icon_idle" />
 
         <EditText
             android:id="@+id/etSearchTeachers"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
             android:background="@null"
-            android:hint="Search teachers or course..."
-            android:textColorHint="@color/cm_text_muted"
-            android:textColor="@color/cm_text_primary"
-            android:textSize="13.5sp"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
+            android:hint="Search teachers, dept, or course..."
+            android:imeOptions="actionSearch"
+            android:inputType="text"
             android:singleLine="true"
-            android:imeOptions="actionSearch" />
-    </FrameLayout>
+            android:textColor="?attr/cmTextPrimary"
+            android:textColorHint="?attr/cmTextDisabled"
+            android:textSize="13.5sp" />
+
+        <ImageView
+            android:id="@+id/ivClearTeachersSearch"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_cm_search_chip"
+            android:contentDescription="Clear search"
+            android:padding="6dp"
+            android:src="@drawable/ic_close"
+            android:visibility="gone"
+            app:tint="?attr/cmTextSecondary" />
+    </LinearLayout>
 
     <!-- Content: Recycler or Empty State -->
     <FrameLayout
@@ -127,7 +152,7 @@
             android:layout_height="36dp"
             android:layout_gravity="center"
             android:indeterminate="true"
-            android:indeterminateTint="@color/cm_primary" />
+            android:indeterminateTint="?attr/cmPrimary" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvTeachers"
@@ -150,7 +175,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:src="@drawable/ic_academic_cap"
-                app:tint="@color/cm_text_muted" />
+                app:tint="?attr/cmTextMuted" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -159,7 +184,7 @@
                 android:text="No Teachers Found"
                 android:fontFamily="@font/plus_jakarta_sans_bold"
                 android:textSize="16sp"
-                android:textColor="@color/cm_text_primary" />
+                android:textColor="?attr/cmTextPrimary" />
 
             <TextView
                 android:id="@+id/tvEmptyTeachersHint"
@@ -169,7 +194,7 @@
                 android:text="No faculty members assigned to this batch's courses yet."
                 android:textSize="12.5sp"
                 android:gravity="center"
-                android:textColor="@color/cm_text_secondary" />
+                android:textColor="?attr/cmTextSecondary" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

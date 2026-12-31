@@ -17,12 +17,12 @@
             android:orientation="vertical">
             <TextView android:id="@+id/tvSummaryName" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1"
-                android:textColor="@color/cm_text_primary" android:textSize="13sp"
+                android:textColor="?attr/cmTextPrimary" android:textSize="13sp"
                 android:textStyle="bold" />
             <TextView android:id="@+id/tvSummaryMeta" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="3dp"
                 android:ellipsize="end" android:maxLines="1"
-                android:textColor="@color/cm_text_muted" android:textSize="11sp" />
+                android:textColor="?attr/cmTextMuted" android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

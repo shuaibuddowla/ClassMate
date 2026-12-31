@@ -19,6 +19,10 @@ import {
   LogOut,
   ChevronRight,
   ShieldAlert,
+  Radio,
+  Archive,
+  HelpCircle,
+  LayoutGrid,
 } from "lucide-react";
 import type { Context } from "./app";
 import { Avatar, Modal } from "./ui";
@@ -37,6 +41,7 @@ interface HamburgerDrawerProps {
   onOpenBatchFund?: () => void;
   onOpenBloodNetwork?: () => void;
   onOpenAboutDev?: () => void;
+  showAttendance?: boolean;
 }
 
 export function HamburgerDrawer({
@@ -52,6 +57,7 @@ export function HamburgerDrawer({
   onOpenBatchFund,
   onOpenBloodNetwork,
   onOpenAboutDev,
+  showAttendance = true,
 }: HamburgerDrawerProps) {
   const [emergencyOpen, setEmergencyOpen] = useState(false);
 
@@ -80,7 +86,7 @@ export function HamburgerDrawer({
     [deptCode, batchNum].filter(Boolean).join(" ") ||
     (batchInfo?.academic_session ? `Session ${academicSession(batchInfo.academic_session)}` : "MBSTU");
 
-  const hasTransit = Boolean(batchInfo?.institution?.has_bus_transit ?? true);
+  const hasTransit = !isTeacher && Boolean(batchInfo?.institution?.has_bus_transit ?? true);
 
   const roleBadge = isServerOwner
     ? { label: "Admin", color: "#fb923c", bg: "rgba(251, 146, 60, 0.16)" }
@@ -155,6 +161,74 @@ export function HamburgerDrawer({
           {/* Section 1: Campus & Academic */}
           <div className="cm-drawer-section">
             <span className="cm-drawer-section-title">CAMPUS & ACADEMIC</span>
+
+            {!isTeacher && !isServerOwner && showAttendance && (
+              <button
+                type="button"
+                className="cm-drawer-item"
+                onClick={() => handleAction(() => onNavigateTab("attendance"))}
+              >
+                <div className="cm-drawer-icon-wrap upcoming">
+                  <Radio size={20} />
+                </div>
+                <div className="cm-drawer-item-text">
+                  <strong>Attendance</strong>
+                  <small>Your attendance across all courses</small>
+                </div>
+                <ChevronRight size={16} className="cm-drawer-chevron" />
+              </button>
+            )}
+
+            {!isTeacher && (
+              <>
+                <button
+                  type="button"
+                  className="cm-drawer-item"
+                  onClick={() => handleAction(() => onNavigateTab("archive"))}
+                >
+                  <div className="cm-drawer-icon-wrap upcoming">
+                    <Archive size={20} />
+                  </div>
+                  <div className="cm-drawer-item-text">
+                    <strong>{deptCode || "CSE"} Archive</strong>
+                    <small>Past semesters, notes & files</small>
+                  </div>
+                  <ChevronRight size={16} className="cm-drawer-chevron" />
+                </button>
+
+                <button
+                  type="button"
+                  className="cm-drawer-item"
+                  onClick={() => handleAction(() => onNavigateTab("question-bank"))}
+                >
+                  <div className="cm-drawer-icon-wrap calendar">
+                    <HelpCircle size={20} />
+                  </div>
+                  <div className="cm-drawer-item-text">
+                    <strong>Question Bank</strong>
+                    <small>Semester finals & class test papers</small>
+                  </div>
+                  <ChevronRight size={16} className="cm-drawer-chevron" />
+                </button>
+              </>
+            )}
+
+            {isServerOwner && (
+              <button
+                type="button"
+                className="cm-drawer-item"
+                onClick={() => handleAction(() => onNavigateTab("admin"))}
+              >
+                <div className="cm-drawer-icon-wrap teachers">
+                  <LayoutGrid size={20} />
+                </div>
+                <div className="cm-drawer-item-text">
+                  <strong>Batch Admin</strong>
+                  <small>Manage batches, semesters & courses</small>
+                </div>
+                <ChevronRight size={16} className="cm-drawer-chevron" />
+              </button>
+            )}
 
             {hasTransit && (
               <button

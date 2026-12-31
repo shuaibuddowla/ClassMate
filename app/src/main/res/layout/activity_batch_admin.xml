@@ -3,18 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background"
+    android:background="?attr/cmBg"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/cm_background"
+        android:background="?attr/cmBg"
         app:navigationIcon="@drawable/ic_chevron_left"
-        app:navigationIconTint="@color/cm_text_primary"
+        app:navigationIconTint="?attr/cmTextPrimary"
         app:title="Batch Administration"
-        app:titleTextColor="@color/cm_text_primary" />
+        app:titleTextColor="?attr/cmTextPrimary" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
@@ -61,7 +61,7 @@
                                 android:layout_height="24dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_academic_cap"
-                                app:tint="@color/cm_primary" />
+                                app:tint="?attr/cmPrimary" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -76,7 +76,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Active Batch"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="17sp"
                                 android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Department • Academic Workspace"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12.5sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -95,7 +95,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="14dp"
-                        android:background="@color/cm_divider" />
+                        android:background="?attr/cmDivider" />
 
                     <!-- 3 Stats Columns -->
                     <LinearLayout
@@ -116,7 +116,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textColor="@color/cm_primary"
+                                android:textColor="?attr/cmPrimary"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
 
@@ -125,7 +125,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Semester"
-                                android:textColor="@color/cm_text_muted"
+                                android:textColor="?attr/cmTextMuted"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
@@ -133,7 +133,7 @@
                             android:layout_width="1dp"
                             android:layout_height="28dp"
                             android:layout_gravity="center_vertical"
-                            android:background="@color/cm_divider" />
+                            android:background="?attr/cmDivider" />
 
                         <!-- Stat 2: Students -->
                         <LinearLayout
@@ -148,7 +148,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
 
@@ -157,7 +157,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Students"
-                                android:textColor="@color/cm_text_muted"
+                                android:textColor="?attr/cmTextMuted"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
@@ -165,7 +165,7 @@
                             android:layout_width="1dp"
                             android:layout_height="28dp"
                             android:layout_gravity="center_vertical"
-                            android:background="@color/cm_divider" />
+                            android:background="?attr/cmDivider" />
 
                         <!-- Stat 3: Courses -->
                         <LinearLayout
@@ -180,7 +180,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
 
@@ -189,7 +189,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Courses"
-                                android:textColor="@color/cm_text_muted"
+                                android:textColor="?attr/cmTextMuted"
                                 android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -203,7 +203,7 @@
                     android:layout_marginBottom="8dp"
                     android:letterSpacing="0.05"
                     android:text="BATCH &amp; ACADEMIC MANAGEMENT"
-                    android:textColor="@color/cm_text_secondary"
+                    android:textColor="?attr/cmTextSecondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -234,7 +234,7 @@
                         android:layout_marginBottom="8dp"
                         android:letterSpacing="0.05"
                         android:text="USER ACCESS &amp; SYSTEM ROLES"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 

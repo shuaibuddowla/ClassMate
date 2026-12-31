@@ -43,8 +43,16 @@ const aboutJsonLd = {
         "logo": "https://classmatebd.vercel.app/logo.png",
         "founder": {
           "@type": "Person",
+          "@id": "https://classmatebd.vercel.app/#developer",
           "name": "Mohammad Shuaib-Ud-Dowla",
           "url": "https://shuaibuddowla.github.io",
+          "email": "mailto:shuaibuddowla.personal@gmail.com",
+          "jobTitle": "Creator & Software Developer",
+          "sameAs": [
+            "https://shuaibuddowla.github.io",
+            "https://github.com/shuaibuddowla",
+            "https://facebook.com/shuaibuddowla",
+          ],
         },
       },
     },
@@ -84,7 +92,26 @@ export default function AboutPage() {
           <section><h2>A campus that helps</h2><p>The emergency blood donor network shares requests with the community and identifies potential compatible donors. It supports coordination; medical professionals determine donation eligibility.</p></section>
         </div>
         <section><h2>Sign in with your Google account</h2><p>Students use their university email. Teachers may use an approved Gmail or university email registered by an administrator. ClassMate checks your identity and batch permissions through its backend. It never asks for your Google password.</p><p>Learn how your information is handled in our <Link href="/privacy">Privacy Policy</Link> and read our <Link href="/terms">Terms of Service</Link>.</p><Link href="/" className="public-cta">Open ClassMate →</Link></section>
-        <section><h2>Meet the developer</h2><p>Questions, account requests or feedback? Contact <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.</p><div className="public-social"><a href="https://shuaibuddowla.github.io" target="_blank" rel="noopener noreferrer">Portfolio ↗</a><a href="https://github.com/shuaibuddowla" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://facebook.com/shuaibuddowla" target="_blank" rel="noopener noreferrer">Facebook ↗</a></div></section>
+        <section>
+          <h2>Meet the developer</h2>
+          <p>
+            ClassMate was designed and developed by{" "}
+            <a href="https://shuaibuddowla.github.io" target="_blank" rel="noopener noreferrer">
+              Mohammad Shuaib-Ud-Dowla
+            </a>
+            , an independent software developer at Mawlana Bhashani Science and Technology University (MBSTU),
+            bringing together Android, web, cloud infrastructure, and RFID hardware into one unified campus platform.
+          </p>
+          <p>
+            Questions, account requests or feedback? Contact{" "}
+            <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.
+          </p>
+          <div className="public-social">
+            <a href="https://shuaibuddowla.github.io" target="_blank" rel="noopener noreferrer">Portfolio ↗</a>
+            <a href="https://github.com/shuaibuddowla" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <a href="https://facebook.com/shuaibuddowla" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+          </div>
+        </section>
       </PublicPage>
     </>
   );

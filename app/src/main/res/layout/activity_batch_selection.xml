@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_bg_primary"
+    android:background="?attr/cmBg"
     android:padding="24dp">
 
     <ImageView
@@ -15,7 +15,7 @@
         android:src="@drawable/ic_launcher_foreground"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:tint="@color/cm_brand_primary" />
+        app:tint="?attr/cmPrimary" />
 
     <TextView
         android:id="@+id/tvTitle"
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="Select Your Batch"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:textSize="26sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
@@ -36,7 +36,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="Choose the batch you are enrolled in. Your schedules, notices, and library materials will be personalized to this batch."
-        android:textColor="@color/cm_text_secondary"
+        android:textColor="?attr/cmTextSecondary"
         android:textSize="14sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -63,11 +63,11 @@
         android:layout_marginBottom="16dp"
         android:enabled="false"
         android:text="Continue"
-        android:textColor="@color/cm_text_inverse"
+        android:textColor="?attr/cmTextInverse"
         android:textSize="16sp"
         android:textStyle="bold"
         app:cornerRadius="16dp"
-        app:backgroundTint="@color/cm_brand_primary"
+        app:backgroundTint="?attr/cmPrimary"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

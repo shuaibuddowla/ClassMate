@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -21,9 +21,9 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@android:color/transparent"
             app:navigationIcon="@drawable/ic_chevron_left"
-            app:navigationIconTint="@color/cm_text_primary"
+            app:navigationIconTint="?attr/cmTextPrimary"
             app:title="User Profile"
-            app:titleTextColor="@color/cm_text_primary" />
+            app:titleTextColor="?attr/cmTextPrimary" />
 
         <ScrollView
             android:layout_width="match_parent"
@@ -57,7 +57,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:gravity="center"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="22sp"
                             android:textStyle="bold"
                             tools:text="A" />
@@ -81,7 +81,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="19sp"
                             android:textStyle="bold"
                             tools:text="Mahfuj Reza Sir" />
@@ -93,7 +93,7 @@
                             android:layout_marginTop="3dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="13sp"
                             tools:text="admin@classmate.edu" />
 
@@ -105,7 +105,7 @@
                             android:paddingHorizontal="11dp"
                             android:paddingVertical="5dp"
                             android:textAllCaps="true"
-                            android:textColor="@color/cm_background"
+                            android:textColor="?attr/cmBg"
                             android:textSize="10sp"
                             android:textStyle="bold"
                             tools:text="SUPERADMIN" />
@@ -117,7 +117,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
                     android:text="Profile"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -196,7 +196,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Assigned Batch"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -206,7 +206,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Tap to change student's batch"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -218,7 +218,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="6dp"
                         android:text="CSE-22"
-                        android:textColor="@color/cm_brand_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -229,7 +229,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
                     android:text="Role"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -246,25 +246,25 @@
                         android:id="@+id/radioStudent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:buttonTint="@color/cm_primary"
+                        android:buttonTint="?attr/cmPrimary"
                         android:text="Student"
-                        android:textColor="@color/cm_text_primary" />
+                        android:textColor="?attr/cmTextPrimary" />
 
                     <RadioButton
                         android:id="@+id/radioAdmin"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:buttonTint="@color/cm_primary"
+                        android:buttonTint="?attr/cmPrimary"
                         android:text="Admin"
-                        android:textColor="@color/cm_text_primary" />
+                        android:textColor="?attr/cmTextPrimary" />
 
                     <RadioButton
                         android:id="@+id/radioSuperadmin"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:buttonTint="@color/cm_primary"
+                        android:buttonTint="?attr/cmPrimary"
                         android:text="Superadmin"
-                        android:textColor="@color/cm_text_primary" />
+                        android:textColor="?attr/cmTextPrimary" />
                 </RadioGroup>
 
                 <TextView
@@ -272,7 +272,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
                     android:text="Permissions"
-                    android:textColor="@color/cm_text_primary"
+                    android:textColor="?attr/cmTextPrimary"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -291,7 +291,7 @@
                         android:layout_height="wrap_content"
                         android:padding="8dp"
                         android:text="No permission controls available for your account."
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="13sp"
                         android:visibility="gone" />
 
@@ -354,7 +354,7 @@
                     android:background="@drawable/bg_gradient_button"
                     android:text="Save Changes"
                     android:textAllCaps="false"
-                    android:textColor="@color/cm_on_primary"
+                    android:textColor="?attr/cmOnPrimary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>

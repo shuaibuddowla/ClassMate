@@ -14,11 +14,23 @@ export default function Callback() {
       try {
         const client = supabase();
 
+        const finishRedirect = () => {
+          let nextUrl = "/?signedin=1";
+          try {
+            const ret = sessionStorage.getItem("classmate:return-to");
+            if (ret && /^\/share\/[a-zA-Z0-9_-]{1,128}$/.test(ret)) {
+              sessionStorage.removeItem("classmate:return-to");
+              nextUrl = ret;
+            }
+          } catch {}
+          location.replace(nextUrl);
+        };
+
         // 1. Check if we already have an active session (e.g. concurrent exchange or existing valid session)
         const { data: sessionData } = await client.auth.getSession();
         if (sessionData?.session) {
           history.replaceState({}, "", location.pathname);
-          location.replace("/?signedin=1");
+          finishRedirect();
           return;
         }
 
@@ -49,7 +61,7 @@ export default function Callback() {
           const { data: fallbackSession } = await client.auth.getSession();
           if (fallbackSession?.session) {
             history.replaceState({}, "", location.pathname);
-            location.replace("/?signedin=1");
+            finishRedirect();
             return;
           }
           history.replaceState({}, "", location.pathname);
@@ -59,7 +71,7 @@ export default function Callback() {
 
         // Clean up URL parameters after successful exchange
         history.replaceState({}, "", location.pathname);
-        location.replace("/?signedin=1");
+        finishRedirect();
       } catch (err: any) {
         console.error("Auth callback exception:", err);
         history.replaceState({}, "", location.pathname);

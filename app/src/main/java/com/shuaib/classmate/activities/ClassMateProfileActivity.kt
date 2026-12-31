@@ -57,6 +57,11 @@ class ClassMateProfileActivity : AppCompatActivity() {
 
         // Fetch fresh profile from network
         loadProfileData()
+
+        // Telegram-style left-edge swipe-back on pushed inner screen (never on main tabs)
+        window.decorView.post {
+            com.shuaib.classmate.ui.design.TelegramSwipeBack.attach(this)
+        }
     }
 
     private fun loadProfileData() {

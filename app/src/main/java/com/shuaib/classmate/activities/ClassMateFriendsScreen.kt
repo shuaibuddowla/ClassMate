@@ -162,24 +162,19 @@ internal class ClassMateFriendsScreen(private val activity: AppCompatActivity,pr
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(-1, dp(44)).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(46)).apply {
                 bottomMargin = dp(6)
             }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(22).toFloat()
-                setColor(activity.getColor(R.color.cm_surface))
-                setStroke(dp(1), activity.getColor(R.color.cm_border))
-            }
+            setBackgroundResource(R.drawable.bg_cm_search_pill)
             setPadding(dp(6), 0, dp(8), 0)
         }
         searchHeaderView = searchHeader
 
         val btnBack = ImageView(activity).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
             setImageResource(R.drawable.ic_arrow_back)
             imageTintList = ColorStateList.valueOf(activity.getColor(R.color.cm_text_primary))
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
             val tv = android.util.TypedValue()
             activity.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)
             background = ContextCompat.getDrawable(activity, tv.resourceId)
@@ -188,24 +183,24 @@ internal class ClassMateFriendsScreen(private val activity: AppCompatActivity,pr
         searchHeader.addView(btnBack)
 
         val ivSearchIcon = ImageView(activity).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply {
                 marginStart = dp(4)
             }
             setImageResource(R.drawable.ic_search_modern)
-            imageTintList = ColorStateList.valueOf(activity.getColor(R.color.cm_text_muted))
+            imageTintList = ColorStateList.valueOf(activity.getColor(R.color.cm_search_icon_idle))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         searchHeader.addView(ivSearchIcon)
 
         val input = TextInputEditText(activity).apply {
             layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply {
-                marginStart = dp(6)
+                marginStart = dp(8)
                 marginEnd = dp(6)
             }
             background = null
             setSingleLine(true)
             setTextColor(activity.getColor(R.color.cm_text_primary))
-            setHintTextColor(activity.getColor(R.color.cm_text_muted))
+            setHintTextColor(activity.getColor(R.color.cm_text_disabled))
             hint = if (teacher()) "Search name, ID, or blood group" else "Search name, ID, or blood group (e.g. O+)"
             textSize = 13.5f
             filters = arrayOf(android.text.InputFilter.LengthFilter(100))
@@ -214,47 +209,49 @@ internal class ClassMateFriendsScreen(private val activity: AppCompatActivity,pr
         searchHeader.addView(input)
 
         val btnClear = ImageView(activity).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
             setImageResource(R.drawable.ic_close)
             imageTintList = ColorStateList.valueOf(activity.getColor(R.color.cm_text_secondary))
-            setPadding(dp(7), dp(7), dp(7), dp(7))
-            val tv = android.util.TypedValue()
-            activity.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)
-            background = ContextCompat.getDrawable(activity, tv.resourceId)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setBackgroundResource(R.drawable.bg_cm_search_chip)
             visibility = View.GONE
             contentDescription = "Clear search"
         }
         searchHeader.addView(btnClear)
         header.addView(searchHeader)
 
+        com.shuaib.classmate.ui.search.ClassMateSearchUi.attach(
+            container = searchHeader,
+            input = input,
+            icon = ivSearchIcon,
+            clearButton = btnClear
+        )
+
         val backPressedCallback = object : androidx.activity.OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
                 input.setText("")
-                searchHeader.visibility = View.GONE
-                titleContainer.visibility = View.VISIBLE
                 isEnabled = false
-                val imm = activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
-                imm?.hideSoftInputFromWindow(input.windowToken, 0)
+                com.shuaib.classmate.ui.search.ClassMateSearchUi.collapseHeader(
+                    searchHeader = searchHeader,
+                    input = input,
+                    showView = titleContainer
+                )
             }
         }
         searchBackCallback = backPressedCallback
         activity.onBackPressedDispatcher.addCallback(activity, backPressedCallback)
 
         btnSearch.setOnClickListener {
-            titleContainer.visibility = View.GONE
-            searchHeader.visibility = View.VISIBLE
             backPressedCallback.isEnabled = true
-            input.requestFocus()
-            val imm = activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
-            imm?.showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            com.shuaib.classmate.ui.search.ClassMateSearchUi.expandHeader(
+                searchHeader = searchHeader,
+                input = input,
+                hideView = titleContainer
+            )
         }
 
         btnBack.setOnClickListener {
             backPressedCallback.handleOnBackPressed()
-        }
-
-        btnClear.setOnClickListener {
-            input.setText("")
         }
 
         // Segmented Toggle: [ Batchmates | Batch Fund ]

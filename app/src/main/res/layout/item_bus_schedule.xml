@@ -12,7 +12,7 @@
     android:clipToOutline="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/cm_card"
+    app:cardBackgroundColor="?attr/cmCard"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
     app:strokeColor="@color/cm_border_glass"
@@ -36,7 +36,7 @@
                 android:layout_height="42dp"
                 android:layout_gravity="start|center_vertical"
                 android:background="@drawable/bg_badge_pill"
-                android:backgroundTint="@color/cm_primary" />
+                android:backgroundTint="?attr/cmPrimary" />
         </FrameLayout>
 
         <!-- Icon Section -->
@@ -60,7 +60,7 @@
                     android:layout_height="24dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_bus"
-                    app:tint="@color/cm_primary" />
+                    app:tint="?attr/cmPrimary" />
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -75,7 +75,7 @@
                 android:id="@+id/tvBusName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 tools:text="Double Decker Bus" />
@@ -85,7 +85,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="12sp"
                 tools:text="Via Town Hall, Bypass" />
 
@@ -102,7 +102,7 @@
                 android:id="@+id/tvDepartureTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 tools:text="08:30 AM" />
@@ -115,7 +115,7 @@
                 android:background="@drawable/bg_badge_blue"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2.5dp"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:textAllCaps="true"

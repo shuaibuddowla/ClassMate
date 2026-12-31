@@ -61,13 +61,12 @@ class DmListFragment : Fragment() {
             adapter = this@DmListFragment.adapter
         }
 
-        binding.etSearchUsers.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                submitFilteredUsers(s?.toString().orEmpty())
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
+        com.shuaib.classmate.ui.search.ClassMateSearchUi.attach(
+            container = binding.dmSearchContainer,
+            input = binding.etSearchUsers,
+            icon = binding.ivDmSearchIcon,
+            onQueryChanged = { query -> submitFilteredUsers(query) }
+        )
 
         collectUsers()
         collectDmCreated()

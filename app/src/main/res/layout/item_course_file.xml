@@ -60,7 +60,7 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
             android:maxLines="2"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="14.5sp"
             android:textStyle="bold"
             tools:text="Chapter 4 - Memory Organization and Cache Architecture" />
@@ -81,7 +81,7 @@
                 android:background="@drawable/bg_course_badge"
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="1dp"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:visibility="gone"
@@ -112,7 +112,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:textSize="11.5sp"
             tools:text="3.2 MB • uploaded 2 days ago" />
 
@@ -123,7 +123,7 @@
             android:layout_marginTop="1dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_disabled"
+            android:textColor="?attr/cmTextDisabled"
             android:textSize="10.5sp"
             tools:text="By Prof. Ahmed" />
     </LinearLayout>
@@ -144,7 +144,7 @@
             android:layout_gravity="center"
             android:contentDescription="Favorite"
             android:src="@drawable/ic_star_outline"
-            app:tint="@color/cm_text_disabled" />
+            app:tint="?attr/cmTextDisabled" />
     </FrameLayout>
 
     <!-- Options 3-dots button -->
@@ -162,6 +162,6 @@
             android:layout_gravity="center"
             android:contentDescription="Options"
             android:src="@drawable/ic_more_vert"
-            app:tint="@color/cm_text_disabled" />
+            app:tint="?attr/cmTextDisabled" />
     </FrameLayout>
 </LinearLayout>

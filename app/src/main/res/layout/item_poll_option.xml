@@ -35,14 +35,14 @@
             android:src="@drawable/ic_check"
             android:layout_marginEnd="10dp"
             android:visibility="gone"
-            app:tint="@color/cm_primary" />
+            app:tint="?attr/cmPrimary" />
 
         <TextView
             android:id="@+id/tvOptionText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="14.5sp"
             android:textStyle="bold" />
 
@@ -50,7 +50,7 @@
             android:id="@+id/tvOptionPercent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/cm_primary"
+            android:textColor="?attr/cmPrimary"
             android:textSize="13sp"
             android:textStyle="bold"
             android:layout_marginStart="8dp"
@@ -63,7 +63,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:textSize="11sp"
             android:visibility="gone" />
 

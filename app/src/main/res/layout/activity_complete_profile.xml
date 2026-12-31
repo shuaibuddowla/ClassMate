@@ -46,7 +46,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="32dp"
             android:src="@drawable/ic_classmate_logo_mark"
-            app:tint="@color/cm_primary" />
+            app:tint="?attr/cmPrimary" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -54,7 +54,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="16dp"
             android:text="Welcome to ClassMate! 👋"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -64,7 +64,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="8dp"
             android:text="Let's set up your profile to get started"
-            android:textColor="@color/cm_text_muted"
+            android:textColor="?attr/cmTextMuted"
             android:textSize="14sp" />
 
         <ViewFlipper
@@ -89,16 +89,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Phone Number"
-                    android:textColorHint="@color/cm_text_muted"
-                    app:boxStrokeColor="@color/cm_primary"
-                    app:hintTextColor="@color/cm_primary">
+                    android:textColorHint="?attr/cmTextMuted"
+                    app:boxStrokeColor="?attr/cmPrimary"
+                    app:hintTextColor="?attr/cmPrimary">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPhone"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="phone"
-                        android:textColor="@color/cm_text_primary" />
+                        android:textColor="?attr/cmTextPrimary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -108,16 +108,16 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:hint="Blood Group"
-                    android:textColorHint="@color/cm_text_muted"
-                    app:boxStrokeColor="@color/cm_primary"
-                    app:hintTextColor="@color/cm_primary">
+                    android:textColorHint="?attr/cmTextMuted"
+                    app:boxStrokeColor="?attr/cmPrimary"
+                    app:hintTextColor="?attr/cmPrimary">
 
                     <AutoCompleteTextView
                         android:id="@+id/spinnerBlood"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
-                        android:textColor="@color/cm_text_primary" />
+                        android:textColor="?attr/cmTextPrimary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -127,15 +127,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:hint="Home District"
-                    android:textColorHint="@color/cm_text_muted"
-                    app:boxStrokeColor="@color/cm_primary"
-                    app:hintTextColor="@color/cm_primary">
+                    android:textColorHint="?attr/cmTextMuted"
+                    app:boxStrokeColor="?attr/cmPrimary"
+                    app:hintTextColor="?attr/cmPrimary">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etDistrict"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/cm_text_primary" />
+                        android:textColor="?attr/cmTextPrimary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <Button
@@ -146,7 +146,7 @@
                     android:background="@drawable/bg_gradient_button"
                     android:text="Next"
                     android:textAllCaps="false"
-                    android:textColor="@color/cm_on_primary"
+                    android:textColor="?attr/cmOnPrimary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -158,7 +158,7 @@
                     android:layout_marginTop="16dp"
                     android:padding="8dp"
                     android:text="Skip for now"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -186,7 +186,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="Change Photo"
-                    android:textColor="@color/cm_primary" />
+                    android:textColor="?attr/cmPrimary" />
 
                 <Button
                     android:id="@+id/btnFinish"
@@ -196,7 +196,7 @@
                     android:background="@drawable/bg_gradient_button"
                     android:text="All Done!"
                     android:textAllCaps="false"
-                    android:textColor="@color/cm_on_primary"
+                    android:textColor="?attr/cmOnPrimary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -208,7 +208,7 @@
                     android:layout_marginTop="16dp"
                     android:padding="8dp"
                     android:text="Skip for now"
-                    android:textColor="@color/cm_text_muted"
+                    android:textColor="?attr/cmTextMuted"
                     android:textSize="14sp" />
             </LinearLayout>
         </ViewFlipper>

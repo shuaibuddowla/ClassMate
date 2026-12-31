@@ -2,7 +2,11 @@ package com.shuaib.classmate.ui.assessment
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import com.shuaib.classmate.ui.design.tgPressScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,11 +47,18 @@ fun AssessmentTimelineCard(
     val urgency = assessment.getUrgencyLevel()
     val pillStyle = AssessmentColors.getCountdownPillStyle(urgency, isDark)
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .tgPressScale(interactionSource, pressedScale = 0.978f)
             .clip(RoundedCornerShape(18.dp))
-            .clickable { onClick() },
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true),
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isDark) Color(0xFF131A2A) else Color(0xFFFFFFFF)

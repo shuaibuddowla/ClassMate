@@ -5,7 +5,7 @@
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_bg"
+    android:background="?attr/cmBg"
     android:orientation="vertical">
 
     <!-- Top Navigation Header -->
@@ -34,7 +34,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/back"
                 android:src="@drawable/ic_chevron_left"
-                app:tint="@color/cm_text_primary" />
+                app:tint="?attr/cmTextPrimary" />
         </FrameLayout>
 
         <!-- Course Title & File Count Subtitle -->
@@ -53,7 +53,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="2"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 tools:text="Data Structures &amp; Algorithms" />
@@ -63,7 +63,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="12.5sp"
                 tools:text="8 files available" />
         </LinearLayout>
@@ -112,17 +112,19 @@
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="10dp"
-        android:background="@drawable/bg_library_search_html"
+        android:background="@drawable/bg_cm_search_pill"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="8dp">
 
         <ImageView
+            android:id="@+id/ivSearchIcon"
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:contentDescription="Search"
             android:src="@drawable/ic_search_modern"
-            app:tint="@color/cm_text_secondary" />
+            app:tint="@color/cm_search_icon_idle" />
 
         <EditText
             android:id="@+id/etSearch"
@@ -131,25 +133,25 @@
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:background="@null"
-            android:hint="Search files"
-            android:imeOptions="actionDone"
+            android:hint="Search files, topics, or slides..."
+            android:imeOptions="actionSearch"
             android:inputType="text"
             android:maxLines="1"
             android:singleLine="true"
-            android:textColor="@color/cm_text_primary"
-            android:textColorHint="@color/cm_text_secondary"
+            android:textColor="?attr/cmTextPrimary"
+            android:textColorHint="?attr/cmTextDisabled"
             android:textSize="14sp" />
 
         <ImageView
             android:id="@+id/ivClearSearch"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_cm_search_chip"
             android:contentDescription="Clear"
-            android:padding="2dp"
+            android:padding="6dp"
             android:src="@drawable/ic_close"
             android:visibility="gone"
-            app:tint="@color/cm_text_disabled" />
+            app:tint="?attr/cmTextSecondary" />
     </LinearLayout>
 
     <!-- Main Content Frame -->
@@ -200,7 +202,7 @@
                     android:layout_gravity="center"
                     android:contentDescription="No files"
                     android:src="@drawable/ic_folder_outline"
-                    app:tint="@color/cm_primary" />
+                    app:tint="?attr/cmPrimary" />
             </FrameLayout>
 
             <TextView
@@ -211,7 +213,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:gravity="center"
                 android:text="No files found"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -222,7 +224,7 @@
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="No materials have been uploaded for this course yet."
-                android:textColor="@color/cm_text_muted"
+                android:textColor="?attr/cmTextMuted"
                 android:textSize="13sp" />
 
             <LinearLayout

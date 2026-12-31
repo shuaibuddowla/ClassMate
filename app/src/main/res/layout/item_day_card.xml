@@ -26,7 +26,7 @@
         android:textSize="9sp"
         android:textStyle="bold"
         android:fontFamily="sans-serif-medium"
-        android:textColor="@color/cm_text_disabled"
+        android:textColor="?attr/cmTextDisabled"
         android:letterSpacing="0.04"/>
 
     <!-- Date number: 07, 08, 09... -->
@@ -37,7 +37,7 @@
         android:textSize="14sp"
         android:textStyle="bold"
         android:fontFamily="sans-serif"
-        android:textColor="@color/cm_text_primary"
+        android:textColor="?attr/cmTextPrimary"
         android:layout_marginTop="1dp"/>
 
     <!-- Selected indicator pill -->

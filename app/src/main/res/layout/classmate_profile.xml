@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBgSecondary">
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeProfile"
@@ -18,8 +18,8 @@
         android:layout_height="match_parent"
         android:fillViewport="true"
         android:clipToPadding="false"
-        android:paddingTop="84dp"
-        android:paddingBottom="24dp">
+        android:paddingTop="56dp"
+        android:paddingBottom="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -32,54 +32,53 @@
             android:clipToPadding="false">
 
             <!-- ============================================== -->
-            <!-- 1. MATERIAL 3 HERO IDENTITY CARD               -->
+            <!-- 1. PURE TELEGRAM HERO (Avatar -> Name -> Role) -->
             <!-- ============================================== -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardHeroProfile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="22dp"
-                app:cardBackgroundColor="@color/cm_surface"
-                app:cardCornerRadius="24dp"
+                android:layout_marginBottom="10dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="0dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:gravity="center_horizontal"
-                    android:paddingStart="20dp"
-                    android:paddingTop="24dp"
-                    android:paddingEnd="20dp"
-                    android:paddingBottom="20dp">
+                    android:paddingStart="16dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="10dp">
 
-                    <!-- Avatar with Camera Badge Overlay & Perfect Blur Halo -->
+                    <!-- Avatar wrapper animated smoothly upward into notch on scroll -->
                     <FrameLayout
-                        android:layout_width="116dp"
-                        android:layout_height="116dp"
+                        android:id="@+id/flTgHeroAvatarWrap"
+                        android:layout_width="98dp"
+                        android:layout_height="98dp"
                         android:clipChildren="false"
                         android:clipToPadding="false">
 
-                        <!-- Perfect Soft Blur / Glow Circle Halo Ring -->
                         <View
-                            android:layout_width="114dp"
-                            android:layout_height="114dp"
+                            android:layout_width="110dp"
+                            android:layout_height="110dp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_avatar_glow_circle"
-                            android:importantForAccessibility="no" />
+                            android:importantForAccessibility="no"
+                            android:visibility="gone" />
 
-                        <!-- 100% Mathematically Perfect Circular Blue Outliner Ring -->
                         <View
                             android:id="@+id/ivHeroAvatarRing"
-                            android:layout_width="96dp"
-                            android:layout_height="96dp"
+                            android:layout_width="102dp"
+                            android:layout_height="102dp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_avatar_blue_ring"
-                            android:importantForAccessibility="no" />
+                            android:importantForAccessibility="no"
+                            android:visibility="gone" />
 
-                        <!-- 100% Mathematically Perfect Circle Avatar Photo (Unclipped) -->
                         <de.hdodenhof.circleimageview.CircleImageView
                             android:id="@+id/ivHeroAvatar"
                             android:layout_width="90dp"
@@ -90,7 +89,6 @@
                             android:focusable="true"
                             app:civ_border_width="0dp" />
 
-                        <!-- Camera Edit Badge Button -->
                         <FrameLayout
                             android:id="@+id/btnHeroChangeAvatar"
                             android:layout_width="32dp"
@@ -102,7 +100,8 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:contentDescription="Change profile photo"
-                            android:elevation="4dp">
+                            android:elevation="4dp"
+                            android:visibility="gone">
 
                             <ImageView
                                 android:layout_width="16dp"
@@ -114,175 +113,461 @@
                         </FrameLayout>
                     </FrameLayout>
 
-                    <!-- Student Full Name (Uncut, bold typography) -->
+                    <!-- Student Full Name -->
                     <TextView
                         android:id="@+id/tvHeroName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:textSize="20sp"
+                        android:layout_marginTop="10dp"
+                        android:textSize="22sp"
                         android:textStyle="bold"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:fontFamily="@font/plus_jakarta_sans_extrabold"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="2"
                         tools:text="Mohammad Shuaib-Ud-Dowla" />
 
-                    <!-- Student ID & University / Hometown -->
-                    <LinearLayout
+                    <!-- Clean role-only status line directly under name (Student / Admin / Class Representative / Faculty) -->
+                    <TextView
+                        android:id="@+id/tvHeroRoleBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:orientation="horizontal"
-                        android:gravity="center">
+                        android:textSize="14sp"
+                        android:textColor="?attr/cmTextSecondary"
+                        android:background="@android:color/transparent"
+                        tools:text="Student" />
 
-                        <TextView
-                            android:id="@+id/tvHeroStudentId"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textSize="13sp"
-                            android:textColor="@color/cm_text_secondary"
-                            android:textStyle="bold"
-                            tools:text="CE25045" />
-
-                        <TextView
-                            android:id="@+id/tvHeroHometown"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textSize="13sp"
-                            android:textColor="@color/cm_text_secondary"
-                            tools:text=" · MBSTU" />
-                    </LinearLayout>
-
-                    <!-- Role Badge & Blood Group Pill Row -->
+                    <!-- Legacy hidden IDs kept for safe backward compatibility -->
                     <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <TextView
-                            android:id="@+id/tvHeroRoleBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="3.5dp"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.04"
-                            android:background="@drawable/bg_r2_status_pill"
-                            android:textColor="@color/cm_primary"
-                            tools:text="ADMIN" />
-
-                        <TextView
-                            android:id="@+id/tvHeroBloodBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="3.5dp"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:background="@drawable/bg_blood_badge_pill"
-                            android:textColor="#E11D48"
-                            android:visibility="gone"
-                            tools:visibility="visible"
-                            tools:text="🩸 A+" />
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone">
+                        <TextView android:id="@+id/tvHeroStudentId" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                        <TextView android:id="@+id/tvHeroHometown" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                        <TextView android:id="@+id/tvHeroBloodBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                        <LinearLayout android:id="@+id/btnHeroBatch" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                            <TextView android:id="@+id/tvHeroBatchTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                            <ImageView android:id="@+id/ivHeroBatchChevron" android:layout_width="0dp" android:layout_height="0dp" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Interactive Batch Chip Button -->
-                    <LinearLayout
-                        android:id="@+id/btnHeroBatch"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_segmented_container"
-                        android:paddingHorizontal="14dp"
-                        android:paddingVertical="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:foreground="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:src="@drawable/ic_academic_cap"
-                            app:tint="@color/cm_primary"
-                            android:importantForAccessibility="no" />
-
-                        <TextView
-                            android:id="@+id/tvHeroBatchTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:textSize="12.5sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/cm_text_primary"
-                            android:singleLine="true"
-                            tools:text="CSE Batch 22 · Session 24-25" />
-
-                        <ImageView
-                            android:id="@+id/ivHeroBatchChevron"
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:layout_marginStart="6dp"
-                            android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_muted"
-                            android:visibility="gone"
-                            tools:visibility="visible"
-                            android:importantForAccessibility="no" />
-                    </LinearLayout>
-
-                    <!-- Edit Profile Action Button -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnHeroEditProfile"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="14dp"
-                        android:text="Edit Personal Info"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold"
-                        android:paddingHorizontal="16dp"
-                        app:cornerRadius="12dp"
-                        app:icon="@drawable/ic_edit"
-                        app:iconSize="15dp"
-                        app:iconGravity="textStart"
-                        app:backgroundTint="#122563EB"
-                        app:iconTint="@color/cm_primary"
-                        android:textColor="@color/cm_primary" />
+                    <!-- Hidden legacy Edit button ID (replaced by 3-button Telegram action bar below) -->
+                    <View
+                        android:id="@+id/btnHeroEditProfileLegacy"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- ============================================== -->
-            <!-- SECTION 1: ACADEMIC & BATCH                    -->
+            <!-- TELEGRAM 3-ACTION QUICK BAR                    -->
+            <!-- (Set Photo | Edit Info | Settings)             -->
+            <!-- ============================================== -->
+            <LinearLayout
+                android:id="@+id/tgProfileActionsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="-6dp"
+                android:layout_marginBottom="16dp"
+                android:baselineAligned="false">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btnTgSetPhoto"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="?attr/cmSurface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center"
+                        android:paddingVertical="12dp"
+                        android:paddingHorizontal="6dp">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:src="@drawable/ic_camera"
+                            app:tint="?attr/cmPrimary"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Set Photo"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/cmPrimary"
+                            android:maxLines="1" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btnHeroEditProfile"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="3dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="?attr/cmSurface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center"
+                        android:paddingVertical="12dp"
+                        android:paddingHorizontal="6dp">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:src="@drawable/ic_edit"
+                            app:tint="?attr/cmPrimary"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Edit Info"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/cmPrimary"
+                            android:maxLines="1" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btnTgOpenSettings"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="?attr/cmSurface"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center"
+                        android:paddingVertical="12dp"
+                        android:paddingHorizontal="6dp">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:src="@drawable/ic_nav_settings"
+                            app:tint="?attr/cmPrimary"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:text="Settings"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/cmPrimary"
+                            android:maxLines="1" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- ============================================== -->
+            <!-- TELEGRAM INFO CARD (Phone, Email, Roll, etc.)  -->
             <!-- ============================================== -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ACADEMIC &amp; BATCH"
-                android:textColor="@color/cm_text_secondary"
-                android:textSize="11.5sp"
+                android:text="Info"
+                android:textColor="?attr/cmPrimary"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.05"
-                android:fontFamily="@font/plus_jakarta_sans_extrabold"
-                android:layout_marginStart="6dp"
-                android:layout_marginBottom="8dp" />
+                android:letterSpacing="0.01"
+                android:fontFamily="@font/plus_jakarta_sans_bold"
+                android:layout_marginStart="20dp"
+                android:layout_marginBottom="6dp" />
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardTgProfileInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="22dp"
-                app:cardBackgroundColor="@color/cm_surface"
-                app:cardCornerRadius="20dp"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="?attr/cmSurface"
+                app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Phone / Mobile -->
+                    <LinearLayout
+                        android:id="@+id/rowTgInfoPhone"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="12dp"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvTgInfoPhone"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textSize="15.5sp"
+                            android:textStyle="normal"
+                            tools:text="+880 17XX-XXXXXX" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Mobile"
+                            android:textColor="?attr/cmTextSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/divTgInfoPhone"
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:layout_marginStart="18dp"
+                        android:background="?attr/cmBorder"
+                        android:visibility="gone" />
+
+                    <!-- Student ID / Username -->
+                    <LinearLayout
+                        android:id="@+id/rowTgInfoStudentId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="12dp"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <TextView
+                            android:id="@+id/tvTgInfoStudentId"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textSize="15.5sp"
+                            tools:text="CE25045" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Student ID"
+                            android:textColor="?attr/cmTextSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:layout_marginStart="18dp"
+                        android:background="?attr/cmBorder" />
+
+                    <!-- Email -->
+                    <LinearLayout
+                        android:id="@+id/rowTgInfoEmail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="12dp"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <TextView
+                            android:id="@+id/tvTgInfoEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textSize="15.5sp"
+                            tools:text="student@gmail.com" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Email"
+                            android:textColor="?attr/cmTextSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <!-- Batch -->
+                    <View
+                        android:id="@+id/divTgInfoBatch"
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:layout_marginStart="18dp"
+                        android:background="?attr/cmBorder" />
+
+                    <LinearLayout
+                        android:id="@+id/rowTgInfoBatch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="12dp"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <TextView
+                            android:id="@+id/tvTgInfoBatch"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textSize="15.5sp"
+                            tools:text="CSE Batch 22 · Session 24-25" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Batch &amp; Session"
+                            android:textColor="?attr/cmTextSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/divTgInfoBlood"
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:layout_marginStart="18dp"
+                        android:background="?attr/cmBorder"
+                        android:visibility="gone" />
+
+                    <!-- Blood Group -->
+                    <LinearLayout
+                        android:id="@+id/rowTgInfoBlood"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="12dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvTgInfoBlood"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textSize="15.5sp"
+                            tools:text="A+" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Blood Group"
+                            android:textColor="?attr/cmTextSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/divTgInfoHometown"
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:layout_marginStart="18dp"
+                        android:background="?attr/cmBorder"
+                        android:visibility="gone" />
+
+                    <!-- Hometown -->
+                    <LinearLayout
+                        android:id="@+id/rowTgInfoHometown"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="18dp"
+                        android:paddingVertical="12dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvTgInfoHometown"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textSize="15.5sp"
+                            tools:text="Tangail" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Hometown"
+                            android:textColor="?attr/cmTextSecondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- ============================================== -->
+            <!-- SECTION 1: ADMINISTRATION (Admin / CR / Faculty ONLY) -->
+            <!-- ============================================== -->
+            <TextView
+                android:id="@+id/tvProfileAdminHeader"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Administration"
+                android:textColor="?attr/cmPrimary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.01"
+                android:fontFamily="@font/plus_jakarta_sans_bold"
+                android:layout_marginStart="20dp"
+                android:layout_marginBottom="6dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardProfileAdminSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="?attr/cmSurface"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -313,7 +598,7 @@
                                 android:layout_height="20dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_academic_cap"
-                                app:tint="@color/cm_primary"
+                                app:tint="?attr/cmPrimary"
                                 android:importantForAccessibility="no" />
                         </FrameLayout>
 
@@ -330,7 +615,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Switch Active Batch"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -340,7 +625,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Active workspace and notice scope"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -353,7 +638,7 @@
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
                             android:background="@drawable/bg_segmented_container"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:singleLine="true"
@@ -367,7 +652,7 @@
                             android:layout_height="18dp"
                             android:layout_marginStart="6dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
@@ -375,9 +660,9 @@
                     <View
                         android:id="@+id/dividerProfileManage"
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp"
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp"
                         android:visibility="gone" />
 
                     <LinearLayout
@@ -420,7 +705,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Batch Administration"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -430,7 +715,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Manage timetable, members and batch settings"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -438,7 +723,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
@@ -446,9 +731,9 @@
                     <View
                         android:id="@+id/dividerProfileAttendance"
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp"
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp"
                         android:visibility="gone" />
 
                     <LinearLayout
@@ -491,7 +776,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Manage Attendance"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -501,7 +786,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Live RFID station, card registration &amp; exports"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -509,76 +794,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
-                            android:importantForAccessibility="no" />
-                    </LinearLayout>
-
-                    <!-- Batch Fund (Treasury & Accounts) -->
-                    <View
-                        android:id="@+id/dividerProfileFund"
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp" />
-
-                    <LinearLayout
-                        android:id="@+id/cardProfileFund"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="64dp"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="16dp"
-                        android:paddingVertical="12dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:clickable="true"
-                        android:focusable="true">
-
-                        <FrameLayout
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_settings_icon"
-                            android:backgroundTint="#158B5CF6">
-
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_fund_wallet"
-                                app:tint="#8B5CF6"
-                                android:importantForAccessibility="no" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:layout_marginStart="14dp">
-
-                            <TextView
-                                android:id="@+id/tvFundTitle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Batch Fund"
-                                android:textColor="@color/cm_text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvFundSub"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Treasury balance, collections &amp; expenses"
-                                android:textColor="@color/cm_text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
@@ -586,29 +802,30 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- ============================================== -->
-            <!-- SECTION 2: PREFERENCES & PERSONALIZATION       -->
+            <!-- SECTION 2: PREFERENCES (Moved to dedicated ClassMateSettingsActivity; kept hidden for legacy view ID safety) -->
             <!-- ============================================== -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PREFERENCES"
-                android:textColor="@color/cm_text_secondary"
-                android:textSize="11.5sp"
+                android:visibility="gone"
+                android:text="Preferences"
+                android:textColor="?attr/cmPrimary"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.05"
-                android:fontFamily="@font/plus_jakarta_sans_extrabold"
-                android:layout_marginStart="6dp"
-                android:layout_marginBottom="8dp" />
+                android:letterSpacing="0.01"
+                android:fontFamily="@font/plus_jakarta_sans_bold"
+                android:layout_marginStart="20dp"
+                android:layout_marginBottom="6dp" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="22dp"
-                app:cardBackgroundColor="@color/cm_surface"
-                app:cardCornerRadius="20dp"
+                android:visibility="gone"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="?attr/cmSurface"
+                app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -657,7 +874,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Theme Appearance"
-                                    android:textColor="@color/cm_text_primary"
+                                    android:textColor="?attr/cmTextPrimary"
                                     android:textSize="15sp"
                                     android:textStyle="bold" />
 
@@ -667,7 +884,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="Following device system settings"
-                                    android:textColor="@color/cm_text_secondary"
+                                    android:textColor="?attr/cmTextSecondary"
                                     android:textSize="12sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -697,7 +914,7 @@
                                     android:layout_width="16dp"
                                     android:layout_height="16dp"
                                     android:src="@drawable/ic_sun"
-                                    app:tint="@color/cm_text_secondary"
+                                    app:tint="?attr/cmTextSecondary"
                                     android:importantForAccessibility="no" />
 
                                 <TextView
@@ -707,7 +924,7 @@
                                     android:layout_marginStart="6dp"
                                     android:text="Light"
                                     android:textSize="12.5sp"
-                                    android:textColor="@color/cm_text_secondary" />
+                                    android:textColor="?attr/cmTextSecondary" />
                             </LinearLayout>
 
                             <LinearLayout
@@ -725,7 +942,7 @@
                                     android:layout_width="16dp"
                                     android:layout_height="16dp"
                                     android:src="@drawable/ic_dark_mode"
-                                    app:tint="@color/cm_text_secondary"
+                                    app:tint="?attr/cmTextSecondary"
                                     android:importantForAccessibility="no" />
 
                                 <TextView
@@ -735,7 +952,7 @@
                                     android:layout_marginStart="6dp"
                                     android:text="Dark"
                                     android:textSize="12.5sp"
-                                    android:textColor="@color/cm_text_secondary" />
+                                    android:textColor="?attr/cmTextSecondary" />
                             </LinearLayout>
 
                             <LinearLayout
@@ -753,7 +970,7 @@
                                     android:layout_width="16dp"
                                     android:layout_height="16dp"
                                     android:src="@drawable/ic_monitor"
-                                    app:tint="@color/cm_text_secondary"
+                                    app:tint="?attr/cmTextSecondary"
                                     android:importantForAccessibility="no" />
 
                                 <TextView
@@ -763,7 +980,7 @@
                                     android:layout_marginStart="6dp"
                                     android:text="System"
                                     android:textSize="12.5sp"
-                                    android:textColor="@color/cm_text_secondary" />
+                                    android:textColor="?attr/cmTextSecondary" />
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
@@ -771,9 +988,9 @@
                     <!-- Inset Divider -->
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp" />
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp" />
 
                     <!-- Push Notifications (Material 3 Toggle Row) -->
                     <LinearLayout
@@ -817,7 +1034,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Push Notifications"
-                                    android:textColor="@color/cm_text_primary"
+                                    android:textColor="?attr/cmTextPrimary"
                                     android:textSize="15sp"
                                     android:textStyle="bold" />
 
@@ -841,7 +1058,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Instant updates for notices and class schedules"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -856,9 +1073,9 @@
                     <View
                         android:id="@+id/dividerReadReceipts"
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp"
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp"
                         android:visibility="gone" />
 
                     <LinearLayout
@@ -897,7 +1114,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Notice Read Receipts"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -907,7 +1124,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Recording your reads on notices"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -922,30 +1139,31 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- ============================================== -->
-            <!-- SECTION 3: SYSTEM & STORAGE                    -->
+            <!-- SECTION 3: SYSTEM & STORAGE (Moved to dedicated ClassMateSettingsActivity; kept hidden for legacy view ID safety) -->
             <!-- ============================================== -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SYSTEM &amp; STORAGE"
-                android:textColor="@color/cm_text_secondary"
-                android:textSize="11.5sp"
+                android:visibility="gone"
+                android:text="System &amp; Storage"
+                android:textColor="?attr/cmPrimary"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.05"
-                android:fontFamily="@font/plus_jakarta_sans_extrabold"
-                android:layout_marginStart="6dp"
-                android:layout_marginBottom="8dp" />
+                android:letterSpacing="0.01"
+                android:fontFamily="@font/plus_jakarta_sans_bold"
+                android:layout_marginStart="20dp"
+                android:layout_marginBottom="6dp" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardAppUpdates"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="22dp"
-                app:cardBackgroundColor="@color/cm_surface"
-                app:cardCornerRadius="20dp"
+                android:visibility="gone"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="?attr/cmSurface"
+                app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -988,7 +1206,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Offline Cache &amp; Data"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -998,7 +1216,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Cached timetable, notices and offline resources"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -1011,7 +1229,7 @@
                             android:paddingHorizontal="14dp"
                             android:background="@drawable/bg_notice_search_icon_button"
                             android:text="Clear"
-                            android:textColor="@color/cm_primary"
+                            android:textColor="?attr/cmPrimary"
                             android:textSize="12.5sp"
                             android:textStyle="bold"
                             android:clickable="true"
@@ -1022,9 +1240,9 @@
                     <View
                         android:id="@+id/dividerR2Storage"
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp"
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp"
                         android:visibility="gone" />
 
                     <LinearLayout
@@ -1051,7 +1269,7 @@
                                 android:layout_height="20dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_cloud"
-                                app:tint="@color/cm_primary"
+                                app:tint="?attr/cmPrimary"
                                 android:importantForAccessibility="no" />
                         </FrameLayout>
 
@@ -1072,7 +1290,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Cloudflare R2 Storage"
-                                    android:textColor="@color/cm_text_primary"
+                                    android:textColor="?attr/cmTextPrimary"
                                     android:textSize="15sp"
                                     android:textStyle="bold" />
 
@@ -1085,7 +1303,7 @@
                                     android:paddingVertical="1.5dp"
                                     android:background="@drawable/bg_r2_status_pill"
                                     android:text="10 GB Limit"
-                                    android:textColor="@color/cm_primary"
+                                    android:textColor="?attr/cmPrimary"
                                     android:textSize="9.5sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -1096,7 +1314,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Bucket storage &amp; file quota"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -1104,16 +1322,16 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
                     <!-- Inset Divider -->
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp" />
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp" />
 
                     <!-- App Version & Updates -->
                     <LinearLayout
@@ -1154,7 +1372,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="App Version &amp; Updates"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -1164,7 +1382,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="1.1.44 (44)"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -1172,16 +1390,16 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
                     <!-- Inset Divider -->
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp" />
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp" />
 
                     <!-- Automatic Updates Toggle -->
                     <LinearLayout
@@ -1219,7 +1437,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Automatic Updates"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -1229,7 +1447,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Check for new releases in background"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -1243,9 +1461,9 @@
                     <!-- Inset Divider -->
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp" />
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp" />
 
                     <!-- Wi-Fi Only Toggle -->
                     <LinearLayout
@@ -1283,7 +1501,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Download on Wi-Fi Only"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -1293,7 +1511,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Save mobile cellular data"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -1307,9 +1525,9 @@
                     <!-- Inset Divider -->
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/cm_border"
-                        android:layout_marginStart="70dp" />
+                        android:layout_height="0.5dp"
+                        android:background="?attr/cmBorder"
+                        android:layout_marginStart="68dp" />
 
                     <!-- About Developer -->
                     <LinearLayout
@@ -1351,7 +1569,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="About Developer"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -1360,7 +1578,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Mohammad Shuaib-Ud-Dowla · MBSTU"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -1368,7 +1586,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/cm_text_secondary"
+                            app:tint="?attr/cmTextSecondary"
                             android:importantForAccessibility="no" />
                     </LinearLayout>
 
@@ -1380,18 +1598,18 @@
             <!-- ============================================== -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogout"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.UnelevatedButton"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="2dp"
                 android:layout_marginBottom="16dp"
                 android:text="Sign Out of ClassMate"
                 android:textColor="@color/cm_cancel_red"
-                android:textSize="14.5sp"
+                android:textSize="15sp"
                 android:textStyle="bold"
+                app:backgroundTint="?attr/cmSurface"
                 app:cornerRadius="16dp"
-                app:strokeColor="@color/cm_cancel_red"
-                app:strokeWidth="1.2dp"
+                app:strokeWidth="0dp"
                 app:icon="@drawable/ic_logout"
                 app:iconTint="@color/cm_cancel_red"
                 app:iconGravity="textStart" />
@@ -1437,20 +1655,25 @@
                 android:layout_height="23dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_hamburger_menu"
-                app:tint="@color/cm_text_primary" />
+                app:tint="?attr/cmTextPrimary" />
         </FrameLayout>
 
         <TextView
             android:id="@+id/tvProfileHeaderTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="38dp"
+            android:layout_weight="1"
             android:layout_marginTop="3dp"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="8dp"
             android:gravity="center_vertical"
-            android:text="Profile"
-            android:textSize="23sp"
+            android:text=""
+            android:alpha="0"
+            android:translationY="10dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="20sp"
             android:textStyle="bold"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:fontFamily="@font/plus_jakarta_sans_extrabold"
             android:includeFontPadding="false" />
     </LinearLayout>

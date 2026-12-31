@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBgSecondary">
 
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -50,7 +50,7 @@
                         android:id="@+id/cardAttendanceHero"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:background="@drawable/bg_attendance_hero"
                         android:clickable="true"
                         android:focusable="true"
@@ -91,7 +91,7 @@
                                     android:layout_height="wrap_content"
                                     android:fontFamily="sans-serif-medium"
                                     android:text="My Attendance"
-                                    android:textColor="@color/cm_text_primary"
+                                    android:textColor="?attr/cmTextPrimary"
                                     android:textSize="14.5sp"
                                     android:textStyle="bold" />
 
@@ -109,7 +109,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Tap to view"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
 
@@ -140,6 +140,129 @@
                         </LinearLayout>
                     </LinearLayout>
 
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/cardQuestionBank"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_quick_question_bank"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="11dp">
+
+                            <FrameLayout
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:background="@drawable/bg_badge_green"
+                                android:backgroundTint="#267C3AED">
+
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_info"
+                                    app:tint="#7C3AED" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:maxLines="1"
+                                    android:text="Question Bank"
+                                    android:textColor="?attr/cmTextPrimary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="CT &amp; Final papers"
+                                    android:textColor="?attr/cmTextSecondary"
+                                    android:textSize="10.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/cardCseArchive"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_quick_cse_archive"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="11dp">
+
+                            <FrameLayout
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:background="@drawable/bg_badge_green"
+                                android:backgroundTint="#262563EB">
+
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_academic_cap"
+                                    app:tint="#2563EB" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:maxLines="1"
+                                    android:text="CSE Archive"
+                                    android:textColor="?attr/cmTextPrimary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="By batch &amp; notes"
+                                    android:textColor="?attr/cmTextSecondary"
+                                    android:textSize="10.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
                     <HorizontalScrollView
                         android:id="@+id/scrollLibraryFilters"
                         android:layout_width="match_parent"
@@ -159,18 +282,20 @@
                     </HorizontalScrollView>
 
                     <LinearLayout
+                        android:id="@+id/newThisWeekHeader"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal"
+                        android:visibility="gone">
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFamily="sans-serif-medium"
                             android:text="New this week"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="18sp"
                             android:textStyle="bold" />
                         <TextView
@@ -180,7 +305,7 @@
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:padding="6dp"
                             android:text="All files  ›"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -195,7 +320,7 @@
                         android:paddingVertical="18dp"
                         android:paddingHorizontal="16dp"
                         android:text="Nothing new this week"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="13.5sp"
                         android:visibility="gone" />
 
@@ -208,13 +333,15 @@
                         android:nestedScrollingEnabled="false"
                         android:orientation="vertical"
                         android:saveEnabled="false"
+                        android:visibility="gone"
                         tools:listitem="@layout/item_recent_pdf" />
 
                     <LinearLayout
                         android:id="@+id/coursesHeader"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="22dp"
+                        android:layout_marginTop="18dp"
+                        android:paddingHorizontal="2dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
                         <TextView
@@ -223,18 +350,24 @@
                             android:layout_weight="1"
                             android:fontFamily="sans-serif-medium"
                             android:text="Courses"
-                            android:textColor="@color/cm_text_primary"
-                            android:textSize="18sp"
+                            android:textColor="?attr/cmTextPrimary"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
-                        <TextView android:id="@+id/tvLibrarySummary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/cm_text_secondary" android:textSize="12sp" />
+                        <TextView
+                            android:id="@+id/tvLibrarySummary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/cmTextMuted"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <FrameLayout
                         android:id="@+id/libraryCategoryToggle"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="42dp"
                         android:layout_marginTop="10dp"
-                        android:layout_marginBottom="10dp"
+                        android:layout_marginBottom="12dp"
                         android:background="@drawable/bg_library_segment_html"
                         android:padding="4dp">
                         <View
@@ -260,7 +393,7 @@
                         android:gravity="center"
                         android:padding="28dp"
                         android:text="No courses in this category yet"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="14sp"
                         android:visibility="gone" />
 
@@ -271,9 +404,14 @@
                         android:layout_height="wrap_content"
                         android:visibility="gone" />
 
-                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvRegular" style="@style/LibraryCourseList" tools:listitem="@layout/item_subject_card" />
-                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvLab" style="@style/LibraryCourseList" android:visibility="gone" tools:listitem="@layout/item_subject_card" />
-                    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvOther" style="@style/LibraryCourseList" android:visibility="gone" tools:listitem="@layout/item_subject_card" />
+                    <FrameLayout
+                        android:id="@+id/coursesListCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvRegular" style="@style/LibraryCourseList" tools:listitem="@layout/item_subject_card" />
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvLab" style="@style/LibraryCourseList" android:visibility="gone" tools:listitem="@layout/item_subject_card" />
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvOther" style="@style/LibraryCourseList" android:visibility="gone" tools:listitem="@layout/item_subject_card" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvCollapseAll"
@@ -285,7 +423,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="16dp"
                         android:text="See all"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
@@ -338,7 +476,7 @@
                 android:layout_height="23dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_hamburger_menu"
-                app:tint="@color/cm_text_primary" />
+                app:tint="?attr/cmTextPrimary" />
         </FrameLayout>
 
         <LinearLayout
@@ -360,7 +498,7 @@
                 android:fontFamily="@font/plus_jakarta_sans_extrabold"
                 android:includeFontPadding="false"
                 android:text="Courses"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="23sp"
                 android:textStyle="bold" />
 
@@ -369,7 +507,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="-2dp"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11.5sp"
                 android:visibility="gone" />
         </LinearLayout>
@@ -393,7 +531,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="Search"
                 android:src="@drawable/ic_search_modern"
-                app:tint="@color/cm_text_primary" />
+                app:tint="?attr/cmTextPrimary" />
         </FrameLayout>
 
         <TextView
@@ -437,7 +575,7 @@
                 android:layout_height="18dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_search_modern"
-                app:tint="@color/cm_text_secondary" />
+                app:tint="?attr/cmTextSecondary" />
 
             <EditText
                 android:id="@+id/etLibrarySearch"
@@ -450,8 +588,8 @@
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"
-                android:textColor="@color/cm_text_primary"
-                android:textColorHint="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextPrimary"
+                android:textColorHint="?attr/cmTextSecondary"
                 android:textSize="14sp" />
 
             <ImageButton
@@ -461,7 +599,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Close"
                 android:src="@drawable/ic_close"
-                app:tint="@color/cm_text_secondary" />
+                app:tint="?attr/cmTextSecondary" />
         </LinearLayout>
 
         <FrameLayout android:id="@+id/btnLibraryNotifications" android:layout_width="1dp" android:layout_height="1dp" android:visibility="gone" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent">

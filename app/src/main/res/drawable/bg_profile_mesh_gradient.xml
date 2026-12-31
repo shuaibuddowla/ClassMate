@@ -2,9 +2,9 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <gradient
-        android:startColor="@color/cm_primary"
-        android:centerColor="@color/cm_primary_dark"
-        android:endColor="@color/cm_bg_secondary"
+        android:startColor="?attr/cmPrimary"
+        android:centerColor="?attr/cmPrimaryDark"
+        android:endColor="?attr/cmBgSecondary"
         android:angle="135" />
     <corners
         android:topLeftRadius="28dp"

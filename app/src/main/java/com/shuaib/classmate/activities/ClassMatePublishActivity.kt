@@ -156,6 +156,13 @@ class ClassMatePublishActivity : AppCompatActivity() {
     private var composeIsSubmitting by mutableStateOf(false)
     private var composeSubmissionStepText by mutableStateOf("")
     private var composeShowAiProgressDialog by mutableStateOf(false)
+    @Volatile private var composeRunInBackground = false
+
+    companion object {
+        private val backgroundPublishScope = kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+        )
+    }
     private var composeCourses by mutableStateOf<List<NoticeCourseChoice>>(emptyList())
     private var composeSemesterLabel by mutableStateOf("")
     private var composeRecentNotices by mutableStateOf<List<RecentNoticeItem>>(emptyList())
@@ -502,17 +509,20 @@ class ClassMatePublishActivity : AppCompatActivity() {
                     )
                 )
             }
-        } else if (uri != null && selectedFileLabel.isNotBlank() && selectedCourseFiles.isEmpty()) {
-            val clean = selectedFileLabel.substringBeforeLast('.').replace(Regex("[_-]"), " ").trim()
-            selectedCourseFiles.add(
-                SelectedCourseFile(
-                    uri = uri!!,
-                    originalFileName = selectedFileLabel,
-                    title = clean.ifBlank { selectedFileLabel },
-                    sizeBytes = selectedFileSize,
-                    mimeType = "application/octet-stream"
+        } else {
+            val savedUri = uri
+            if (savedUri != null && selectedFileLabel.isNotBlank() && selectedCourseFiles.isEmpty()) {
+                val clean = selectedFileLabel.substringBeforeLast('.').replace(Regex("[_-]"), " ").trim()
+                selectedCourseFiles.add(
+                    SelectedCourseFile(
+                        uri = savedUri,
+                        originalFileName = selectedFileLabel,
+                        title = clean.ifBlank { selectedFileLabel },
+                        sizeBytes = selectedFileSize,
+                        mimeType = "application/octet-stream"
+                    )
                 )
-            )
+            }
         }
 
         val restoredUris = state?.getStringArrayList("notice_attachment_uris")
@@ -620,8 +630,13 @@ class ClassMatePublishActivity : AppCompatActivity() {
                         submissionStepText = composeSubmissionStepText,
                         showAiProgressDialog = composeShowAiProgressDialog,
                         onRunInBackground = {
-                            Toast.makeText(applicationContext, "Notice is publishing in background…", Toast.LENGTH_SHORT).show()
+                            composeRunInBackground = true
                             composeShowAiProgressDialog = false
+                            Toast.makeText(
+                                applicationContext,
+                                "Publishing in background — we'll let you know when it's posted.",
+                                Toast.LENGTH_SHORT
+                            ).show()
                             setResult(RESULT_OK)
                             finish()
                         }
@@ -676,7 +691,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
             val isEditing = editingFile != null
             val editRawLink = editingFile?.optString("link_url")?.trim().orEmpty()
             val sanitizedEditLink = if (editRawLink.isBlank() || editRawLink.equals("null", ignoreCase = true)) "" else editRawLink
-            val isEditingLink = isEditing && (editingFile!!.optString("file_type") == "link" || sanitizedEditLink.isNotBlank())
+            val isEditingLink = isEditing && (editingFile?.optString("file_type") == "link" || sanitizedEditLink.isNotBlank())
 
             if (isEditing) {
                 composeUploadMode = if (isEditingLink) "link" else "file"
@@ -1673,7 +1688,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
                     setAudioSamplingRate(16000)
                     setAudioEncodingBitRate(16000)
                     setAudioChannels(1)
-                    setOutputFile(audioRecordFile!!.absolutePath)
+                    setOutputFile(audioRecordFile?.absolutePath ?: throw IllegalStateException("Audio file unavailable"))
                     prepare()
                     start()
                 }
@@ -1887,11 +1902,15 @@ class ClassMatePublishActivity : AppCompatActivity() {
             }
 
             if (cancelled) {
+                val targetCourse = selected?.first ?: run {
+                    courseBox.error = "No assigned course available"
+                    return@setOnClickListener
+                }
                 perform {
                     ClassMateAuthApi.rpc(
                         "post_cancellation_notice",
                         JSONObject().put("target_batch", batch)
-                            .put("target_course", selected!!.first)
+                            .put("target_course", targetCourse)
                             .put("change_date", LocalDate.now().plusDays(if (date.text.toString() == "Tomorrow") 1 else 0).toString())
                     )
                 }
@@ -2874,7 +2893,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
                     val title = name.text.toString().trim()
                     perform {
                         if (targetResourceId != null || editingFile != null) {
-                            val resId = targetResourceId ?: editingFile!!.getString("id")
+                            val resId = targetResourceId ?: editingFile?.optString("id").orEmpty()
                             ClassMateAuthApi.rpc("edit_resource_metadata", JSONObject()
                                 .put("target_resource", resId)
                                 .put("target_title", title)
@@ -2896,7 +2915,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
                     }
                 } else if (isEditing) {
                     val title = name.text.toString().trim()
-                    val resId = targetResourceId ?: editingFile!!.getString("id")
+                    val resId = targetResourceId ?: editingFile?.optString("id").orEmpty()
                     perform {
                         ClassMateAuthApi.rpc("edit_resource_metadata", JSONObject()
                             .put("target_resource", resId)
@@ -3021,32 +3040,38 @@ class ClassMatePublishActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun stageNoticeAttachmentsForPublish(onProgressText: ((String) -> Unit)? = null): JSONArray {
+    private suspend fun stageNoticeAttachmentsForPublish(
+        appContext: android.content.Context = applicationContext,
+        attachments: List<NoticeAttachmentDraft> = selectedNoticeAttachments.toList(),
+        onProgressText: ((String) -> Unit)? = null
+    ): JSONArray {
         val staged = JSONArray()
-        if (selectedNoticeAttachments.isEmpty()) return staged
-        val total = selectedNoticeAttachments.size
-        selectedNoticeAttachments.forEachIndexed { index, item ->
+        if (attachments.isEmpty()) return staged
+        val total = attachments.size
+        attachments.forEachIndexed { index, item ->
             val initialLabel = if (item.isPdf) "Uploading PDF document…" else "Uploading photo ${index + 1} of $total…"
             withContext(Dispatchers.Main) {
-                if (::status.isInitialized) {
+                if (!composeRunInBackground && !isFinishing && !isDestroyed && ::status.isInitialized) {
                     status.visibility = View.VISIBLE
                     status.text = "$initialLabel 0%"
                 }
                 onProgressText?.invoke("$initialLabel 0%")
             }
             val uploaded = ClassMateAuthApi.uploadStagedNoticeAttachment(
-                context = this@ClassMatePublishActivity,
+                context = appContext,
                 uri = item.uri,
                 fileName = item.name,
                 mimeType = item.mimeType,
                 sizeHint = item.sizeBytes
             ) { pct ->
-                runOnUiThread {
-                    val label = if (item.isPdf) "Uploading PDF document…" else "Uploading photo ${index + 1} of $total…"
-                    if (::status.isInitialized) {
-                        status.text = "$label $pct%"
+                if (!composeRunInBackground && !isFinishing && !isDestroyed) {
+                    runOnUiThread {
+                        val label = if (item.isPdf) "Uploading PDF document…" else "Uploading photo ${index + 1} of $total…"
+                        if (::status.isInitialized) {
+                            status.text = "$label $pct%"
+                        }
+                        onProgressText?.invoke("$label $pct%")
                     }
-                    onProgressText?.invoke("$label $pct%")
                 }
             }
             staged.put(uploaded)
@@ -3450,7 +3475,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
                     try {
                         if (isLink) {
                             if (targetResourceId != null || editingFile != null) {
-                                val resId = targetResourceId ?: editingFile!!.getString("id")
+                                val resId = targetResourceId ?: editingFile?.optString("id").orEmpty()
                                 ClassMateAuthApi.rpc(
                                     "edit_resource_metadata",
                                     JSONObject()
@@ -3472,7 +3497,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
                                 )
                             }
                         } else {
-                            val resId = targetResourceId ?: editingFile!!.getString("id")
+                            val resId = targetResourceId ?: editingFile?.optString("id").orEmpty()
                             ClassMateAuthApi.rpc(
                                 "edit_resource_metadata",
                                 JSONObject()
@@ -3610,9 +3635,14 @@ class ClassMatePublishActivity : AppCompatActivity() {
             return
         }
 
+        composeRunInBackground = false
         composeIsSubmitting = true
         composeShowAiProgressDialog = true
         composeSubmissionStepText = if (manualTitle.isNotBlank() || rawBody.isBlank()) "Publishing notice to batch feed…" else "Analyzing notice content & language structure with ClassMate AI…"
+
+        val attachmentsSnapshot = selectedNoticeAttachments.toList()
+        val pendingAttachmentsSnapshot = buildPendingAttachments()
+        val localPreviewsSnapshot = if (attachmentsSnapshot.isNotEmpty()) buildLocalAttachmentPreviewArray() else null
 
         if (!com.shuaib.classmate.activities.ClassMateAcademicCache.online(this)) {
             val pending = com.shuaib.classmate.workers.PendingNotice(
@@ -3621,7 +3651,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
                 body = if (rawBody.isBlank()) "" else effectiveBody,
                 courseId = courseOfferingId,
                 isTeacher = teacher,
-                attachments = buildPendingAttachments()
+                attachments = pendingAttachmentsSnapshot
             )
             com.shuaib.classmate.workers.OfflineNoticeQueue.enqueue(appCtx, pending)
             composeShowAiProgressDialog = false
@@ -3632,7 +3662,9 @@ class ClassMatePublishActivity : AppCompatActivity() {
             return
         }
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        // Launch in process-scoped SupervisorJob so "Run in background" (which calls finish())
+        // NEVER cancels AI title detection, attachment staging, or notice publishing.
+        backgroundPublishScope.launch {
             var finalTitle = manualTitle
             var finalBody = if (rawBody.isBlank()) "" else effectiveBody
 
@@ -3642,7 +3674,9 @@ class ClassMatePublishActivity : AppCompatActivity() {
                 } else {
                     try {
                         withContext(Dispatchers.Main) {
-                            composeSubmissionStepText = "Detecting optimal title & smart category with ClassMate AI…"
+                            if (!composeRunInBackground && !isFinishing && !isDestroyed) {
+                                composeSubmissionStepText = "Detecting optimal title & smart category with ClassMate AI…"
+                            }
                         }
                         val reqId = java.util.UUID.randomUUID().toString()
                         val response = ClassMateAuthApi.ai(
@@ -3665,7 +3699,8 @@ class ClassMatePublishActivity : AppCompatActivity() {
 
             // Fallback check: if AI detection failed and title remains blank
             if (finalTitle.isBlank()) {
-                if (isFinishing || isDestroyed) {
+                if (composeRunInBackground || isFinishing || isDestroyed) {
+                    // Never drop a backgrounded notice silently — derive a safe fallback title and publish it!
                     finalTitle = effectiveBody.lines().firstOrNull()?.trim()?.take(60)?.ifBlank { "Notice" } ?: "Notice"
                 } else {
                     withContext(Dispatchers.Main) {
@@ -3681,11 +3716,18 @@ class ClassMatePublishActivity : AppCompatActivity() {
             val clientRequestId = java.util.UUID.randomUUID().toString()
             var noticePostedOnServer = false
             try {
-                val stagedAttachments = stageNoticeAttachmentsForPublish { text ->
-                    composeSubmissionStepText = text
+                val stagedAttachments = stageNoticeAttachmentsForPublish(
+                    appContext = appCtx,
+                    attachments = attachmentsSnapshot
+                ) { text ->
+                    if (!composeRunInBackground && !isFinishing && !isDestroyed) {
+                        composeSubmissionStepText = text
+                    }
                 }
                 withContext(Dispatchers.Main) {
-                    composeSubmissionStepText = "Publishing notice to batch feed…"
+                    if (!composeRunInBackground && !isFinishing && !isDestroyed) {
+                        composeSubmissionStepText = "Publishing notice to batch feed…"
+                    }
                 }
                 val postRes = ClassMateAuthApi.rpc(
                     "post_notice",
@@ -3697,17 +3739,19 @@ class ClassMatePublishActivity : AppCompatActivity() {
                         .put("client_request_id", clientRequestId)
                 )
                 noticePostedOnServer = true
-                if (selectedNoticeAttachments.isNotEmpty()) {
-                    postRes.put("_local_attachments", buildLocalAttachmentPreviewArray())
+                if (localPreviewsSnapshot != null) {
+                    postRes.put("_local_attachments", localPreviewsSnapshot)
                 }
 
                 withContext(Dispatchers.Main) {
-                    composeShowAiProgressDialog = false
-                    composeIsSubmitting = false
                     Toast.makeText(appCtx, "Notice published successfully!", Toast.LENGTH_SHORT).show()
-                    val data = Intent().putExtra("created_notice", postRes.toString())
-                    setResult(RESULT_OK, data)
-                    finish()
+                    if (!composeRunInBackground && !isFinishing && !isDestroyed) {
+                        composeShowAiProgressDialog = false
+                        composeIsSubmitting = false
+                        val data = Intent().putExtra("created_notice", postRes.toString())
+                        setResult(RESULT_OK, data)
+                        finish()
+                    }
                 }
             } catch (netErr: Exception) {
                 val isConnectivityFailure = !noticePostedOnServer && (
@@ -3724,30 +3768,34 @@ class ClassMatePublishActivity : AppCompatActivity() {
                             body = finalBody,
                             courseId = courseOfferingId,
                             isTeacher = teacher,
-                            attachments = buildPendingAttachments()
+                            attachments = pendingAttachmentsSnapshot
                         )
                     )
 
                     withContext(Dispatchers.Main) {
-                        composeShowAiProgressDialog = false
-                        composeIsSubmitting = false
                         Toast.makeText(
                             appCtx,
                             "Offline: Notice saved to queue. It will post automatically once connection returns.",
                             Toast.LENGTH_LONG
                         ).show()
-                        setResult(RESULT_OK)
-                        finish()
+                        if (!composeRunInBackground && !isFinishing && !isDestroyed) {
+                            composeShowAiProgressDialog = false
+                            composeIsSubmitting = false
+                            setResult(RESULT_OK)
+                            finish()
+                        }
                     }
                 } else {
                     withContext(Dispatchers.Main) {
-                        composeShowAiProgressDialog = false
-                        composeIsSubmitting = false
                         Toast.makeText(
                             appCtx,
                             com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(netErr),
                             Toast.LENGTH_LONG
                         ).show()
+                        if (!composeRunInBackground && !isFinishing && !isDestroyed) {
+                            composeShowAiProgressDialog = false
+                            composeIsSubmitting = false
+                        }
                     }
                 }
             }

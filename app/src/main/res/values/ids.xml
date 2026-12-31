@@ -6,4 +6,5 @@
     <item type="id" name="tag_header_collapsed_state" />
     <item type="id" name="tag_floating_nav_bound" />
     <item type="id" name="tag_view_holder_cache" />
+    <item type="id" name="cm_search_tint_animator" />
 </resources>

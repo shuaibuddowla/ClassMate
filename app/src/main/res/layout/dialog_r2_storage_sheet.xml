@@ -30,7 +30,7 @@
             android:padding="8dp"
             android:background="@drawable/bg_settings_icon"
             android:src="@drawable/ic_cloud"
-            app:tint="@color/cm_primary"
+            app:tint="?attr/cmPrimary"
             android:importantForAccessibility="no" />
 
         <LinearLayout
@@ -44,7 +44,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Cloudflare R2 Storage"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -52,7 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Free tier bucket · 10.00 GB maximum"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -62,7 +62,7 @@
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_refresh"
-            app:tint="@color/cm_primary"
+            app:tint="?attr/cmPrimary"
             android:importantForAccessibility="no" />
     </LinearLayout>
 
@@ -94,11 +94,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="14dp"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeColor="?attr/cmBorder">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -124,7 +124,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="0.00 GB"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="22sp"
                                 android:textStyle="bold" />
 
@@ -133,7 +133,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
                                 android:text="of 10.00 GB"
-                                android:textColor="@color/cm_text_secondary"
+                                android:textColor="?attr/cmTextSecondary"
                                 android:textSize="13sp" />
                         </LinearLayout>
 
@@ -145,7 +145,7 @@
                             android:paddingVertical="3dp"
                             android:background="@drawable/bg_r2_status_pill"
                             android:text="Storage Healthy"
-                            android:textColor="@color/cm_primary"
+                            android:textColor="?attr/cmPrimary"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -159,7 +159,7 @@
                         android:layout_marginTop="14dp"
                         android:max="1000"
                         android:progress="20"
-                        android:progressTint="@color/cm_primary" />
+                        android:progressTint="?attr/cmPrimary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -172,7 +172,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Hard limit: 9.90 GB"
-                            android:textColor="@color/cm_text_secondary"
+                            android:textColor="?attr/cmTextSecondary"
                             android:textSize="11.5sp" />
 
                         <TextView
@@ -180,7 +180,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="9.90 GB remaining"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -199,11 +199,11 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
-                    app:cardBackgroundColor="@color/cm_surface"
+                    app:cardBackgroundColor="?attr/cmSurface"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/cm_border">
+                    app:strokeColor="?attr/cmBorder">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -216,7 +216,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="ACTIVE FILES"
-                            android:textColor="@color/cm_text_muted"
+                            android:textColor="?attr/cmTextMuted"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
 
@@ -226,7 +226,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="0"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -237,11 +237,11 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginHorizontal="3dp"
-                    app:cardBackgroundColor="@color/cm_surface"
+                    app:cardBackgroundColor="?attr/cmSurface"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/cm_border">
+                    app:strokeColor="?attr/cmBorder">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -254,7 +254,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="TOTAL STORED"
-                            android:textColor="@color/cm_text_muted"
+                            android:textColor="?attr/cmTextMuted"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
 
@@ -264,7 +264,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="0 B"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -275,11 +275,11 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
-                    app:cardBackgroundColor="@color/cm_surface"
+                    app:cardBackgroundColor="?attr/cmSurface"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/cm_border">
+                    app:strokeColor="?attr/cmBorder">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -292,7 +292,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="QUOTA USED"
-                            android:textColor="@color/cm_text_muted"
+                            android:textColor="?attr/cmTextMuted"
                             android:textSize="9.5sp"
                             android:textStyle="bold" />
 
@@ -302,7 +302,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="0.0%"
-                            android:textColor="@color/cm_primary"
+                            android:textColor="?attr/cmPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -314,7 +314,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="STORAGE BY COURSE"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.08"
@@ -325,11 +325,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeColor="?attr/cmBorder">
 
                 <LinearLayout
                     android:id="@+id/llR2CoursesContainer"
@@ -344,7 +344,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="TOP CONTRIBUTORS"
-                android:textColor="@color/cm_primary"
+                android:textColor="?attr/cmPrimary"
                 android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.08"
@@ -355,11 +355,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/cm_border">
+                app:strokeColor="?attr/cmBorder">
 
                 <LinearLayout
                     android:id="@+id/llR2UploadersContainer"
@@ -376,7 +376,7 @@
                 android:padding="12dp"
                 android:background="@drawable/bg_settings_icon"
                 android:text="Cloudflare R2 provides a 10 GB free tier. ClassMate automatically halts new file uploads once total storage reaches 9.90 GB to guarantee zero storage billing. External Google Drive links remain unaffected."
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="11sp"
                 android:lineSpacingExtra="2dp"
                 android:layout_marginBottom="12dp" />
@@ -387,7 +387,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:text="Dismiss"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 style="@style/Widget.Material3.Button.TonalButton"
                 app:cornerRadius="12dp" />
 

@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -21,9 +21,9 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@android:color/transparent"
             app:title="Post Notice"
-            app:titleTextColor="@color/cm_text_primary"
+            app:titleTextColor="?attr/cmTextPrimary"
             app:navigationIcon="@drawable/ic_chevron_left"
-            app:navigationIconTint="@color/cm_text_primary" />
+            app:navigationIconTint="?attr/cmTextPrimary" />
 
         <!-- Tab selector for Manual vs AI Compose -->
         <com.google.android.material.tabs.TabLayout
@@ -31,9 +31,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
-            app:tabTextColor="@color/cm_text_secondary"
-            app:tabSelectedTextColor="@color/cm_text_primary"
-            app:tabIndicatorColor="@color/cm_primary">
+            app:tabTextColor="?attr/cmTextSecondary"
+            app:tabSelectedTextColor="?attr/cmTextPrimary"
+            app:tabIndicatorColor="?attr/cmPrimary">
             <com.google.android.material.tabs.TabItem
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -70,11 +70,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="@color/cm_primary_soft"
+                    app:cardBackgroundColor="?attr/cmPrimarySoft"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/cm_primary_light">
+                    app:strokeColor="?attr/cmPrimaryLight">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -86,7 +86,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="✨ CLASSMATE AI COMPOSER"
-                            android:textColor="@color/cm_primary"
+                            android:textColor="?attr/cmPrimary"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:letterSpacing="0.15"
@@ -96,7 +96,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Paste messy draft details, dates, cancelled slots, or rough admin scribble. ClassMate AI will automatically structure, format, and prepare the notice fields for you."
-                            android:textColor="@color/cm_text_muted"
+                            android:textColor="?attr/cmTextMuted"
                             android:textSize="12.5sp"
                             android:lineSpacingMultiplier="1.2" />
                     </LinearLayout>
@@ -108,10 +108,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Paste messy draft details..."
-                    android:textColorHint="@color/cm_text_disabled"
+                    android:textColorHint="?attr/cmTextDisabled"
                     app:startIconDrawable="@drawable/ic_edit"
-                    app:startIconTint="@color/cm_primary"
-                    app:boxBackgroundColor="@color/cm_surface"
+                    app:startIconTint="?attr/cmPrimary"
+                    app:boxBackgroundColor="?attr/cmSurface"
                     app:boxStrokeColor="@color/sl_input_stroke"
                     app:boxStrokeWidth="1.5dp"
                     app:boxStrokeWidthFocused="2dp"
@@ -119,7 +119,7 @@
                     app:boxCornerRadiusTopEnd="12dp"
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusBottomEnd="12dp"
-                    app:hintTextColor="@color/cm_primary"
+                    app:hintTextColor="?attr/cmPrimary"
                     android:layout_marginBottom="16dp">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -128,7 +128,7 @@
                         android:layout_height="wrap_content"
                         android:minLines="5"
                         android:gravity="top"
-                        android:textColor="@color/cm_text_primary"
+                        android:textColor="?attr/cmTextPrimary"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -143,18 +143,18 @@
                     android:textAllCaps="false"
                     android:textColor="@android:color/white"
                     style="@style/Widget.MaterialComponents.Button"
-                    android:backgroundTint="@color/cm_primary"
+                    android:backgroundTint="?attr/cmPrimary"
                     android:layout_marginBottom="16dp" />
 
                 <!-- AI Detection Status Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/cm_surface"
+                    app:cardBackgroundColor="?attr/cmSurface"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="2dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/cm_border"
+                    app:strokeColor="?attr/cmBorder"
                     android:layout_marginBottom="8dp">
 
                     <LinearLayout
@@ -167,7 +167,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="💡 AI DETECTION METRICS"
-                            android:textColor="@color/cm_primary"
+                            android:textColor="?attr/cmPrimary"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:letterSpacing="0.1"
@@ -178,7 +178,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="No draft analyzed yet."
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="13.5sp"
                             android:lineSpacingMultiplier="1.2" />
                     </LinearLayout>
@@ -283,20 +283,20 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Notice Title"
-                        android:textColorHint="@color/cm_text_secondary"
-                        app:boxStrokeColor="@color/cm_primary"
-                        app:hintTextColor="@color/cm_primary"
+                        android:textColorHint="?attr/cmTextSecondary"
+                        app:boxStrokeColor="?attr/cmPrimary"
+                        app:hintTextColor="?attr/cmPrimary"
                         app:boxCornerRadiusTopStart="14dp"
                         app:boxCornerRadiusTopEnd="14dp"
                         app:boxCornerRadiusBottomStart="14dp"
                         app:boxCornerRadiusBottomEnd="14dp"
-                        app:boxBackgroundColor="@color/cm_surface"
+                        app:boxBackgroundColor="?attr/cmSurface"
                         android:layout_marginBottom="16dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -320,8 +320,8 @@
                             android:gravity="top|start"
                             android:background="@null"
                             android:hint="Notice Message..."
-                            android:textColorHint="@color/cm_text_muted"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColorHint="?attr/cmTextMuted"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="15sp"
                             android:lineSpacingMultiplier="1.2"
                             android:inputType="textMultiLine|textCapSentences"
@@ -360,7 +360,7 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:textColor="@color/cm_text_primary"
+                                    android:textColor="?attr/cmTextPrimary"
                                     android:textSize="13sp"
                                     android:maxLines="1"
                                     android:ellipsize="middle" />
@@ -389,14 +389,14 @@
                             <ProgressBar
                                 android:layout_width="20dp"
                                 android:layout_height="20dp"
-                                android:indeterminateTint="@color/cm_primary"
+                                android:indeterminateTint="?attr/cmPrimary"
                                 android:layout_marginEnd="8dp" />
 
                             <TextView
                                 android:id="@+id/tvAttachmentProgress"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:textColor="@color/cm_primary"
+                                android:textColor="?attr/cmPrimary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
@@ -414,7 +414,7 @@
                                 android:layout_height="38dp"
                                 android:src="@drawable/ic_add"
                                 android:background="?attr/selectableItemBackgroundBorderless"
-                                app:tint="@color/cm_primary"
+                                app:tint="?attr/cmPrimary"
                                 android:padding="7dp"
                                 android:contentDescription="Attach file" />
 
@@ -425,7 +425,7 @@
                                 android:layout_height="38dp"
                                 android:src="@drawable/ic_gallery_photo"
                                 android:background="?attr/selectableItemBackgroundBorderless"
-                                app:tint="@color/cm_primary"
+                                app:tint="?attr/cmPrimary"
                                 android:padding="7dp"
                                 android:layout_marginStart="4dp"
                                 android:contentDescription="Attach photo" />
@@ -482,7 +482,7 @@
                                 android:layout_height="40dp"
                                 android:src="@drawable/ic_voice_wave"
                                 android:background="@drawable/bg_voice_btn_selector"
-                                app:tint="@color/cm_primary"
+                                app:tint="?attr/cmPrimary"
                                 android:padding="8dp"
                                 android:contentDescription="Voice to Text" />
                         </LinearLayout>
@@ -509,16 +509,16 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Vacation / Exception Type"
-                        android:textColorHint="@color/cm_text_secondary"
-                        app:boxStrokeColor="@color/cm_primary"
-                        app:hintTextColor="@color/cm_primary"
+                        android:textColorHint="?attr/cmTextSecondary"
+                        app:boxStrokeColor="?attr/cmPrimary"
+                        app:hintTextColor="?attr/cmPrimary"
                         android:layout_marginBottom="16dp">
                         <AutoCompleteTextView
                             android:id="@+id/dropdownVacationType"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="none"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- Title (Reason/Announcement) -->
@@ -527,15 +527,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Vacation / Holiday Title (e.g. Eid Vacation)"
-                        android:textColorHint="@color/cm_text_secondary"
-                        app:boxStrokeColor="@color/cm_primary"
-                        app:hintTextColor="@color/cm_primary"
+                        android:textColorHint="?attr/cmTextSecondary"
+                        app:boxStrokeColor="?attr/cmPrimary"
+                        app:hintTextColor="?attr/cmPrimary"
                         android:layout_marginBottom="16dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etVacationTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -543,9 +543,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Description / Reason"
-                        android:textColorHint="@color/cm_text_secondary"
-                        app:boxStrokeColor="@color/cm_primary"
-                        app:hintTextColor="@color/cm_primary"
+                        android:textColorHint="?attr/cmTextSecondary"
+                        app:boxStrokeColor="?attr/cmPrimary"
+                        app:hintTextColor="?attr/cmPrimary"
                         android:layout_marginBottom="16dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etVacationReason"
@@ -553,7 +553,7 @@
                             android:layout_height="wrap_content"
                             android:minLines="3"
                             android:gravity="top"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- Date range pickers -->
@@ -569,9 +569,9 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:hint="Start Date"
-                            android:textColorHint="@color/cm_text_secondary"
-                            app:boxStrokeColor="@color/cm_primary"
-                            app:hintTextColor="@color/cm_primary"
+                            android:textColorHint="?attr/cmTextSecondary"
+                            app:boxStrokeColor="?attr/cmPrimary"
+                            app:hintTextColor="?attr/cmPrimary"
                             android:layout_marginEnd="8dp">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etVacationStart"
@@ -579,7 +579,7 @@
                                 android:layout_height="wrap_content"
                                 android:focusable="false"
                                 android:clickable="true"
-                                android:textColor="@color/cm_text_primary" />
+                                android:textColor="?attr/cmTextPrimary" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -588,9 +588,9 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:hint="End Date"
-                            android:textColorHint="@color/cm_text_secondary"
-                            app:boxStrokeColor="@color/cm_primary"
-                            app:hintTextColor="@color/cm_primary"
+                            android:textColorHint="?attr/cmTextSecondary"
+                            app:boxStrokeColor="?attr/cmPrimary"
+                            app:hintTextColor="?attr/cmPrimary"
                             android:layout_marginStart="8dp">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etVacationEnd"
@@ -598,7 +598,7 @@
                                 android:layout_height="wrap_content"
                                 android:focusable="false"
                                 android:clickable="true"
-                                android:textColor="@color/cm_text_primary" />
+                                android:textColor="?attr/cmTextPrimary" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                     </LinearLayout>
@@ -618,16 +618,16 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Select Subject"
-                        android:textColorHint="@color/cm_text_secondary"
-                        app:boxStrokeColor="@color/cm_primary"
-                        app:hintTextColor="@color/cm_primary"
+                        android:textColorHint="?attr/cmTextSecondary"
+                        app:boxStrokeColor="?attr/cmPrimary"
+                        app:hintTextColor="?attr/cmPrimary"
                         android:layout_marginBottom="16dp">
                         <AutoCompleteTextView
                             android:id="@+id/dropdownSubject"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="none"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <RadioGroup
@@ -638,10 +638,10 @@
                         android:layout_marginBottom="16dp">
                         <RadioButton android:id="@+id/rbToday" android:layout_width="wrap_content"
                             android:layout_height="wrap_content" android:text="Today"
-                            android:textColor="@color/cm_text_primary" android:checked="true" />
+                            android:textColor="?attr/cmTextPrimary" android:checked="true" />
                         <RadioButton android:id="@+id/rbTomorrow"
                             android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Tomorrow" android:textColor="@color/cm_text_primary"
+                            android:text="Tomorrow" android:textColor="?attr/cmTextPrimary"
                             android:layout_marginStart="16dp" />
                     </RadioGroup>
 
@@ -651,15 +651,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Substitute Teacher Name"
-                        android:textColorHint="@color/cm_text_secondary"
-                        app:boxStrokeColor="@color/cm_primary"
-                        app:hintTextColor="@color/cm_primary"
+                        android:textColorHint="?attr/cmTextSecondary"
+                        app:boxStrokeColor="?attr/cmPrimary"
+                        app:hintTextColor="?attr/cmPrimary"
                         android:visibility="gone">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etSubTeacher"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
@@ -676,7 +676,7 @@
                     android:background="@drawable/bg_gradient_button"
                     android:text="Publish Notice"
                     android:textAllCaps="false"
-                    android:textColor="@color/cm_on_primary"
+                    android:textColor="?attr/cmOnPrimary"
                     app:backgroundTint="@null" />
 
                 <ProgressBar

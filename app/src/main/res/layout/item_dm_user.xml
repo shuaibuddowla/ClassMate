@@ -24,7 +24,7 @@
             android:layout_width="52dp"
             android:layout_height="52dp"
             android:gravity="center"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -51,7 +51,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/cm_text_primary"
+            android:textColor="?attr/cmTextPrimary"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -66,7 +66,7 @@
                 android:id="@+id/tvStudentId"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/cm_text_secondary"
+                android:textColor="?attr/cmTextSecondary"
                 android:textSize="13sp" />
 
             <View
@@ -74,7 +74,7 @@
                 android:layout_width="3dp"
                 android:layout_height="3dp"
                 android:layout_marginHorizontal="6dp"
-                android:background="@color/cm_text_secondary"
+                android:background="?attr/cmTextSecondary"
                 android:visibility="gone" />
 
             <TextView
@@ -94,7 +94,7 @@
         android:background="@drawable/bg_chat_chip_unselected"
         android:gravity="center"
         android:paddingHorizontal="8dp"
-        android:textColor="@color/cm_primary"
+        android:textColor="?attr/cmPrimary"
         android:textSize="10sp"
         android:textStyle="bold"
         android:visibility="gone" />

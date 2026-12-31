@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- C:/Users/USER/AndroidStudioProjects/ClassMate/app/src/main/res/anim/slide_out_left.xml -->
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@anim/tg_ease_out_quint"
+    android:shareInterpolator="true">
+    <!-- Subtle 25% Telegram parallax shift on the screen underneath -->
     <translate
-        android:duration="350"
+        android:duration="320"
         android:fromXDelta="0%"
-        android:interpolator="@android:anim/accelerate_interpolator"
-        android:toXDelta="-30%" />
+        android:toXDelta="-25%" />
     <alpha
-        android:duration="350"
+        android:duration="320"
         android:fromAlpha="1.0"
-        android:toAlpha="0.0" />
+        android:toAlpha="0.82" />
 </set>

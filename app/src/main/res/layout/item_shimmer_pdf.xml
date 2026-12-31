@@ -6,7 +6,7 @@
     android:layout_height="84dp"
     android:layout_marginHorizontal="16dp"
     android:layout_marginVertical="8dp"
-    app:cardBackgroundColor="@color/cm_surface"
+    app:cardBackgroundColor="?attr/cmSurface"
     app:cardCornerRadius="20dp"
     app:cardElevation="0dp"
     app:strokeColor="@color/cm_border_glass"
@@ -22,7 +22,7 @@
         <View
             android:layout_width="60dp"
             android:layout_height="60dp"
-            android:background="@color/cm_text_secondary"
+            android:background="?attr/cmTextSecondary"
             android:alpha="0.2"
             android:layout_marginEnd="16dp"/>
 
@@ -35,28 +35,28 @@
             <View
                 android:layout_width="120dp"
                 android:layout_height="16dp"
-                android:background="@color/cm_text_secondary"
+                android:background="?attr/cmTextSecondary"
                 android:alpha="0.2" />
 
             <View
                 android:layout_width="60dp"
                 android:layout_height="12dp"
                 android:layout_marginTop="8dp"
-                android:background="@color/cm_text_secondary"
+                android:background="?attr/cmTextSecondary"
                 android:alpha="0.1" />
 
             <View
                 android:layout_width="80dp"
                 android:layout_height="10dp"
                 android:layout_marginTop="6dp"
-                android:background="@color/cm_text_secondary"
+                android:background="?attr/cmTextSecondary"
                 android:alpha="0.1" />
         </LinearLayout>
 
         <View
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:background="@color/cm_text_secondary"
+            android:background="?attr/cmTextSecondary"
             android:alpha="0.2" />
 
     </LinearLayout>

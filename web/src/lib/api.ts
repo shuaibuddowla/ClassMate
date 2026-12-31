@@ -112,6 +112,93 @@ export async function openFile(resource: string | Row) {
     return `/api/public-download/${id}?mode=inline`;
   });
 }
+export function isGoogleDriveFolderUrl(url?: string | null): boolean {
+  if (!url) return false;
+  if (!/drive\.google\.com|docs\.google\.com|google\.com\/drive/i.test(url)) return false;
+  return /\/folders\/[a-zA-Z0-9_-]+/i.test(url) || /\/folderview/i.test(url);
+}
+
+export function getDirectDriveDownloadUrl(rawUrl: string): string {
+  const targetLink = rawUrl.trim();
+  let fileId: string | null = null;
+  const matchFile = targetLink.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (matchFile) fileId = matchFile[1];
+  if (!fileId) {
+    const matchId = targetLink.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (matchId) fileId = matchId[1];
+  }
+  if (!fileId) {
+    const matchDoc = targetLink.match(
+      /\/(?:document|spreadsheets|presentation)\/d\/([a-zA-Z0-9_-]+)/,
+    );
+    if (matchDoc) fileId = matchDoc[1];
+  }
+  if (!fileId) return targetLink;
+  if (targetLink.includes("/document/d/")) {
+    return `https://docs.google.com/document/d/${fileId}/export?format=pdf`;
+  }
+  if (targetLink.includes("/spreadsheets/d/")) {
+    return `https://docs.google.com/spreadsheets/d/${fileId}/export?format=xlsx`;
+  }
+  if (targetLink.includes("/presentation/d/")) {
+    return `https://docs.google.com/presentation/d/${fileId}/export/pdf`;
+  }
+  return `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`;
+}
+
+function triggerBrowserDownload(url: string, filename?: string) {
+  const a = document.createElement("a");
+  a.href = url;
+  if (filename) a.download = filename;
+  a.rel = "noopener noreferrer";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+export async function downloadFile(resource: string | Row) {
+  const isObj = typeof resource !== "string";
+  const id = isObj ? String(resource?.id || "") : resource;
+  const linkUrl = isObj && resource?.link_url ? String(resource.link_url).trim() : "";
+
+  if (linkUrl) {
+    if (isGoogleDriveFolderUrl(linkUrl)) {
+      return openResource(() => Promise.resolve(linkUrl));
+    }
+    const isDrive = /drive\.google\.com|docs\.google\.com|google\.com\/drive/i.test(linkUrl);
+    const targetUrl = isDrive ? getDirectDriveDownloadUrl(linkUrl) : linkUrl;
+    triggerBrowserDownload(targetUrl);
+    return;
+  }
+
+  const ext = isObj
+    ? String(resource?.file_type || "pdf").toLowerCase().replace(/^\./, "")
+    : "pdf";
+  const cleanTitle = isObj
+    ? String(resource?.title || "resource").replace(/["\r\n/\\]/g, " ").trim()
+    : "resource";
+  const finalFilename = cleanTitle.toLowerCase().endsWith(`.${ext}`)
+    ? cleanTitle
+    : `${cleanTitle}.${ext}`;
+
+  try {
+    const result = await edge("signed-classmate-resource", {
+      resource_id: id,
+      disposition: "attachment",
+      filename: finalFilename,
+    });
+    if (result?.url) {
+      triggerBrowserDownload(String(result.url), finalFilename);
+      return;
+    }
+  } catch {
+    // Fallback to server-side public download route
+  }
+
+  triggerBrowserDownload(`/api/public-download/${id}?mode=download`, finalFilename);
+}
+
 export async function uploadFile(file: File, metadata: Row) {
   const start = await edge("upload-classmate-resource", {
     action: "start",

@@ -5,7 +5,7 @@
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_surface">
+    android:background="?attr/cmSurface">
 
     <ScrollView
         android:id="@+id/scrollContent"
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/app_name"
-                android:textColor="@color/cm_text_primary"
+                android:textColor="?attr/cmTextPrimary"
                 android:textSize="28sp"
                 android:textStyle="bold"
                 android:letterSpacing="-0.02"
@@ -61,7 +61,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Your University Academic Companion"
-                android:textColor="@color/cm_text_disabled"
+                android:textColor="?attr/cmTextDisabled"
                 android:textSize="14sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -115,7 +115,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Live Class Routine"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -123,7 +123,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Day-by-day timetable &amp; schedule"
-                                android:textColor="@color/cm_text_disabled"
+                                android:textColor="?attr/cmTextDisabled"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -158,7 +158,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Notices &amp; Announcements"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -166,7 +166,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Real-time class updates &amp; polls"
-                                android:textColor="@color/cm_text_disabled"
+                                android:textColor="?attr/cmTextDisabled"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -201,7 +201,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Study Materials &amp; Library"
-                                android:textColor="@color/cm_text_primary"
+                                android:textColor="?attr/cmTextPrimary"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -209,7 +209,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="PDF slides, books &amp; previous questions"
-                                android:textColor="@color/cm_text_disabled"
+                                android:textColor="?attr/cmTextDisabled"
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -225,7 +225,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                app:cardBackgroundColor="@color/cm_surface"
+                app:cardBackgroundColor="?attr/cmSurface"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:strokeColor="#E2E8F0"
@@ -251,7 +251,7 @@
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxStrokeColor="@color/cm_primary"
+                        app:boxStrokeColor="?attr/cmPrimary"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
                         <com.google.android.material.textfield.TextInputEditText
@@ -273,7 +273,7 @@
                         app:boxCornerRadiusTopEnd="12dp"
                         app:boxCornerRadiusBottomStart="12dp"
                         app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxStrokeColor="@color/cm_primary"
+                        app:boxStrokeColor="?attr/cmPrimary"
                         app:endIconMode="password_toggle"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
@@ -293,7 +293,7 @@
                         android:layout_gravity="end"
                         android:layout_marginTop="8dp"
                         android:text="Forgot password?"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         android:textSize="13sp"
                         android:padding="4dp" />
 
@@ -306,7 +306,7 @@
                         android:textSize="15sp"
                         android:textAllCaps="false"
                         app:cornerRadius="14dp"
-                        app:backgroundTint="@color/cm_primary" />
+                        app:backgroundTint="?attr/cmPrimary" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -336,7 +336,7 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="16dp"
                     android:text="or"
-                    android:textColor="@color/cm_text_disabled"
+                    android:textColor="?attr/cmTextDisabled"
                     android:textSize="13sp" />
 
                 <View
@@ -366,10 +366,10 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
-                    app:cardBackgroundColor="@color/cm_surface"
+                    app:cardBackgroundColor="?attr/cmSurface"
                     app:cardCornerRadius="28dp"
                     app:cardElevation="2dp"
-                    app:strokeColor="@color/cm_border"
+                    app:strokeColor="?attr/cmBorder"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
@@ -393,7 +393,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="14dp"
                             android:text="Continue with Google"
-                            android:textColor="@color/cm_text_primary"
+                            android:textColor="?attr/cmTextPrimary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -406,7 +406,7 @@
                     android:layout_gravity="center"
                     android:indeterminate="true"
                     android:visibility="gone"
-                    app:indicatorColor="@color/cm_primary"
+                    app:indicatorColor="?attr/cmPrimary"
                     app:trackColor="#331D4ED8" />
             </FrameLayout>
 
@@ -417,7 +417,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="Don't have an account? Register"
-                android:textColor="@color/cm_text_disabled"
+                android:textColor="?attr/cmTextDisabled"
                 android:textSize="13sp"
                 android:padding="4dp"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -431,7 +431,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="🔒  Secure sign-in with email or Google"
-                android:textColor="@color/cm_text_disabled"
+                android:textColor="?attr/cmTextDisabled"
                 android:textSize="12sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -460,7 +460,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginBottom="12dp"
-            android:background="@color/cm_divider" />
+            android:background="?attr/cmDivider" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -473,14 +473,14 @@
                 android:layout_height="16dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_classmate_logo_mark"
-                app:tint="@color/cm_text_disabled" />
+                app:tint="?attr/cmTextDisabled" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="ClassMate • Academic Platform"
-                android:textColor="@color/cm_text_disabled"
+                android:textColor="?attr/cmTextDisabled"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>

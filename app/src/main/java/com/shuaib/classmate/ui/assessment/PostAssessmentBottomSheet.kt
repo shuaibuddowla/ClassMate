@@ -224,8 +224,9 @@ fun PostAssessmentBottomSheet(
 
     // Trigger autofill only when both course and deadline date are selected
     LaunchedEffect(selectedCourse, deadlineDate) {
-        if (initialAssessment == null && selectedCourse != null && deadlineDate.isNotBlank()) {
-            triggerRoutineAutofill(selectedCourse!!.courseOfferingId, deadlineDate)
+        val course = selectedCourse
+        if (initialAssessment == null && course != null && deadlineDate.isNotBlank()) {
+            triggerRoutineAutofill(course.courseOfferingId, deadlineDate)
         }
     }
 
@@ -639,10 +640,10 @@ fun PostAssessmentBottomSheet(
                 }
             }
 
-            if (errorMessage != null) {
+            errorMessage?.let { msg ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = errorMessage!!,
+                    text = msg,
                     fontSize = 12.sp,
                     color = Color(0xFFEF4444),
                     fontFamily = PlusJakartaBold
@@ -658,7 +659,8 @@ fun PostAssessmentBottomSheet(
                         errorMessage = "Please enter an assessment title."
                         return@Button
                     }
-                    if (selectedCourse == null) {
+                    val chosenCourse = selectedCourse
+                    if (chosenCourse == null) {
                         errorMessage = "Please select a course."
                         return@Button
                     }
@@ -675,9 +677,9 @@ fun PostAssessmentBottomSheet(
                     val itemToSave = AssessmentItem(
                         id = validId,
                         batchId = initialAssessment?.batchId?.ifBlank { currentBatchId } ?: currentBatchId,
-                        courseId = selectedCourse!!.courseOfferingId,
-                        courseCode = selectedCourse!!.courseCode,
-                        courseTitle = selectedCourse!!.courseTitle,
+                        courseId = chosenCourse.courseOfferingId,
+                        courseCode = chosenCourse.courseCode,
+                        courseTitle = chosenCourse.courseTitle,
                         type = selectedType.code,
                         title = title.trim(),
                         deadlineDate = deadlineDate.trim(),

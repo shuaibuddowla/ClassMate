@@ -40,6 +40,7 @@ class ClassMateAssessmentReminderReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra("title") ?: "Assessment"
         val timeStr = intent.getStringExtra("time_str") ?: ""
         val room = intent.getStringExtra("room") ?: ""
+        val deadlineMs = intent.getLongExtra("deadline_ms", 0L)
 
         deliver(
             context = context,
@@ -51,7 +52,8 @@ class ClassMateAssessmentReminderReceiver : BroadcastReceiver() {
             courseTitle = courseTitle,
             title = title,
             timeStr = timeStr,
-            room = room
+            room = room,
+            deadlineMs = deadlineMs
         )
     }
 
@@ -95,8 +97,21 @@ class ClassMateAssessmentReminderReceiver : BroadcastReceiver() {
             courseTitle: String,
             title: String,
             timeStr: String,
-            room: String
+            room: String,
+            deadlineMs: Long = 0L
         ) {
+            if (deadlineMs > 0L) {
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val scheduledDeadline = prefs.getLong("scheduled_deadline_${assessmentId}_$reminderType", 0L)
+                if (scheduledDeadline > 0L && scheduledDeadline != deadlineMs) {
+                    Log.d(TAG, "Suppressing stale $reminderType reminder for $assessmentId (scheduled=$scheduledDeadline, intent=$deadlineMs)")
+                    return
+                }
+                if (System.currentTimeMillis() > deadlineMs + 15 * 60 * 1000L) {
+                    Log.d(TAG, "Suppressing expired $reminderType reminder for $assessmentId")
+                    return
+                }
+            }
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.POST_NOTIFICATIONS
@@ -112,7 +127,7 @@ class ClassMateAssessmentReminderReceiver : BroadcastReceiver() {
             }
 
             // Strict Batch Isolation check
-            val activeBatch = ClassMateAuthApi.notificationIdentity()?.optString("batch_id")
+            val activeBatch = ClassMateAuthApi.notificationIdentity()?.getString("batch_id")
             if (!batchId.isNullOrBlank() && !activeBatch.isNullOrBlank() && activeBatch != batchId) {
                 Log.d(TAG, "Assessment batch ($batchId) does not match active batch ($activeBatch), suppressing")
                 return
@@ -190,6 +205,7 @@ class ClassMateAssessmentReminderWorker(
         val title = inputData.getString("title") ?: "Assessment"
         val timeStr = inputData.getString("time_str") ?: ""
         val room = inputData.getString("room") ?: ""
+        val deadlineMs = inputData.getLong("deadline_ms", 0L)
 
         ClassMateAssessmentReminderReceiver.deliver(
             context = applicationContext,
@@ -201,7 +217,8 @@ class ClassMateAssessmentReminderWorker(
             courseTitle = courseTitle,
             title = title,
             timeStr = timeStr,
-            room = room
+            room = room,
+            deadlineMs = deadlineMs
         )
 
         return Result.success()
@@ -226,8 +243,8 @@ object ClassMateAssessmentReminderScheduler {
         val remind24Ms = deadlineMs - 24 * 60 * 60 * 1000L
         val remind2hMs = deadlineMs - 2 * 60 * 60 * 1000L
 
-        scheduleSingle(context, item, "24h", remind24Ms, now)
-        scheduleSingle(context, item, "2h", remind2hMs, now)
+        scheduleSingle(context, item, "24h", remind24Ms, deadlineMs, now)
+        scheduleSingle(context, item, "2h", remind2hMs, deadlineMs, now)
     }
 
     private fun scheduleSingle(
@@ -235,12 +252,26 @@ object ClassMateAssessmentReminderScheduler {
         item: AssessmentItem,
         reminderType: String,
         targetMs: Long,
+        deadlineMs: Long,
         now: Long
     ) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val work = WorkManager.getInstance(context)
         val workName = "asmt_rem_${item.id}_$reminderType"
         val requestCode = ClassMateAssessmentReminderReceiver.requestCode(item.id, reminderType)
+        val prefs = context.getSharedPreferences(ClassMateAssessmentReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE)
+        val deadlineKey = "scheduled_deadline_${item.id}_$reminderType"
+        val prevDeadlineMs = prefs.getLong(deadlineKey, 0L)
+        if (prevDeadlineMs != deadlineMs) {
+            prefs.edit()
+                .remove("delivered_${item.id}_$reminderType")
+                .putLong(deadlineKey, deadlineMs)
+                .apply()
+            NotificationManagerCompat.from(context).cancel(
+                ClassMateAssessmentReminderReceiver.notificationTag(item.id, reminderType),
+                requestCode
+            )
+        }
 
         val intent = Intent(context, ClassMateAssessmentReminderReceiver::class.java).apply {
             putExtra("assessment_id", item.id)
@@ -252,6 +283,7 @@ object ClassMateAssessmentReminderScheduler {
             putExtra("title", item.title)
             putExtra("time_str", item.deadlineTime)
             putExtra("room", item.getFormattedRoom())
+            putExtra("deadline_ms", deadlineMs)
         }
 
         val pending = PendingIntent.getBroadcast(
@@ -298,7 +330,8 @@ object ClassMateAssessmentReminderScheduler {
             "course_title" to item.courseTitle,
             "title" to item.title,
             "time_str" to item.deadlineTime,
-            "room" to item.getFormattedRoom()
+            "room" to item.getFormattedRoom(),
+            "deadline_ms" to deadlineMs
         )
 
         val workRequest = OneTimeWorkRequestBuilder<ClassMateAssessmentReminderWorker>()

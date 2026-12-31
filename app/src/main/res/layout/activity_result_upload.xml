@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cm_background">
+    android:background="?attr/cmBg">
 
     <com.shuaib.classmate.ui.StarfieldView
         android:layout_width="match_parent"
@@ -21,9 +21,9 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@android:color/transparent"
             app:title="Upload Results"
-            app:titleTextColor="@color/cm_text_primary"
+            app:titleTextColor="?attr/cmTextPrimary"
             app:navigationIcon="@drawable/ic_chevron_left"
-            app:navigationIconTint="@color/cm_text_primary" />
+            app:navigationIconTint="?attr/cmTextPrimary" />
 
         <ScrollView
             android:layout_width="match_parent"
@@ -50,15 +50,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="Result Title (e.g. Final 2024)"
-                        android:textColorHint="@color/cm_text_secondary"
-                        app:boxStrokeColor="@color/cm_primary"
-                        app:hintTextColor="@color/cm_primary">
+                        android:textColorHint="?attr/cmTextSecondary"
+                        app:boxStrokeColor="?attr/cmPrimary"
+                        app:hintTextColor="?attr/cmPrimary">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etResultTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/cm_text_primary" />
+                            android:textColor="?attr/cmTextPrimary" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.button.MaterialButton
@@ -69,11 +69,11 @@
                         android:layout_marginTop="24dp"
                         android:text="Select Result Document"
                         android:textAllCaps="false"
-                        android:textColor="@color/cm_primary"
+                        android:textColor="?attr/cmPrimary"
                         app:cornerRadius="16dp"
                         app:icon="@drawable/ic_result"
-                        app:iconTint="@color/cm_primary"
-                        app:strokeColor="@color/cm_primary" />
+                        app:iconTint="?attr/cmPrimary"
+                        app:strokeColor="?attr/cmPrimary" />
 
                     <TextView
                         android:id="@+id/tvSelectedFileName"
@@ -82,7 +82,7 @@
                         android:layout_marginTop="8dp"
                         android:layout_gravity="center"
                         android:text="No file selected"
-                        android:textColor="@color/cm_text_secondary"
+                        android:textColor="?attr/cmTextSecondary"
                         android:textSize="12sp" />
 
                 </LinearLayout>
@@ -95,7 +95,7 @@
                     android:background="@drawable/bg_gradient_button"
                     android:text="Publish Results"
                     android:textAllCaps="false"
-                    android:textColor="@color/cm_on_primary"
+                    android:textColor="?attr/cmOnPrimary"
                     android:textSize="16sp"
                     app:backgroundTint="@null"
                     app:cornerRadius="16dp" />
