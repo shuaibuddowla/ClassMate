@@ -20,6 +20,7 @@ import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.UnderlineSpan
+import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -32,7 +33,7 @@ import java.util.regex.Pattern
 import kotlin.math.hypot
 
 internal object ClassMateNoticeText {
-    const val MAX_PREVIEW_LINES = 5
+    const val MAX_PREVIEW_LINES = 10
     const val SUFFIX_MORE = "… see more"
     const val SUFFIX_LESS = "  see less"
 
@@ -51,7 +52,7 @@ internal object ClassMateNoticeText {
     )
 
     fun isExpandable(body: String): Boolean {
-        return body.count { it == '\n' } >= MAX_PREVIEW_LINES || body.length > 280
+        return body.count { it == '\n' } >= (MAX_PREVIEW_LINES - 1) || body.length > 280
     }
 
     fun normalizeUrl(rawUrl: String): String {
@@ -210,6 +211,8 @@ internal object ClassMateNoticeText {
         return result
     }
 
+    abstract class ToggleExpandSpan : ClickableSpan()
+
     fun createLayout(
         text: CharSequence,
         paint: TextPaint,
@@ -243,16 +246,40 @@ internal object ClassMateNoticeText {
         ).lineCount
     }
 
-    fun findSpanAt(widget: TextView, buffer: Spannable, touchX: Float, touchY: Float): ClickableSpan? {
+    fun findSpanAt(widget: TextView, buffer: Spanned, touchX: Float, touchY: Float): ClickableSpan? {
         val layout = widget.layout ?: return null
         if (layout.lineCount == 0 || layout.height <= 0) return null
+        val density = widget.resources.displayMetrics.density
+        val haloPx = (18f * density).toInt()
         val x = touchX.toInt() - widget.totalPaddingLeft + widget.scrollX
         val y = touchY.toInt() - widget.totalPaddingTop + widget.scrollY
-        if (y < 0) return null
-        val line = layout.getLineForVertical(y.coerceAtMost(layout.height - 1))
+
+        // 1. Generous priority hit-test for "... see more" / "  see less" ToggleExpandSpan
+        val toggleSpans = buffer.getSpans(0, buffer.length, ToggleExpandSpan::class.java)
+        for (toggle in toggleSpans) {
+            val start = buffer.getSpanStart(toggle)
+            val end = buffer.getSpanEnd(toggle)
+            if (start < 0 || end <= start || start >= buffer.length) continue
+            val startLine = layout.getLineForOffset(start.coerceAtMost(buffer.length - 1))
+            val endLine = layout.getLineForOffset((end - 1).coerceIn(0, buffer.length - 1))
+            val topBound = layout.getLineTop(startLine) - haloPx
+            val bottomBound = layout.getLineBottom(endLine) + haloPx
+            if (y in topBound..bottomBound) {
+                val startX = layout.getPrimaryHorizontal(start)
+                val lineRight = maxOf(layout.getLineRight(endLine), widget.width.toFloat())
+                // If toggle wrapped across 2 lines or user tapped anywhere from toggle start to bubble's right edge
+                if (startLine != endLine || (x >= (startX - haloPx).toInt() && x <= (lineRight + haloPx).toInt())) {
+                    return toggle
+                }
+            }
+        }
+
+        // 2. Standard hit-test for inline web URL spans
+        if (y < -haloPx || y > layout.height + haloPx) return null
+        val line = layout.getLineForVertical(y.coerceIn(0, layout.height - 1))
         val lineLeft = layout.getLineLeft(line)
         val lineRight = layout.getLineRight(line)
-        if (x < lineLeft - 24 || x > lineRight + 24) return null
+        if (x < lineLeft - haloPx || x > lineRight + haloPx) return null
         val clampedX = x.toFloat().coerceIn(lineLeft, lineRight)
         val off = layout.getOffsetForHorizontal(line, clampedX)
         val spans = buffer.getSpans(0, buffer.length, ClickableSpan::class.java)
@@ -267,25 +294,26 @@ internal object ClassMateNoticeText {
         }
     }
 
-    class SelectableLinkMovementMethod : ArrowKeyMovementMethod() {
+    class SelectableLinkMovementMethod : android.text.method.BaseMovementMethod() {
         private var downX = 0f
         private var downY = 0f
         private var downTime = 0L
 
         override fun onTouchEvent(widget: TextView, buffer: Spannable, event: MotionEvent): Boolean {
             val action = event.actionMasked
-            val slop = (ViewConfiguration.get(widget.context).scaledTouchSlop * 2).toFloat()
+            val slop = (ViewConfiguration.get(widget.context).scaledTouchSlop * 1.5f)
 
             when (action) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.x
                     downY = event.y
                     downTime = System.currentTimeMillis()
+                    return true
                 }
                 MotionEvent.ACTION_UP -> {
                     val dist = hypot(event.x - downX, event.y - downY)
                     val elapsed = System.currentTimeMillis() - downTime
-                    if (dist <= slop && elapsed < 800L) {
+                    if (dist <= slop && elapsed < 550L) {
                         val link = findSpanAt(widget, buffer, event.x, event.y)
                             ?: findSpanAt(widget, buffer, downX, downY)
                         if (link != null) {
@@ -293,29 +321,140 @@ internal object ClassMateNoticeText {
                             link.onClick(widget)
                             return true
                         }
+                        return false
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> {
-                }
             }
-
-            return super.onTouchEvent(widget, buffer, event)
+            return false
         }
     }
 
-    fun newMovementMethod(): ArrowKeyMovementMethod = SelectableLinkMovementMethod()
+    fun newMovementMethod(): android.text.method.MovementMethod = SelectableLinkMovementMethod()
 
     fun bind(
         view: TextView,
         body: String,
         query: String,
         isExpanded: Boolean,
-        onToggleExpand: () -> Unit
+        onToggleExpand: () -> Unit,
+        onActivateSelection: (() -> Unit)? = null,
+        maxTextWidthPx: Int = 0,
+        onActivateSelectionAt: ((rawX: Float, rawY: Float) -> Unit)? = null
     ) {
-        view.setTextIsSelectable(true)
-        view.movementMethod = newMovementMethod()
+        view.setTextIsSelectable(false)
         view.setLinkTextColor(view.context.getColor(R.color.cm_primary))
         view.ellipsize = null
+
+        val hasSelectionHandler = onActivateSelection != null || onActivateSelectionAt != null
+        if (hasSelectionHandler) {
+            // WhatsApp gesture mode:
+            // - Touching a ClickableSpan ("… see more", "see less", or URL) fires immediately on single-tap UP (0ms delay!)
+            // - Touching plain text: single tap = nothing; double-tap (on UP) or long-press = selection & reaction bar at finger.
+            view.movementMethod = null
+            view.isClickable = true
+            view.isLongClickable = true
+            val slop = ViewConfiguration.get(view.context).scaledTouchSlop * 1.6f
+            var downX = 0f
+            var downY = 0f
+            var downRawX = 0f
+            var downRawY = 0f
+            var downTime = 0L
+            var downSpan: ClickableSpan? = null
+            var longPressTriggered = false
+            var pendingDoubleTap = false
+
+            fun fireSelection(rx: Float, ry: Float) {
+                if (onActivateSelectionAt != null) {
+                    onActivateSelectionAt.invoke(rx, ry)
+                } else {
+                    onActivateSelection?.invoke()
+                }
+            }
+
+            val detector = GestureDetector(
+                view.context,
+                object : GestureDetector.SimpleOnGestureListener() {
+                    override fun onDown(e: MotionEvent): Boolean = true
+
+                    override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                        return true
+                    }
+
+                    override fun onDoubleTap(e: MotionEvent): Boolean {
+                        if (downSpan == null) {
+                            downRawX = e.rawX
+                            downRawY = e.rawY
+                            pendingDoubleTap = true
+                        }
+                        return true
+                    }
+
+                    override fun onLongPress(e: MotionEvent) {
+                        longPressTriggered = true
+                        pendingDoubleTap = false
+                        downSpan = null
+                        fireSelection(e.rawX, e.rawY)
+                    }
+                }
+            )
+            view.setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = event.x
+                        downY = event.y
+                        downRawX = event.rawX
+                        downRawY = event.rawY
+                        downTime = System.currentTimeMillis()
+                        longPressTriggered = false
+                        val sp = view.text as? Spanned
+                        downSpan = if (sp != null) findSpanAt(view, sp, event.x, event.y) else null
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (hypot(event.x - downX, event.y - downY) > slop) {
+                            downSpan = null
+                            pendingDoubleTap = false
+                        }
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        downSpan = null
+                        pendingDoubleTap = false
+                    }
+                }
+
+                detector.onTouchEvent(event)
+
+                if (event.actionMasked == MotionEvent.ACTION_UP && !longPressTriggered) {
+                    val moved = hypot(event.x - downX, event.y - downY)
+                    val elapsed = System.currentTimeMillis() - downTime
+                    val sp = view.text as? Spanned
+                    val hitSpan = downSpan ?: if (sp != null && moved <= slop) findSpanAt(view, sp, event.x, event.y) else null
+                    if (hitSpan != null && moved <= slop && elapsed < 550L) {
+                        pendingDoubleTap = false
+                        downSpan = null
+                        if (sp is Spannable) Selection.removeSelection(sp)
+                        hitSpan.onClick(view)
+                        return@setOnTouchListener true
+                    }
+                    if (pendingDoubleTap && moved <= slop) {
+                        pendingDoubleTap = false
+                        val rx = downRawX
+                        val ry = downRawY
+                        view.post { fireSelection(rx, ry) }
+                        return@setOnTouchListener true
+                    }
+                    downSpan = null
+                    pendingDoubleTap = false
+                }
+                true
+            }
+        } else {
+            view.setOnTouchListener(null)
+            view.movementMethod = newMovementMethod()
+            view.isClickable = true
+            view.isLongClickable = true
+        }
+
+        val knownContentWidth = (maxTextWidthPx - view.compoundPaddingLeft - view.compoundPaddingRight)
 
         if (isExpanded) {
             view.maxLines = Int.MAX_VALUE
@@ -324,7 +463,7 @@ internal object ClassMateNoticeText {
                 val lineCount = if (width > 50) measureLineCount(view, full, width) else (body.count { it == '\n' } + 1)
                 if (lineCount > MAX_PREVIEW_LINES) {
                     val result = SpannableStringBuilder(full).append(SUFFIX_LESS)
-                    val toggleSpan = object : ClickableSpan() {
+                    val toggleSpan = object : ToggleExpandSpan() {
                         override fun onClick(widget: View) = onToggleExpand()
                         override fun updateDrawState(ds: TextPaint) {
                             ds.color = view.context.getColor(R.color.cm_primary)
@@ -338,33 +477,37 @@ internal object ClassMateNoticeText {
                         result.length,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                     )
-                    view.text = result
+                    view.setText(result, TextView.BufferType.SPANNABLE)
                 } else {
-                    view.text = full
+                    view.setText(full, TextView.BufferType.SPANNABLE)
                 }
             }
 
             val tag = Any()
             view.tag = tag
+            if (knownContentWidth > 50) {
+                formatExpanded(knownContentWidth)
+                return
+            }
 
             val currentWidth = (view.width - view.totalPaddingLeft - view.totalPaddingRight)
             if (currentWidth > 50) {
                 formatExpanded(currentWidth)
             } else {
                 view.text = styled(view, body, query)
-            }
-            view.doOnLayout { v ->
-                if (view.tag !== tag) return@doOnLayout
-                val measuredWidth = (v.width - (v as TextView).totalPaddingLeft - v.totalPaddingRight)
-                if (measuredWidth > 50) {
-                    formatExpanded(measuredWidth)
+                view.doOnLayout { v ->
+                    if (view.tag !== tag) return@doOnLayout
+                    val measuredWidth = (v.width - (v as TextView).totalPaddingLeft - v.totalPaddingRight)
+                    if (measuredWidth > 50) {
+                        v.post { if (view.tag === tag) formatExpanded(measuredWidth) }
+                    }
                 }
             }
             return
         }
 
-        // Collapsed mode: at most 6 lines
-        view.maxLines = MAX_PREVIEW_LINES
+        // Collapsed mode: pre-truncated via StaticLayout; allow +1 guard line so OEM font metrics never clip SUFFIX_MORE
+        view.maxLines = MAX_PREVIEW_LINES + 1
 
         val formatCollapsed = { width: Int ->
             val fullStyled = styled(view, body, query)
@@ -392,7 +535,7 @@ internal object ClassMateNoticeText {
                         safeCutoff--
                     }
                     val candidate = SpannableStringBuilder(fullStyled.subSequence(0, safeCutoff)).append(SUFFIX_MORE)
-                    val toggleSpan = object : ClickableSpan() {
+                    val toggleSpan = object : ToggleExpandSpan() {
                         override fun onClick(widget: View) = onToggleExpand()
                         override fun updateDrawState(ds: TextPaint) {
                             ds.color = view.context.getColor(R.color.cm_primary)
@@ -409,8 +552,8 @@ internal object ClassMateNoticeText {
                     return candidate
                 }
 
-                // Reserve a safe 24px safety buffer so "… see more" never wraps onto line 7
-                val safeWidth = (width - 24).coerceAtLeast(1)
+                val safeBufferPx = (28f * view.resources.displayMetrics.density).toInt().coerceAtLeast(24)
+                val safeWidth = (width - safeBufferPx).coerceAtLeast(1)
                 var low = 0
                 var high = lineEnd
                 while (low < high) {
@@ -423,26 +566,30 @@ internal object ClassMateNoticeText {
                         high = mid - 1
                     }
                 }
-                view.text = makeCandidate(low)
+                view.setText(makeCandidate(low), TextView.BufferType.SPANNABLE)
             } else {
-                view.text = fullStyled
+                view.setText(fullStyled, TextView.BufferType.SPANNABLE)
             }
         }
 
         val tag = Any()
         view.tag = tag
+        if (knownContentWidth > 50) {
+            formatCollapsed(knownContentWidth)
+            return
+        }
 
         val currentWidth = (view.width - view.totalPaddingLeft - view.totalPaddingRight)
         if (currentWidth > 50) {
             formatCollapsed(currentWidth)
         } else {
             view.text = styled(view, body, query)
-        }
-        view.doOnLayout { v ->
-            if (view.tag !== tag) return@doOnLayout
-            val measuredWidth = (v.width - (v as TextView).totalPaddingLeft - v.totalPaddingRight)
-            if (measuredWidth > 50) {
-                formatCollapsed(measuredWidth)
+            view.doOnLayout { v ->
+                if (view.tag !== tag) return@doOnLayout
+                val measuredWidth = (v.width - (v as TextView).totalPaddingLeft - v.totalPaddingRight)
+                if (measuredWidth > 50) {
+                    v.post { if (view.tag === tag) formatCollapsed(measuredWidth) }
+                }
             }
         }
     }

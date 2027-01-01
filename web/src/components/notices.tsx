@@ -56,6 +56,19 @@ export interface NoticeAttachmentItem {
   storageKey?: string;
 }
 
+const SUPABASE_BASE_URL = (
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://cbskpifgbdbgdmnnxfrh.supabase.co"
+).replace(/\/$/, "");
+
+/** Resolves a notice attachment URL for both Cloudflare R2 (`r2_notice:*`) and legacy Supabase keys. */
+export function resolveNoticeAttachmentUrl(storageKey: string): string {
+  if (!storageKey) return "";
+  if (storageKey.startsWith("r2_notice:")) {
+    return `${SUPABASE_BASE_URL}/functions/v1/notice-attachment?key=${encodeURIComponent(storageKey)}`;
+  }
+  return supabase().storage.from("notice-images").getPublicUrl(storageKey).data?.publicUrl || "";
+}
+
 type Page = {
   entries: Row[];
   details: Row;
@@ -269,8 +282,7 @@ export function Notices({
       for (const a of allAtts) {
         if (!a || !a.id || seenAttIds.has(a.id) || !a.notice_id || !a.storage_key) continue;
         seenAttIds.add(a.id);
-        const { data: urlData } = supabase().storage.from("notice-images").getPublicUrl(a.storage_key);
-        const url = urlData?.publicUrl || "";
+        const url = resolveNoticeAttachmentUrl(a.storage_key);
         if (!url) continue;
 
         const item: NoticeAttachmentItem = {
@@ -1260,58 +1272,61 @@ function NoticeComposer({
         titleToSend = deriveNoticeTitle(bodyToSend, selectedCourse);
       }
 
+      // Upload every attachment straight to the dedicated Cloudflare R2 notice bucket first,
+      // then publish the notice + all grouped attachments atomically in one RPC.
+      let targetAttachments: Row[] = [];
+      if (attachments.length > 0) {
+        try {
+          setUploadProgress("Preparing attachments…");
+          const prep = await edge("notice-attachment", {
+            action: "prepare",
+            files: attachments.map((item) => ({
+              file_name: item.file.name,
+              mime_type: item.mimeType,
+              size_bytes: item.file.size,
+            })),
+          });
+          const items: Row[] = Array.isArray(prep?.items) ? prep.items : [];
+          if (items.length !== attachments.length) {
+            throw new Error("Could not prepare attachment upload");
+          }
+          for (let i = 0; i < attachments.length; i++) {
+            const item = attachments[i];
+            const slot = items[i];
+            setUploadProgress(
+              `Uploading ${attachments.length > 1 ? `attachment ${i + 1}/${attachments.length}` : item.isPdf ? "PDF" : "attachment"}…`,
+            );
+            const putRes = await fetch(String(slot.upload_url), {
+              method: "PUT",
+              headers: { "Content-Type": String(slot.mime_type || item.mimeType) },
+              body: item.file,
+            });
+            if (!putRes.ok) {
+              throw new Error(`Upload failed (HTTP ${putRes.status})`);
+            }
+          }
+          targetAttachments = items.map((slot) => ({
+            storage_key: slot.storage_key,
+            file_name: slot.file_name,
+            mime_type: slot.mime_type,
+            size_bytes: slot.size_bytes,
+          }));
+        } catch (err: any) {
+          throw new Error(`Attachment upload failed: ${err?.message || err}`);
+        } finally {
+          setUploadProgress(null);
+        }
+      }
+
       setSubmitStage("Publishing notice…");
       const created = await rpc<Row>("post_notice", {
         target_batch: ctx.batch,
         target_course: selectedCourse || null,
         notice_title: titleToSend,
         notice_body: bodyToSend,
+        target_attachments: targetAttachments,
+        client_request_id: crypto.randomUUID(),
       });
-
-      if (created?.id && attachments.length > 0) {
-        try {
-          for (let i = 0; i < attachments.length; i++) {
-            const item = attachments[i];
-            setUploadProgress(
-              `Uploading ${item.isPdf ? "PDF" : `attachment ${i + 1}/${attachments.length}`}…`,
-            );
-            const { data: prep, error: prepError } = await supabase().rpc(
-              "prepare_notice_image",
-              {
-                target_notice: created.id,
-                image_file_name: item.file.name,
-                image_mime_type: item.mimeType,
-                image_size_bytes: item.file.size,
-              },
-            );
-            if (prepError) throw prepError;
-            const storageKey = prep?.storage_key;
-            if (!storageKey) throw new Error("Could not prepare attachment upload");
-
-            const { error: upError } = await supabase()
-              .storage.from("notice-images")
-              .upload(storageKey, item.file, {
-                contentType: item.mimeType,
-                upsert: false,
-              });
-            if (upError) {
-              try {
-                await supabase().rpc("discard_failed_notice_upload", {
-                  target_notice: created.id,
-                  target_storage_key: storageKey,
-                });
-              } catch {}
-              throw upError;
-            }
-          }
-        } catch (err: any) {
-          throw new Error(
-            `Notice posted, but attachment upload failed: ${err?.message || err}`,
-          );
-        } finally {
-          setUploadProgress(null);
-        }
-      }
 
       await done(created || undefined);
     } catch (err: any) {
@@ -2013,6 +2028,31 @@ export function NoticeImageLightbox({
   );
 }
 
+function isImageNoticeAttachment(a: { mimeType?: string; fileName?: string }): boolean {
+  const mime = (a.mimeType || "").toLowerCase();
+  if (mime.startsWith("image/")) return true;
+  if (mime && mime !== "application/octet-stream") return false;
+  return /\.(jpe?g|png|webp|gif|heic|heif|bmp|svg)$/i.test(a.fileName || "");
+}
+
+function getFileBadgeMeta(fileName?: string, mimeType?: string): { ext: string; color: string; bg: string } {
+  const rawExt = (fileName || "").includes(".")
+    ? (fileName || "").split(".").pop()!.toUpperCase().slice(0, 5)
+    : (mimeType || "").split("/").pop()!.toUpperCase().slice(0, 5);
+  const ext = rawExt || "FILE";
+  if (ext === "PDF") return { ext, color: "#dc2626", bg: "rgba(220, 38, 38, 0.12)" };
+  if (["DOC", "DOCX", "ODT", "RTF", "TXT"].includes(ext)) return { ext, color: "#2563eb", bg: "rgba(37, 99, 235, 0.12)" };
+  if (["PPT", "PPTX", "ODP"].includes(ext)) return { ext, color: "#ea580c", bg: "rgba(234, 88, 12, 0.12)" };
+  if (["XLS", "XLSX", "ODS", "CSV"].includes(ext)) return { ext, color: "#059669", bg: "rgba(5, 150, 105, 0.12)" };
+  if (["ZIP", "RAR", "7Z", "TAR", "GZ"].includes(ext)) return { ext, color: "#d97706", bg: "rgba(217, 119, 6, 0.12)" };
+  return { ext, color: "#7c3aed", bg: "rgba(124, 58, 237, 0.12)" };
+}
+
+function formatAttSize(bytes: number): string {
+  if (!bytes || bytes <= 0) return "";
+  return bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
 export function NoticeAttachmentsView({
   attachments,
   onImageClick,
@@ -2024,98 +2064,101 @@ export function NoticeAttachmentsView({
 }) {
   if (!attachments || attachments.length === 0) return null;
 
-  const docs = attachments.filter(
-    (a) =>
-      a.mimeType === "application/pdf" ||
-      a.fileName?.toLowerCase().endsWith(".pdf")
-  );
-  const images = attachments.filter(
-    (a) =>
-      a.mimeType?.startsWith("image/") ||
-      !a.fileName?.toLowerCase().endsWith(".pdf")
-  );
+  const images = attachments.filter((a) => isImageNoticeAttachment(a));
+  const docs = attachments.filter((a) => !isImageNoticeAttachment(a));
+  const maxWidth = inModal ? "100%" : "520px";
 
   return (
-    <div className="notice-attachments-container" style={{ marginTop: "12px", marginBottom: "12px" }}>
-      {/* PDF / Document Attachments */}
-      {docs.map((doc) => (
+    <div className="notice-attachments-container" style={{ marginTop: "10px", marginBottom: "10px", display: "flex", flexDirection: "column", gap: "8px", maxWidth }}>
+      {/* Grouped Files (PDF, DOCX, PPTX, XLSX, ZIP, etc.) */}
+      {docs.length > 0 && (
         <div
-          key={doc.id}
-          className="notice-attachment-doc-card"
+          className="notice-attachment-doc-group"
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            padding: "10px 14px",
-            marginBottom: "8px",
             borderRadius: "12px",
             border: "1px solid var(--border)",
             background: "var(--card)",
-            maxWidth: inModal ? "100%" : "520px",
+            overflow: "hidden",
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
-            <div
-              style={{
-                width: "36px",
-                height: "36px",
-                borderRadius: "8px",
-                background: "rgba(239, 68, 68, 0.12)",
-                color: "#ef4444",
-                display: "grid",
-                placeItems: "center",
-                flexShrink: 0,
-                fontWeight: 700,
-                fontSize: "11px",
-              }}
-            >
-              PDF
-            </div>
-            <div style={{ minWidth: 0 }}>
+          {docs.map((doc, idx) => {
+            const badge = getFileBadgeMeta(doc.fileName, doc.mimeType);
+            const sizeText = formatAttSize(doc.sizeBytes);
+            return (
               <div
+                key={doc.id || idx}
                 style={{
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                  padding: "8px 12px",
+                  borderTop: idx > 0 ? "1px solid var(--border)" : undefined,
                 }}
-                title={doc.fileName}
               >
-                {doc.fileName}
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0, flex: 1 }}>
+                  <div
+                    style={{
+                      width: "34px",
+                      height: "34px",
+                      borderRadius: "8px",
+                      background: badge.bg,
+                      color: badge.color,
+                      display: "grid",
+                      placeItems: "center",
+                      flexShrink: 0,
+                      fontWeight: 700,
+                      fontSize: "9.5px",
+                      letterSpacing: "0.02em",
+                    }}
+                  >
+                    {badge.ext}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div
+                      style={{
+                        fontWeight: 600,
+                        fontSize: "13px",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                      title={doc.fileName}
+                    >
+                      {doc.fileName}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "1px" }}>
+                      {badge.ext}{sizeText ? ` · ${sizeText}` : ""}
+                    </div>
+                  </div>
+                </div>
+                <a
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="secondary"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    padding: "5px 10px",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    textDecoration: "none",
+                    flexShrink: 0,
+                  }}
+                >
+                  <span>Open</span>
+                  <ExternalLink size={12} />
+                </a>
               </div>
-              <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "1px" }}>
-                {doc.sizeBytes > 1048576
-                  ? `${(doc.sizeBytes / 1048576).toFixed(1)} MB`
-                  : `${Math.round(doc.sizeBytes / 1024)} KB`}
-              </div>
-            </div>
-          </div>
-          <a
-            href={doc.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="secondary"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "6px 12px",
-              borderRadius: "8px",
-              fontSize: "12px",
-              textDecoration: "none",
-              flexShrink: 0,
-            }}
-          >
-            <span>Open</span>
-            <ExternalLink size={13} />
-          </a>
+            );
+          })}
         </div>
-      ))}
+      )}
 
-      {/* Image Attachments */}
+      {/* Single Image Attachment */}
       {images.length === 1 && (
         <div
           className="notice-attachment-wrapper"
@@ -2124,7 +2167,6 @@ export function NoticeAttachmentsView({
             overflow: "hidden",
             border: "1px solid var(--border)",
             background: "rgba(0,0,0,0.06)",
-            maxWidth: inModal ? "100%" : "520px",
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -2141,88 +2183,97 @@ export function NoticeAttachmentsView({
             onClick={() => onImageClick?.(images[0], 0, images)}
             loading="lazy"
           />
-          <div
-            style={{
-              padding: "8px 12px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              fontSize: "12px",
-              color: "var(--muted)",
-              background: "var(--card)",
-              borderTop: "1px solid var(--border)",
-            }}
-          >
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "260px" }}>
-              {images[0].fileName}
-            </span>
-            <span>
-              {images[0].sizeBytes > 1048576
-                ? `${(images[0].sizeBytes / 1048576).toFixed(1)} MB`
-                : `${Math.round(images[0].sizeBytes / 1024)} KB`}
-            </span>
-          </div>
         </div>
       )}
 
-      {images.length > 1 && (
+      {/* Grouped Photo Album Mosaic (matches Android: 1x2, 1+2, 2x2 + "+N" overlay) */}
+      {images.length === 2 && (
         <div
-          className="notice-attachment-grid"
+          className="notice-attachment-mosaic"
           style={{
             display: "grid",
-            gridTemplateColumns: images.length === 2 ? "1fr 1fr" : "repeat(auto-fit, minmax(160px, 1fr))",
-            gap: "8px",
-            maxWidth: inModal ? "100%" : "520px",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "3px",
+            height: inModal ? "260px" : "210px",
             borderRadius: "12px",
             overflow: "hidden",
+            border: "1px solid var(--border)",
           }}
           onClick={(e) => e.stopPropagation()}
         >
           {images.map((img, idx) => (
-            <div
-              key={img.id || idx}
-              style={{
-                position: "relative",
-                height: inModal ? "220px" : "180px",
-                borderRadius: "10px",
-                overflow: "hidden",
-                border: "1px solid var(--border)",
-                cursor: "pointer",
-                background: "rgba(0,0,0,0.06)",
-              }}
-              onClick={() => onImageClick?.(img, idx, images)}
-            >
-              <img
-                src={img.url}
-                alt={img.fileName || `Attachment ${idx + 1}`}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  display: "block",
-                  transition: "transform 0.2s ease",
-                }}
-                loading="lazy"
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  padding: "4px 8px",
-                  background: "linear-gradient(to top, rgba(0,0,0,0.7), transparent)",
-                  color: "white",
-                  fontSize: "11px",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {img.fileName}
-              </div>
+            <div key={img.id || idx} style={{ position: "relative", overflow: "hidden", cursor: "pointer" }} onClick={() => onImageClick?.(img, idx, images)}>
+              <img src={img.url} alt={img.fileName || `Photo ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />
             </div>
           ))}
+        </div>
+      )}
+
+      {images.length === 3 && (
+        <div
+          className="notice-attachment-mosaic"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1.15fr 1fr",
+            gridTemplateRows: "1fr 1fr",
+            gap: "3px",
+            height: inModal ? "280px" : "236px",
+            borderRadius: "12px",
+            overflow: "hidden",
+            border: "1px solid var(--border)",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div style={{ gridRow: "1 / 3", position: "relative", overflow: "hidden", cursor: "pointer" }} onClick={() => onImageClick?.(images[0], 0, images)}>
+            <img src={images[0].url} alt={images[0].fileName || "Photo 1"} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />
+          </div>
+          {images.slice(1, 3).map((img, idx) => (
+            <div key={img.id || idx + 1} style={{ position: "relative", overflow: "hidden", cursor: "pointer" }} onClick={() => onImageClick?.(img, idx + 1, images)}>
+              <img src={img.url} alt={img.fileName || `Photo ${idx + 2}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {images.length >= 4 && (
+        <div
+          className="notice-attachment-mosaic"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gridTemplateRows: "1fr 1fr",
+            gap: "3px",
+            height: inModal ? "300px" : "250px",
+            borderRadius: "12px",
+            overflow: "hidden",
+            border: "1px solid var(--border)",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {images.slice(0, 4).map((img, idx) => {
+            const extraCount = idx === 3 ? images.length - 4 : 0;
+            return (
+              <div key={img.id || idx} style={{ position: "relative", overflow: "hidden", cursor: "pointer" }} onClick={() => onImageClick?.(img, idx, images)}>
+                <img src={img.url} alt={img.fileName || `Photo ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} loading="lazy" />
+                {extraCount > 0 && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: "rgba(15, 23, 42, 0.56)",
+                      display: "grid",
+                      placeItems: "center",
+                      color: "#fff",
+                      fontSize: "22px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    +{extraCount}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

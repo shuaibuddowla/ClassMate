@@ -62,11 +62,15 @@
     <color name="cm_notice_premium_cancel">#D65C70</color>
     <color name="cm_shimmer_placeholder">#E2E8F0</color>
 
-    <!-- WhatsApp-style Message Info Palette -->
+    <!-- WhatsApp-style Message Info & Chat Bubble Palette -->
     <color name="wa_read_green">#00A884</color>
     <color name="wa_double_check_blue">#53BDEB</color>
     <color name="wa_bubble_bg">#D9FDD3</color>
     <color name="wa_bubble_border">#C6ECC0</color>
+    <color name="wa_incoming_bubble_bg">#FFFFFF</color>
+    <color name="wa_selection_overlay">#2400A884</color>
+    <color name="wa_pinned_bar_bg">#F2FFFFFF</color>
+    <color name="wa_pinned_bar_stroke">#1F0F172A</color>
     <color name="wa_wallpaper_bg">#EFEAE2</color>
     <color name="wa_time_text">#667781</color>
     <color name="cm_notice_premium_resource">#12A981</color>
@@ -179,8 +183,9 @@
     <color name="cm_peek_sheet_divider">#F1F5F9</color>
 
     <!-- Date Header Styling (WhatsApp Style) -->
-    <color name="cm_date_header_bg">#F1F5F9</color>
-    <color name="cm_date_header_stroke">#E2E8F0</color>
+    <color name="cm_date_header_bg">#F7FFFFFF</color>
+    <color name="cm_date_header_stroke">#180F172A</color>
+    <color name="cm_date_header_text">#54656F</color>
     <color name="cm_unread_dot">#2563EB</color>
 
     <!-- Unified Modern Search System (Light) -->

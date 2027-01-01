@@ -12,13 +12,15 @@ import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
@@ -50,13 +52,45 @@ class ImageViewerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Immersive full-screen
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-        )
+        // Edge-to-edge with light status bar icons and proper window insets
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         setContentView(R.layout.activity_image_viewer)
+
+        val density = resources.displayMetrics.density
+        val dp = { n: Int -> (n * density).toInt() }
+        findViewById<View>(R.id.topBar)?.let { topBar ->
+            topBar.background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    android.graphics.Color.argb(195, 0, 0, 0),
+                    android.graphics.Color.argb(115, 0, 0, 0),
+                    android.graphics.Color.TRANSPARENT
+                )
+            )
+            ViewCompat.setOnApplyWindowInsetsListener(topBar) { v, insets ->
+                val statusTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+                v.setPadding(dp(8), statusTop + dp(8), dp(8), dp(20))
+                insets
+            }
+        }
+        findViewById<View>(R.id.bottomBar)?.let { bottomBar ->
+            ViewCompat.setOnApplyWindowInsetsListener(bottomBar) { v, insets ->
+                val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                val lp = v.layoutParams as? ViewGroup.MarginLayoutParams
+                if (lp != null) {
+                    lp.bottomMargin = navBottom + dp(20)
+                    v.layoutParams = lp
+                }
+                insets
+            }
+        }
 
         photoView = findViewById(R.id.photoView)
         viewPagerImages = findViewById(R.id.viewPagerImages)

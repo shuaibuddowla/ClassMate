@@ -83,15 +83,29 @@ Deno.serve(request => withWebCors(request, async (request) => {
     return new Response("File not available", { status: 404 });
   }
 
+  const rawKey = data.r2_object_key;
+  const isSecondary = rawKey.startsWith("r2_2:");
+  const activeAccountId = isSecondary ? (Deno.env.get("R2_2_ACCOUNT_ID") ?? "") : accountId;
+  const activeAccessKeyId = isSecondary ? (Deno.env.get("R2_2_ACCESS_KEY_ID") ?? "") : accessKeyId;
+  const activeSecretKey = isSecondary
+    ? (Deno.env.get("R2_2_SECRET_ACCESS_KEY") || Deno.env.get("R2_SECRET_ACCESS_KEY_2") || "")
+    : secretAccessKey;
+  const activeBucket = isSecondary ? (Deno.env.get("R2_2_BUCKET") ?? "") : bucket;
+  const objectKey = isSecondary ? rawKey.slice(5) : rawKey;
+
+  if (![activeAccountId, activeAccessKeyId, activeSecretKey, activeBucket].every(Boolean)) {
+    return new Response("Secondary storage configuration incomplete", { status: 503 });
+  }
+
   const s3 = new S3Client({
     region: "auto",
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-    credentials: { accessKeyId, secretAccessKey },
+    endpoint: `https://${activeAccountId}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: activeAccessKeyId, secretAccessKey: activeSecretKey },
   });
 
   const commandParams: any = {
-    Bucket: bucket,
-    Key: data.r2_object_key,
+    Bucket: activeBucket,
+    Key: objectKey,
   };
 
   if (filename) {

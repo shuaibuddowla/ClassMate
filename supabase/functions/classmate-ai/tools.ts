@@ -413,25 +413,6 @@ export const tools = [
     "destructive": false
   },
   {
-    "name": "clone_semester",
-    "cr": false,
-    "arguments": [
-      {
-        "name": "from_id",
-        "type": "uuid",
-        "description": "Existing UUID; null only when creating or clearing",
-        "optional": false
-      },
-      {
-        "name": "to_id",
-        "type": "uuid",
-        "description": "Existing UUID; null only when creating or clearing",
-        "optional": false
-      }
-    ],
-    "destructive": true
-  },
-  {
     "name": "assign_cr",
     "cr": false,
     "arguments": [

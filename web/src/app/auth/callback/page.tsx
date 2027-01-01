@@ -18,7 +18,7 @@ export default function Callback() {
           let nextUrl = "/?signedin=1";
           try {
             const ret = sessionStorage.getItem("classmate:return-to");
-            if (ret && /^\/share\/[a-zA-Z0-9_-]{1,128}$/.test(ret)) {
+            if (ret && /^\/share\/[a-zA-Z0-9_/?=&%.+-]{1,300}$/.test(ret)) {
               sessionStorage.removeItem("classmate:return-to");
               nextUrl = ret;
             }

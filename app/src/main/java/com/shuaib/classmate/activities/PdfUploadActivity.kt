@@ -196,7 +196,7 @@ class PdfUploadActivity : AppCompatActivity() {
                 append(description.trim())
                 append("\n\n")
             }
-            append("A new resource has been shared for $subject. Open the file below.")
+            append("A new resource has been shared for $subject. Open the file.")
         }
         lifecycleScope.launch {
             val result = runCatching {
@@ -483,7 +483,7 @@ class PdfUploadActivity : AppCompatActivity() {
                 append(description)
                 append("\n\n")
             }
-            append("A new resource has been shared for $subject. Open the file below.")
+            append("A new resource has been shared for $subject. Open the file.")
         }
 
         val uid = auth.currentUser?.uid.orEmpty()

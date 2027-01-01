@@ -3,7 +3,9 @@ package com.shuaib.classmate.notices
 sealed interface NoticePayload {
     data class Like(
         val isLiked: Boolean,
-        val count: Int
+        val count: Int,
+        val myReaction: String? = if (isLiked) "❤️" else null,
+        val reactionSummary: List<NoticeReactionSummary> = emptyList()
     ) : NoticePayload
 
     data class Read(

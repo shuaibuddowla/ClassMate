@@ -329,7 +329,11 @@ internal class SupabaseNoticeFeed(
     }
 
     private suspend fun resolveImageUrl(storageKey: String): String {
-        return "${BuildConfig.SUPABASE_URL.trim().trimEnd('/')}/storage/v1/object/public/notice-images/${encodePath(storageKey)}"
+        val base = BuildConfig.SUPABASE_URL.trim().trimEnd('/')
+        if (storageKey.startsWith("r2_notice:")) {
+            return "$base/functions/v1/notice-attachment?key=${java.net.URLEncoder.encode(storageKey, Charsets.UTF_8.name())}"
+        }
+        return "$base/storage/v1/object/public/notice-images/${encodePath(storageKey)}"
     }
 
     private suspend fun storageRequest(path: String): Request.Builder {

@@ -163,4 +163,27 @@ class NoticeFeedAdapterDiffTest {
         val payload = diff.getChangePayload(oldRow, newRow)
         assertNull(payload) // Must trigger full rebind
     }
+
+    @Test
+    fun testGroupingOrAvatarChangesTriggerFullRebind() {
+        val diff = NoticeFeedAdapter.NoticeDiffCallback
+        val model = createSampleNoticeModel("n1")
+        val rowWithAvatarAndTail = NoticeFeedRow.NoticeCard(
+            model = model,
+            showTail = true,
+            showAvatar = true,
+            showAuthorHeader = true,
+            isFirstInGroup = true
+        )
+        val rowGroupedWithoutAvatarOrTail = NoticeFeedRow.NoticeCard(
+            model = model,
+            showTail = false,
+            showAvatar = false,
+            showAuthorHeader = false,
+            isFirstInGroup = false
+        )
+
+        assertFalse(diff.areContentsTheSame(rowWithAvatarAndTail, rowGroupedWithoutAvatarOrTail))
+        assertNull(diff.getChangePayload(rowWithAvatarAndTail, rowGroupedWithoutAvatarOrTail))
+    }
 }

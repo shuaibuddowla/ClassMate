@@ -41,6 +41,7 @@ interface HamburgerDrawerProps {
   onOpenBatchFund?: () => void;
   onOpenBloodNetwork?: () => void;
   onOpenAboutDev?: () => void;
+  onOpenWrapped?: () => void;
   showAttendance?: boolean;
 }
 
@@ -57,6 +58,7 @@ export function HamburgerDrawer({
   onOpenBatchFund,
   onOpenBloodNetwork,
   onOpenAboutDev,
+  onOpenWrapped,
   showAttendance = true,
 }: HamburgerDrawerProps) {
   const [emergencyOpen, setEmergencyOpen] = useState(false);
@@ -157,6 +159,26 @@ export function HamburgerDrawer({
               {roleBadge.label}
             </span>
           </div>
+
+          {/* 2026 Wrapped Promo */}
+          {onOpenWrapped && (
+            <button
+              type="button"
+              className="cm-drawer-wrapped-btn"
+              onClick={() => handleAction(onOpenWrapped)}
+            >
+              <div className="cm-drawer-wrapped-icon">
+                <Sparkles size={19} />
+              </div>
+              <div className="cm-drawer-wrapped-text">
+                <strong>
+                  2026 Wrapped <span className="cm-drawer-wrapped-pill">NEW</span>
+                </strong>
+                <small>Replay your year on ClassMate &amp; share</small>
+              </div>
+              <ChevronRight size={16} className="cm-drawer-chevron" />
+            </button>
+          )}
 
           {/* Section 1: Campus & Academic */}
           <div className="cm-drawer-section">

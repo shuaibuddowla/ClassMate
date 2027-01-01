@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="10dp"
+    android:height="12dp"
+    android:viewportWidth="10"
+    android:viewportHeight="12">
+    <!-- Smooth concave Bézier ribbon tail curving naturally from top-left bubble corner toward the avatar -->
+    <path
+        android:fillColor="@color/wa_incoming_bubble_bg"
+        android:pathData="M10,0 L2.2,0 C0.6,0 0,1.1 0.8,2.1 C3.4,5.2 6.8,7.9 10,12 Z" />
+</vector>

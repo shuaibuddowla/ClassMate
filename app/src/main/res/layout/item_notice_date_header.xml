@@ -24,12 +24,11 @@
         android:textAlignment="center"
         android:background="@drawable/bg_date_header_pill"
         android:includeFontPadding="false"
-        android:paddingHorizontal="15dp"
-        android:paddingVertical="5dp"
-        android:elevation="1dp"
-        android:textColor="?attr/cmTextSecondary"
-        android:textSize="11sp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4.5dp"
+        android:elevation="0.5dp"
+        android:textColor="@color/cm_date_header_text"
+        android:textSize="11.5sp"
         android:fontFamily="sans-serif-medium"
-        android:letterSpacing="0.05"
-        android:text="TODAY" />
+        android:text="Today" />
 </FrameLayout>

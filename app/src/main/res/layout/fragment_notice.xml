@@ -6,29 +6,38 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_notice_chat_wallpaper">
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipeRefresh"
+    <!-- 1. Full-screen Notice folding viewport (scrolls & folds smoothly behind the foggy header, zero hard line) -->
+    <com.shuaib.classmate.notices.NoticeTopFoldLayout
+        android:id="@+id/noticeTopFoldContainer"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:layout_marginTop="0dp"
+        android:clipChildren="true"
+        android:clipToPadding="true">
 
-        <FrameLayout
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipChildren="true"
-            android:clipToPadding="true">
+            android:layout_height="match_parent">
 
-            <!-- 1. The RecyclerView feed (Placed first to be at the bottom of the Z-stack) -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvNotices"
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingHorizontal="14dp"
-                android:paddingTop="50dp"
-                android:paddingBottom="82dp"
-                android:scrollbars="vertical"
-                android:overScrollMode="never"
-                tools:listitem="@layout/item_notice_modern" />
+                android:clipChildren="true"
+                android:clipToPadding="true">
+
+                <!-- 1. The RecyclerView feed (starts right below the fold line) -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvNotices"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="0dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="124dp"
+                    android:scrollbars="vertical"
+                    android:overScrollMode="never"
+                    tools:listitem="@layout/item_notice_modern" />
 
             <!-- Today's Notices Reminder Banner -->
             <LinearLayout
@@ -221,9 +230,101 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Floating header; the feed starts below its transparent touch area. -->
-            <LinearLayout
-                android:id="@+id/noticeHeaderPanel"
+            </FrameLayout>
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    </com.shuaib.classmate.notices.NoticeTopFoldLayout>
+
+    <!-- Translucent foggy header mist (same foggy fade aesthetic as bottom nav bar; zero parallel line) -->
+    <com.shuaib.classmate.notices.NoticeHeaderFogView
+        android:id="@+id/noticeHeaderFog"
+        android:layout_width="match_parent"
+        android:layout_height="88dp"
+        android:layout_gravity="top"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+
+    <!-- WhatsApp-style Pinned Notice Banner (docked cleanly below transparent header) -->
+    <LinearLayout
+        android:id="@+id/noticePinnedBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginStart="10dp"
+        android:layout_marginTop="52dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/bg_wa_pinned_bar"
+        android:clickable="true"
+        android:focusable="true"
+        android:elevation="3dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="7dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/waPinnedSegments"
+            android:layout_width="3dp"
+            android:layout_height="28dp"
+            android:layout_marginEnd="9dp"
+            android:orientation="vertical" />
+
+        <ImageView
+            android:id="@+id/ivPinnedBarIcon"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_marginEnd="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_wa_pin"
+            app:tint="@color/wa_read_green" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvPinnedBarLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Pinned Notice"
+                android:textColor="@color/wa_read_green"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPinnedBarPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/cmTextPrimary"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnUnpinBar"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Unpin notice"
+            android:padding="7dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close"
+            app:tint="?attr/cmTextSecondary" />
+    </LinearLayout>
+
+    <!-- Floating header; stays transparent showing wallpaper skin while notices fold beneath it -->
+    <LinearLayout
+        android:id="@+id/noticeHeaderPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -382,10 +483,16 @@
                 </LinearLayout>
             </LinearLayout>
 
-        </FrameLayout>
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
     <include layout="@layout/layout_speed_dial" />
+
+    <!-- Telegram-style integrated Notices message box (animated on tab enter/exit, authorized users only) -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/composeInlineNoticeBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:elevation="18dp"
+        android:visibility="gone" />
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/composeNoticeOverlay"

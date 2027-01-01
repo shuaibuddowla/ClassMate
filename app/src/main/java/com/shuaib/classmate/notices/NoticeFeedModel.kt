@@ -13,7 +13,11 @@ sealed interface NoticeFeedRow {
     }
 
     data class NoticeCard(
-        val model: NoticePresentationModel
+        val model: NoticePresentationModel,
+        val showTail: Boolean = true,
+        val showAvatar: Boolean = false,
+        val showAuthorHeader: Boolean = false,
+        val isFirstInGroup: Boolean = true
     ) : NoticeFeedRow {
         override val stableKey: String = "notice:${model.id}"
     }
@@ -63,6 +67,11 @@ data class PollPresentationModel(
     val isMultiple: Boolean get() = isMultipleChoice
 }
 
+data class NoticeReactionSummary(
+    val emoji: String,
+    val count: Int
+)
+
 data class NoticePresentationModel(
     val id: String,
     val title: String,
@@ -88,6 +97,8 @@ data class NoticePresentationModel(
     val readerAvatars: List<String>,
     val reactionCount: Int,
     val isLikedByMe: Boolean,
+    val myReaction: String? = if (isLikedByMe) "❤️" else null,
+    val reactionSummary: List<NoticeReactionSummary> = emptyList(),
     val commentsCount: Int,
     val isPinned: Boolean,
     val translationText: String?,

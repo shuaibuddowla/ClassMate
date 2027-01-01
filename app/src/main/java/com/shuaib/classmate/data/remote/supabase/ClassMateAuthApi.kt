@@ -341,15 +341,17 @@ object ClassMateAuthApi {
             .take(160)
 
         var tempFile: java.io.File? = null
-        var uploadMimeType = mimeType
-        var uploadFileName = if (mimeType == "application/pdf" && !safeName.endsWith(".pdf", ignoreCase = true)) {
+        var uploadMimeType = com.shuaib.classmate.notices.NoticeFileDownloader
+            .resolveMimeType(safeName, mimeType)
+            .ifBlank { "application/octet-stream" }
+        var uploadFileName = if (uploadMimeType == "application/pdf" && !safeName.endsWith(".pdf", ignoreCase = true)) {
             "$safeName.pdf"
         } else {
             safeName
         }
         try {
-            if (mimeType.startsWith("image/") && mimeType != "image/gif") {
-                val compressed = compressNoticeImageToTempFile(context, uri, mimeType)
+            if (uploadMimeType.startsWith("image/") && uploadMimeType != "image/gif") {
+                val compressed = compressNoticeImageToTempFile(context, uri, uploadMimeType)
                 if (compressed != null && compressed.file.length() > 0L && (sizeHint <= 0L || compressed.file.length() < sizeHint)) {
                     tempFile = compressed.file
                     uploadMimeType = compressed.mimeType
@@ -361,27 +363,62 @@ object ClassMateAuthApi {
                 }
             }
 
-            val resolvedSize = when {
-                tempFile != null -> tempFile.length()
-                sizeHint > 0L -> sizeHint
-                else -> {
-                    val tmp = java.io.File.createTempFile("notice_att_", ".tmp", context.cacheDir)
-                    tempFile = tmp
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        tmp.outputStream().use { output -> input.copyTo(output) }
-                    } ?: throw IOException("Unable to read selected attachment.")
-                    tmp.length()
-                }
+            // Always stage content:// streams to a fast local cache file so contentLength() is 100% exact
+            // (prevents OkHttp ProtocolException when Drive/Docs/File Manager reports approximate OpenableColumns.SIZE).
+            if (tempFile == null) {
+                val tmp = java.io.File.createTempFile("notice_att_", ".tmp", context.cacheDir)
+                tempFile = tmp
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Unable to read the selected file.")
             }
-            require(resolvedSize in 1L..104_857_600L) { "File must be 100 MB or smaller." }
+
+            val stagedFile = tempFile!!
+            val resolvedSize = stagedFile.length()
+            require(resolvedSize in 1L..104_857_600L) { "File must be between 1 byte and 100 MB." }
+            uploadMimeType = com.shuaib.classmate.notices.NoticeFileDownloader
+                .resolveMimeType(uploadFileName, uploadMimeType, stagedFile)
+                .ifBlank { "application/octet-stream" }
+
+            // 1. Ask the notice-attachment Edge Function for a presigned Cloudflare R2 upload URL
+            val prepareBody = JSONObject()
+                .put("action", "prepare")
+                .put("files", JSONArray().put(
+                    JSONObject()
+                        .put("file_name", uploadFileName)
+                        .put("mime_type", uploadMimeType)
+                        .put("size_bytes", resolvedSize)
+                ))
+            val prepareRequest = Request.Builder()
+                .url("$base/functions/v1/notice-attachment")
+                .header("apikey", key)
+                .header("Authorization", "Bearer $token")
+                .post(prepareBody.toString().toRequestBody(jsonType))
+                .build()
+            val prepared = http.newCall(prepareRequest).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                val obj = runCatching { JSONObject(text) }.getOrNull()
+                if (!response.isSuccessful || obj == null) {
+                    val detail = obj?.optString("error").orEmpty()
+                    throw IllegalStateException(
+                        detail.ifBlank { "Could not prepare attachment upload (HTTP ${response.code})." }
+                    )
+                }
+                obj.optJSONArray("items")?.optJSONObject(0)
+                    ?: throw IllegalStateException("Attachment upload was not prepared.")
+            }
+            val finalStorageKey = prepared.getString("storage_key")
+            val uploadUrl = prepared.getString("upload_url")
+            val publicUrl = prepared.optString("public_url")
+            uploadMimeType = prepared.optString("mime_type").ifBlank { uploadMimeType }
+            uploadFileName = prepared.optString("file_name").ifBlank { uploadFileName }
+            val finalMime = uploadMimeType
 
             val body = object : okhttp3.RequestBody() {
-                override fun contentType() = uploadMimeType.toMediaType()
+                override fun contentType() = runCatching { finalMime.toMediaType() }.getOrElse { "application/octet-stream".toMediaType() }
                 override fun contentLength() = resolvedSize
                 override fun writeTo(sink: BufferedSink) {
-                    val stream = tempFile?.inputStream() ?: context.contentResolver.openInputStream(uri)
-                        ?: throw IOException("Unable to read selected attachment.")
-                    stream.use { input ->
+                    stagedFile.inputStream().use { input ->
                         val buffer = ByteArray(64 * 1024)
                         var sent = 0L
                         while (true) {
@@ -396,24 +433,21 @@ object ClassMateAuthApi {
                 }
             }
 
-            val finalStorageKey = "pending/$uid/${java.util.UUID.randomUUID()}/$uploadFileName"
-            val encodedKey = finalStorageKey.split('/').joinToString("/") {
-                URLEncoder.encode(it, "UTF-8").replace("+", "%20")
-            }
+            // 2. PUT the file directly to Cloudflare R2 (no Supabase storage involved)
             val request = Request.Builder()
-                .url("$base/storage/v1/object/notice-images/$encodedKey")
-                .header("apikey", key)
-                .header("Authorization", "Bearer $token")
-                .header("Content-Type", uploadMimeType)
-                .header("x-upsert", "true")
-                .post(body)
+                .url(uploadUrl)
+                .header("Content-Type", finalMime)
+                .put(body)
                 .build()
 
             uploadHttp.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     val errText = response.body?.string().orEmpty()
-                    val detail = runCatching { JSONObject(errText).optString("message") }.getOrNull()
-                    throw IOException(detail?.takeIf { it.isNotBlank() } ?: "Attachment upload failed (HTTP ${response.code}).")
+                    val detail = Regex("<Message>(.*?)</Message>").find(errText)?.groupValues?.getOrNull(1)
+                    throw IllegalStateException(
+                        detail?.takeIf { it.isNotBlank() }?.let { "Attachment upload failed: $it" }
+                            ?: "Attachment upload failed (HTTP ${response.code})."
+                    )
                 }
             }
 
@@ -422,6 +456,9 @@ object ClassMateAuthApi {
                 .put("file_name", uploadFileName)
                 .put("mime_type", uploadMimeType)
                 .put("size_bytes", resolvedSize)
+                .put("url", publicUrl.ifBlank {
+                    "$base/functions/v1/notice-attachment?key=${URLEncoder.encode(finalStorageKey, "UTF-8")}"
+                })
         } finally {
             tempFile?.delete()
         }

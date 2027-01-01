@@ -27,3 +27,6 @@ verify_jwt = false
 
 [functions.classmate-ai]
 verify_jwt = false
+
+[functions.notice-attachment]
+verify_jwt = false

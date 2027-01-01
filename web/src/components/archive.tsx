@@ -26,7 +26,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { shareProtectedFile } from "@/lib/share-link";
+import { shareProtectedFile, shareProtectedFolder } from "@/lib/share-link";
 import {
   downloadFile,
   edge,
@@ -294,7 +294,41 @@ export default function Archive({ ctx }: { ctx: Context }) {
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [sharedId, setSharedId] = useState<string | null>(null);
+  const [folderCopied, setFolderCopied] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
+
+  // Restore exact folder deep-link from shared Archive link after sign-in
+  useEffect(() => {
+    try {
+      const targetTerm = sessionStorage.getItem("cm_archive_term");
+      const targetCourse = sessionStorage.getItem("cm_archive_course");
+      const targetTitle = sessionStorage.getItem("cm_archive_course_title");
+      const targetBatch = sessionStorage.getItem("cm_archive_batch");
+      if (targetTerm || targetCourse || targetBatch) {
+        if (targetTerm) sessionStorage.removeItem("cm_archive_term");
+        if (targetCourse) sessionStorage.removeItem("cm_archive_course");
+        if (targetTitle) sessionStorage.removeItem("cm_archive_course_title");
+        if (targetBatch) sessionStorage.removeItem("cm_archive_batch");
+
+        if (targetCourse) {
+          setSelectedCourse({
+            course_code: targetCourse,
+            course_title: targetTitle || targetCourse,
+          });
+          setCourseIsCrossBatch(!targetBatch);
+        }
+        if (targetTerm) {
+          const sn = Number(targetTerm);
+          if (Number.isFinite(sn) && sn > 0) {
+            setSelectedSemester(sn);
+            setTermFilter(String(sn));
+          }
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     const onPop = () => {
@@ -1092,8 +1126,51 @@ export default function Archive({ ctx }: { ctx: Context }) {
             </p>
           </div>
         </div>
-        {canContribute && (
-          <div className="library-heading-actions">
+        <div className="library-heading-actions">
+          {(selectedBatch || selectedSemester !== null || selectedCourse) && (
+            <button
+              type="button"
+              className="file-action-btn share"
+              style={{
+                height: "32px",
+                minHeight: "32px",
+                padding: "0 11px",
+                borderRadius: "10px",
+                border: "1px solid var(--border)",
+                background: "var(--card)",
+                color: folderCopied ? "#10b981" : "var(--text)",
+                fontSize: "12.5px",
+                fontWeight: 600,
+              }}
+              onClick={async () => {
+                const label = selectedCourse
+                  ? `${selectedCourse.course_title} (${selectedCourse.course_code})`
+                  : selectedSemester !== null
+                    ? `${formatYearSemester(selectedSemester)} · ${archiveTitle}`
+                    : `${deptCode} Batch ${selectedBatch?.batch_number} · ${archiveTitle}`;
+                const res = await shareProtectedFolder(
+                  {
+                    tab: "archive",
+                    term: selectedSemester,
+                    course: selectedCourse?.course_code || null,
+                    courseTitle: selectedCourse?.course_title || null,
+                    batch: selectedBatch?.batch_number ? String(selectedBatch.batch_number) : null,
+                  },
+                  label,
+                );
+                if (res === "copied") {
+                  setFolderCopied(true);
+                  setTimeout(() => setFolderCopied(false), 1800);
+                }
+              }}
+              aria-label="Share this folder"
+              title="Share link to this Archive folder (sign-in required)"
+            >
+              {folderCopied ? <Check size={14} strokeWidth={2.3} /> : <Share2 size={14} strokeWidth={2.1} />}
+              <span>{folderCopied ? "Copied" : "Share"}</span>
+            </button>
+          )}
+          {canContribute && (
             <button
               type="button"
               className="library-add-btn"
@@ -1102,8 +1179,8 @@ export default function Archive({ ctx }: { ctx: Context }) {
               <Plus size={16} strokeWidth={2.5} />
               <span>Add</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       {/* Global Search */}

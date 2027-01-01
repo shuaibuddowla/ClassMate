@@ -3,24 +3,6 @@ import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } fro
 import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3.893.0";
 import { withWebCors } from "../_shared/web-cors.ts";
 
-function parseJwtPayload(token: string): { sub?: string; exp?: number; role?: string } | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
-    );
-    return JSON.parse(jsonPayload);
-  } catch {
-    return null;
-  }
-}
-
 Deno.serve(request => withWebCors(request, async (request) => {
   try {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -41,6 +23,16 @@ Deno.serve(request => withWebCors(request, async (request) => {
       headers: { "Content-Type": "application/json" }
     });
   }
+
+  // Optional secondary (failover) Cloudflare R2 bucket — activates automatically
+  // once Storage 1 reaches the 9.90 GB border limit.
+  const accountId2 = Deno.env.get("R2_2_ACCOUNT_ID") ?? "";
+  const accessKeyId2 = Deno.env.get("R2_2_ACCESS_KEY_ID") ?? "";
+  const secretAccessKey2 =
+    Deno.env.get("R2_2_SECRET_ACCESS_KEY") || Deno.env.get("R2_SECRET_ACCESS_KEY_2") || "";
+  const bucket2 = Deno.env.get("R2_2_BUCKET") ?? "";
+  const hasSecondaryR2 = [accountId2, accessKeyId2, secretAccessKey2, bucket2].every(Boolean);
+  const SECONDARY_PREFIX = "r2_2:";
 
   const adminClient = createClient(url, serviceKey, { auth: { persistSession: false } });
   const admin = adminClient.schema("classmate");
@@ -75,29 +67,57 @@ Deno.serve(request => withWebCors(request, async (request) => {
     }
   }
 
-  if (!userId) {
-    const payload = parseJwtPayload(jwt);
-    const now = Math.floor(Date.now() / 1000);
-    if (payload?.sub && (!payload.exp || payload.exp > now)) {
-      userId = payload.sub;
-    }
-  }
-
   if (!userId) return new Response(JSON.stringify({ error: "Unauthorized session" }), {
     status: 401,
     headers: { "Content-Type": "application/json" }
   });
 
-  const s3 = new S3Client({
+  const s3Primary = new S3Client({
     region: "auto",
     endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId, secretAccessKey }
   });
+  const s3Secondary = hasSecondaryR2
+    ? new S3Client({
+        region: "auto",
+        endpoint: `https://${accountId2}.r2.cloudflarestorage.com`,
+        credentials: { accessKeyId: accessKeyId2, secretAccessKey: secretAccessKey2 }
+      })
+    : null;
+  const resolveBucketTarget = (storedKey: string) => {
+    if (storedKey.startsWith(SECONDARY_PREFIX)) {
+      if (!s3Secondary || !bucket2) {
+        throw new Error("Secondary R2 storage (r2_2:*) is not configured");
+      }
+      return {
+        s3: s3Secondary,
+        bucket: bucket2,
+        key: storedKey.slice(SECONDARY_PREFIX.length),
+        isSecondary: true,
+      };
+    }
+    return { s3: s3Primary, bucket, key: storedKey, isSecondary: false };
+  };
   const body = await request.json().catch(() => ({}));
 
   if (body.action === "start") {
-    const { batch_id, semester_course_id, title, file_type, mime_type, size_bytes } = body;
-    const category = body.category || "other";
+    const {
+      batch_id,
+      semester_course_id,
+      title,
+      file_type,
+      mime_type,
+      size_bytes,
+      is_archive,
+      semester_number,
+      archive_batch_number,
+      archive_course_code,
+      archive_course_title,
+      question_type,
+      exam_year,
+    } = body;
+    const allowedCategories = new Set(["notes", "slides", "questions", "syllabus", "other"]);
+    const category = allowedCategories.has(body.category) ? body.category : "other";
     if (typeof batch_id !== "string" || typeof title !== "string" || !title.trim()
       || typeof file_type !== "string" || typeof mime_type !== "string"
       || !Number.isSafeInteger(size_bytes) || size_bytes < 1 || size_bytes > 500_000_000) {
@@ -107,21 +127,74 @@ Deno.serve(request => withWebCors(request, async (request) => {
       });
     }
 
-    // Enforce 9.9 GB storage limit (10,630,044,057 bytes)
+    // Enforce 9.9 GB border limit per R2 account (10,630,044,057 bytes) with
+    // automatic failover to Storage 2 (r2_2:* prefix) when configured.
+    // Include r2_notice:* usage on whichever Cloudflare account hosts notice attachments.
     const LIMIT_BYTES = 10_630_044_057;
-    const { data: statsData, error: statsError } = await admin.rpc("get_r2_storage_stats");
-    if (!statsError && statsData && typeof statsData.total_bytes === "number") {
-      if (statsData.total_bytes + size_bytes > LIMIT_BYTES) {
+    let useSecondary = false;
+    let s1Bytes = 0;
+    let s2Bytes = 0;
+    const { data: activeRows, error: rowsError } = await admin
+      .from("file_metadata")
+      .select("size_bytes,r2_object_key")
+      .eq("status", "active")
+      .not("r2_object_key", "is", null);
+    if (!rowsError && Array.isArray(activeRows)) {
+      for (const row of activeRows) {
+        const b = Number(row.size_bytes || 0);
+        const k = String(row.r2_object_key || "");
+        if (k.startsWith(SECONDARY_PREFIX)) s2Bytes += b;
+        else s1Bytes += b;
+      }
+    } else {
+      const { data: statsData, error: statsError } = await admin.rpc("get_r2_storage_stats");
+      if (!statsError && statsData && typeof statsData.total_bytes === "number") {
+        s1Bytes = statsData.total_bytes;
+      }
+    }
+    const noticeAccountId =
+      Deno.env.get("R2_NOTICE_ACCOUNT_ID") || accountId2 || accountId;
+    if (noticeAccountId === accountId || (hasSecondaryR2 && noticeAccountId === accountId2)) {
+      const { data: noticeAttRows } = await adminClient
+        .schema("public")
+        .from("notice_attachments")
+        .select("size_bytes")
+        .like("storage_key", "r2_notice:%");
+      let noticeR2Bytes = 0;
+      for (const row of noticeAttRows || []) {
+        noticeR2Bytes += Number(row.size_bytes || 0);
+      }
+      if (hasSecondaryR2 && noticeAccountId === accountId2) {
+        s2Bytes += noticeR2Bytes;
+      } else if (noticeAccountId === accountId) {
+        s1Bytes += noticeR2Bytes;
+      }
+    }
+    if (s1Bytes + size_bytes > LIMIT_BYTES) {
+      if (hasSecondaryR2 && s3Secondary && s2Bytes + size_bytes <= LIMIT_BYTES) {
+        useSecondary = true;
+      } else {
         return new Response(JSON.stringify({
-          error: "Cloudflare R2 storage quota reached (9.9 GB limit). File uploads are paused.",
-          total_bytes: statsData.total_bytes,
+          error: hasSecondaryR2
+            ? "Both Cloudflare R2 buckets have reached their 9.9 GB border limit. File uploads are paused."
+            : "Cloudflare R2 Storage 1 quota reached (9.9 GB border limit). Add Storage 2 secrets to continue uploading.",
+          total_bytes: s1Bytes + s2Bytes,
+          storage_1_bytes: s1Bytes,
+          storage_2_bytes: s2Bytes,
           limit_bytes: LIMIT_BYTES,
         }), { status: 400, headers: { "Content-Type": "application/json" } });
       }
     }
 
-    const courseId = typeof semester_course_id === "string" ? semester_course_id : null;
-    if (courseId) {
+    const { data: batch } = await admin.from("batches").select("department_id")
+      .eq("id", batch_id).single();
+    if (!batch) return new Response(JSON.stringify({ error: "Batch not found" }), {
+      status: 404,
+      headers: { "Content-Type": "application/json" }
+    });
+
+    const courseId = typeof semester_course_id === "string" && semester_course_id.length > 10 ? semester_course_id : null;
+    if (courseId && !is_archive) {
       const { data: course } = await admin.from("semester_courses")
         .select("semester_id").eq("id", courseId).single();
       const { data: semester } = course
@@ -138,23 +211,46 @@ Deno.serve(request => withWebCors(request, async (request) => {
 
     // Check permissions
     let isAllowed = false;
-    const { data: allowed, error: permissionError } = await caller.rpc("can_post", {
-      target_batch: batch_id, target_course: courseId,
-    });
-    if (!permissionError && allowed === true) {
-      isAllowed = true;
+    if (is_archive === true) {
+      // Only Owner, active Admin, active CR, or active Teacher may upload to the archive
+      const { data: isOwner } = await caller.rpc("is_owner");
+      if (isOwner === true) {
+        isAllowed = true;
+      } else {
+        const { data: archiveAllowed } = await caller.rpc("can_access_archive_department", {
+          target_department: batch.department_id,
+        });
+        const { data: profile } = await admin.from("profiles")
+          .select("role,is_cr,verification_status")
+          .eq("id", userId).maybeSingle();
+        const isContributor = Boolean(
+          profile &&
+            profile.verification_status === "active" &&
+            (profile.role === "admin" ||
+              profile.role === "teacher" ||
+              profile.is_cr === true),
+        );
+        if (isContributor && (archiveAllowed === true || profile?.role === "admin" || profile?.role === "teacher")) {
+          isAllowed = true;
+        }
+      }
     } else {
-      // Direct database verification fallback for the verified userId
-      const { data: profile } = await admin.from("profiles")
-        .select("role,is_cr,batch_id,cr_batch_id,verification_status")
-        .eq("id", userId).maybeSingle();
-      if (profile && profile.verification_status === "active") {
-        if (profile.role === "admin") {
-          isAllowed = true;
-        } else if (profile.role === "student" && profile.is_cr && (profile.batch_id === batch_id || profile.cr_batch_id === batch_id)) {
-          isAllowed = true;
-        } else if (profile.role === "teacher") {
-          isAllowed = true;
+      const { data: allowed, error: permissionError } = await caller.rpc("can_post", {
+        target_batch: batch_id, target_course: courseId,
+      });
+      if (!permissionError && allowed === true) {
+        isAllowed = true;
+      } else {
+        // Direct database verification fallback for active Admin or CR of this batch
+        const { data: profile } = await admin.from("profiles")
+          .select("role,is_cr,batch_id,cr_batch_id,verification_status")
+          .eq("id", userId).maybeSingle();
+        if (profile && profile.verification_status === "active") {
+          if (profile.role === "admin") {
+            isAllowed = true;
+          } else if (profile.role === "student" && profile.is_cr && (profile.batch_id === batch_id || profile.cr_batch_id === batch_id)) {
+            isAllowed = true;
+          }
         }
       }
     }
@@ -166,15 +262,19 @@ Deno.serve(request => withWebCors(request, async (request) => {
       });
     }
 
-    const { data: batch } = await admin.from("batches").select("department_id")
-      .eq("id", batch_id).single();
-    if (!batch) return new Response(JSON.stringify({ error: "Batch not found" }), {
-      status: 404,
-      headers: { "Content-Type": "application/json" }
-    });
-
-    const key = `academic/${batch.department_id}/${batch_id}/${crypto.randomUUID()}`;
-    const { data: resource, error: insertError } = await admin.from("file_metadata").insert({
+    const parsedSemNum = Number.isInteger(semester_number) && semester_number >= 1 && semester_number <= 8
+      ? semester_number
+      : null;
+    if (is_archive === true && parsedSemNum === null) {
+      return new Response(JSON.stringify({ error: "Please select a valid semester (1–8)." }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    const rawKey = `academic/${batch.department_id}/${batch_id}/${crypto.randomUUID()}`;
+    const storedKey = useSecondary ? `${SECONDARY_PREFIX}${rawKey}` : rawKey;
+    const target = resolveBucketTarget(storedKey);
+    const insertPayload: Record<string, unknown> = {
       department_id: batch.department_id,
       batch_id,
       semester_course_id: courseId,
@@ -182,11 +282,36 @@ Deno.serve(request => withWebCors(request, async (request) => {
       title: title.trim(),
       category,
       file_type,
-      r2_object_key: key,
+      r2_object_key: storedKey,
       mime_type,
       size_bytes,
       status: "pending",
-    }).select("id").single();
+    };
+    if (is_archive === true) {
+      if (parsedSemNum !== null) insertPayload.semester_number = parsedSemNum;
+      const parsedArchiveBatch =
+        archive_batch_number !== undefined && archive_batch_number !== null && String(archive_batch_number).trim() !== ""
+          ? Number(archive_batch_number)
+          : null;
+      if (parsedArchiveBatch !== null && Number.isInteger(parsedArchiveBatch) && parsedArchiveBatch >= 1 && parsedArchiveBatch <= 99) {
+        insertPayload.archive_batch_number = parsedArchiveBatch;
+        insertPayload.semester_course_id = null;
+      }
+      if (typeof archive_course_code === "string" && archive_course_code.trim()) {
+        insertPayload.archive_course_code = archive_course_code.trim().toUpperCase().slice(0, 32);
+      }
+      if (typeof archive_course_title === "string" && archive_course_title.trim()) {
+        insertPayload.archive_course_title = archive_course_title.trim().slice(0, 160);
+      }
+      if (category === "questions" && (question_type === "ct" || question_type === "final")) {
+        insertPayload.question_type = question_type;
+      }
+      if (typeof exam_year === "string" && exam_year.trim()) {
+        insertPayload.exam_year = exam_year.trim().slice(0, 32);
+      }
+    }
+    const { data: resource, error: insertError } = await admin.from("file_metadata")
+      .insert(insertPayload).select("id").single();
 
     if (insertError || !resource) {
       return new Response(JSON.stringify({ error: insertError?.message || "Metadata creation failed" }), {
@@ -195,12 +320,16 @@ Deno.serve(request => withWebCors(request, async (request) => {
       });
     }
 
-    const signedUrl = await getSignedUrl(s3, new PutObjectCommand({
-      Bucket: bucket, Key: key, ContentType: mime_type,
+    const signedUrl = await getSignedUrl(target.s3, new PutObjectCommand({
+      Bucket: target.bucket, Key: target.key, ContentType: mime_type,
     }), { expiresIn: 900 });
 
-    return Response.json({ resource_id: resource.id, upload_url: signedUrl, expires_in: 900 },
-      { headers: { "Cache-Control": "no-store" } });
+    return Response.json({
+      resource_id: resource.id,
+      upload_url: signedUrl,
+      expires_in: 900,
+      storage_slot: target.isSecondary ? 2 : 1,
+    }, { headers: { "Cache-Control": "no-store" } });
   }
 
   if (body.action === "finish" && typeof body.resource_id === "string") {
@@ -216,9 +345,10 @@ Deno.serve(request => withWebCors(request, async (request) => {
 
     let contentLength = 0;
     try {
-      const signedGetUrl = await getSignedUrl(s3, new GetObjectCommand({
-        Bucket: bucket,
-        Key: resource.r2_object_key,
+      const target = resolveBucketTarget(resource.r2_object_key);
+      const signedGetUrl = await getSignedUrl(target.s3, new GetObjectCommand({
+        Bucket: target.bucket,
+        Key: target.key,
       }), { expiresIn: 60 });
       const getRes = await fetch(signedGetUrl, {
         method: "GET",
@@ -276,19 +406,23 @@ Deno.serve(request => withWebCors(request, async (request) => {
       return new Response("Resource cannot be deleted", { status: 409 });
 
     let isAllowed = false;
-    const { data: allowed } = await caller.rpc("can_post", {
-      target_batch: resource.batch_id, target_course: resource.semester_course_id,
-    });
-    if (allowed === true) {
+    const { data: isOwner } = await caller.rpc("is_owner");
+    if (isOwner === true) {
       isAllowed = true;
     } else {
-      const { data: profile } = await admin.from("profiles")
-        .select("role,is_cr,batch_id,cr_batch_id,verification_status")
-        .eq("id", userId).maybeSingle();
-      if (profile && profile.verification_status === "active") {
-        if (profile.role === "admin") isAllowed = true;
-        else if (profile.role === "student" && profile.is_cr && (profile.batch_id === resource.batch_id || profile.cr_batch_id === resource.batch_id)) isAllowed = true;
-        else if (profile.role === "teacher") isAllowed = true;
+      const { data: allowed } = await caller.rpc("can_post", {
+        target_batch: resource.batch_id, target_course: resource.semester_course_id,
+      });
+      if (allowed === true) {
+        isAllowed = true;
+      } else {
+        const { data: profile } = await admin.from("profiles")
+          .select("role,is_cr,batch_id,cr_batch_id,verification_status")
+          .eq("id", userId).maybeSingle();
+        if (profile && profile.verification_status === "active") {
+          if (profile.role === "admin" || profile.role === "teacher") isAllowed = true;
+          else if (profile.role === "student" && profile.is_cr && (profile.batch_id === resource.batch_id || profile.cr_batch_id === resource.batch_id)) isAllowed = true;
+        }
       }
     }
 
@@ -301,7 +435,8 @@ Deno.serve(request => withWebCors(request, async (request) => {
     }
     try {
       if (resource.r2_object_key && !resource.r2_object_key.startsWith("link")) {
-        const signedDeleteUrl = await getSignedUrl(s3, new DeleteObjectCommand({ Bucket: bucket, Key: resource.r2_object_key }), { expiresIn: 60 });
+        const target = resolveBucketTarget(resource.r2_object_key);
+        const signedDeleteUrl = await getSignedUrl(target.s3, new DeleteObjectCommand({ Bucket: target.bucket, Key: target.key }), { expiresIn: 60 });
         await fetch(signedDeleteUrl, { method: "DELETE" });
       }
     } catch {
@@ -320,9 +455,7 @@ Deno.serve(request => withWebCors(request, async (request) => {
   } catch (err: any) {
     console.error("upload-classmate-resource error:", err);
     return Response.json({
-      error: err?.message || String(err),
-      name: err?.name,
-      stack: err?.stack,
+      error: err?.message || "Unexpected upload error",
     }, { status: 500 });
   }
 }));

@@ -21,7 +21,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { shareProtectedFile } from "@/lib/share-link";
+import { shareProtectedFile, shareProtectedFolder } from "@/lib/share-link";
 import {
   downloadFile,
   edge,
@@ -182,15 +182,17 @@ export default function QuestionBank({ ctx }: { ctx: Context }) {
   const [selectedCourseCode, setSelectedCourseCode] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
 
-  // Support deep-link from Course Materials ("Need previous-year questions?")
+  // Support deep-links from Course Materials and shared Question Bank links
   useEffect(() => {
     try {
-      const target = sessionStorage.getItem("cm_qb_course");
-      if (target) {
-        sessionStorage.removeItem("cm_qb_course");
-        setSelectedCourseCode(normCode(target));
+      const targetCourse = sessionStorage.getItem("cm_qb_course");
+      const targetTerm = sessionStorage.getItem("cm_qb_term");
+      if (targetCourse || targetTerm) {
+        if (targetCourse) sessionStorage.removeItem("cm_qb_course");
+        if (targetTerm) sessionStorage.removeItem("cm_qb_term");
+        if (targetCourse) setSelectedCourseCode(normCode(targetCourse));
+        if (targetTerm) setTermFilter(targetTerm);
         setTypeFilter("all");
-        setTermFilter("");
         setYearFilter("");
         setBatchFilter("");
         setSearch("");
@@ -202,6 +204,7 @@ export default function QuestionBank({ ctx }: { ctx: Context }) {
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [sharedId, setSharedId] = useState<string | null>(null);
+  const [folderCopied, setFolderCopied] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
 
   const batchesQuery = useQuery({
@@ -546,8 +549,48 @@ export default function QuestionBank({ ctx }: { ctx: Context }) {
             </p>
           </div>
         </div>
-        {canContribute && (
-          <div className="library-heading-actions">
+        <div className="library-heading-actions">
+          {(termFilter || activeGroup) && (
+            <button
+              type="button"
+              className="file-action-btn share"
+              style={{
+                height: "32px",
+                minHeight: "32px",
+                padding: "0 11px",
+                borderRadius: "10px",
+                border: "1px solid var(--border)",
+                background: "var(--card)",
+                color: folderCopied ? "#10b981" : "var(--text)",
+                fontSize: "12.5px",
+                fontWeight: 600,
+              }}
+              onClick={async () => {
+                const label = activeGroup
+                  ? `${activeGroup.title} (${activeGroup.code})`
+                  : `${formatYearSemester(Number(termFilter))} · Question Bank`;
+                const res = await shareProtectedFolder(
+                  {
+                    tab: "question-bank",
+                    term: termFilter || activeGroup?.semesterNumber || null,
+                    course: activeGroup?.code || null,
+                    courseTitle: activeGroup?.title || null,
+                  },
+                  label,
+                );
+                if (res === "copied") {
+                  setFolderCopied(true);
+                  setTimeout(() => setFolderCopied(false), 1800);
+                }
+              }}
+              aria-label="Share this folder"
+              title="Share link to this Question Bank folder (sign-in required)"
+            >
+              {folderCopied ? <Check size={14} strokeWidth={2.3} /> : <Share2 size={14} strokeWidth={2.1} />}
+              <span>{folderCopied ? "Copied" : "Share"}</span>
+            </button>
+          )}
+          {canContribute && (
             <button
               type="button"
               className="library-add-btn"
@@ -556,8 +599,8 @@ export default function QuestionBank({ ctx }: { ctx: Context }) {
               <Plus size={16} strokeWidth={2.5} />
               <span>Add</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       <label className="search library-search-bar open">

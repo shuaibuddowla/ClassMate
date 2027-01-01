@@ -124,7 +124,9 @@ async function fetchPublicNotice(id: string): Promise<PublicNotice | null> {
       if (atts && atts.length > 0) {
         notice.attachments = atts.map((a: any) => ({
           id: a.id,
-          url: db.storage.from("notice-images").getPublicUrl(a.storage_key).data.publicUrl,
+          url: String(a.storage_key || "").startsWith("r2_notice:")
+            ? `${(process.env.NEXT_PUBLIC_SUPABASE_URL || "https://cbskpifgbdbgdmnnxfrh.supabase.co").replace(/\/$/, "")}/functions/v1/notice-attachment?key=${encodeURIComponent(a.storage_key)}`
+            : db.storage.from("notice-images").getPublicUrl(a.storage_key).data.publicUrl,
           file_name: a.file_name,
           mime_type: a.mime_type,
           size_bytes: a.size_bytes,
@@ -646,114 +648,126 @@ export default async function PublicNoticePage({
             </div>
           )}
 
-          {/* Notice Attachments (Documents & Images) */}
-          {notice.attachments && notice.attachments.length > 0 && (
-            <div className="notice-public-attachments-section">
-              {/* PDF Documents */}
-              {notice.attachments
-                .filter(
-                  (a) =>
-                    a.mime_type === "application/pdf" ||
-                    a.file_name?.toLowerCase().endsWith(".pdf"),
-                )
-                .map((doc) => (
-                  <div key={doc.id} className="notice-attachment-box">
-                    <div className="attachment-left">
-                      <div className="attachment-icon-pill doc-pill">
-                        <FileText size={20} />
-                      </div>
-                      <div className="attachment-meta">
-                        <span className="attachment-title">{doc.file_name}</span>
-                        <span className="attachment-sub">
-                          PDF Document
-                          {doc.size_bytes && doc.size_bytes > 0
-                            ? ` · ${
-                                doc.size_bytes > 1048576
-                                  ? `${(doc.size_bytes / 1048576).toFixed(1)} MB`
-                                  : `${Math.round(doc.size_bytes / 1024)} KB`
-                              }`
-                            : ""}
-                        </span>
-                      </div>
-                    </div>
-                    <a
-                      href={doc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="attachment-open-btn"
-                    >
-                      <span>Open PDF</span>
-                      <ExternalLink size={14} />
-                    </a>
-                  </div>
-                ))}
-
-              {/* Images */}
-              {(() => {
-                const images = notice.attachments.filter(
-                  (a) =>
-                    a.mime_type?.startsWith("image/") ||
-                    !a.file_name?.toLowerCase().endsWith(".pdf"),
-                );
-                if (images.length === 0) return null;
-
-                if (images.length === 1) {
+          {/* Notice Attachments (Grouped Documents & Photo Mosaic) */}
+          {notice.attachments && notice.attachments.length > 0 && (() => {
+            const isImg = (a: PublicNoticeAttachment) => {
+              const mime = (a.mime_type || "").toLowerCase();
+              if (mime.startsWith("image/")) return true;
+              if (mime && mime !== "application/octet-stream") return false;
+              return /\.(jpe?g|png|webp|gif|heic|heif|bmp|svg)$/i.test(a.file_name || "");
+            };
+            const docs = notice.attachments.filter((a) => !isImg(a));
+            const images = notice.attachments.filter((a) => isImg(a));
+            return (
+              <div className="notice-public-attachments-section">
+                {docs.map((doc) => {
+                  const ext = (doc.file_name || "").includes(".")
+                    ? (doc.file_name || "").split(".").pop()!.toUpperCase().slice(0, 5)
+                    : "FILE";
                   return (
-                    <div className="notice-public-single-image-wrapper">
+                    <div key={doc.id} className="notice-attachment-box">
+                      <div className="attachment-left">
+                        <div className="attachment-icon-pill doc-pill">
+                          <FileText size={20} />
+                        </div>
+                        <div className="attachment-meta">
+                          <span className="attachment-title">{doc.file_name}</span>
+                          <span className="attachment-sub">
+                            {ext} Document
+                            {doc.size_bytes && doc.size_bytes > 0
+                              ? ` · ${
+                                  doc.size_bytes > 1048576
+                                    ? `${(doc.size_bytes / 1048576).toFixed(1)} MB`
+                                    : `${Math.round(doc.size_bytes / 1024)} KB`
+                                }`
+                              : ""}
+                          </span>
+                        </div>
+                      </div>
                       <a
-                        href={images[0].url}
+                        href={doc.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        title="Click to view full resolution"
+                        className="attachment-open-btn"
                       >
-                        <img
-                          src={images[0].url}
-                          alt={images[0].file_name || notice.title}
-                          className="notice-public-image"
-                          loading="lazy"
-                        />
+                        <span>Open {ext}</span>
+                        <ExternalLink size={14} />
                       </a>
-                      <div className="notice-public-image-footer">
-                        <span>{images[0].file_name}</span>
-                        {images[0].size_bytes ? (
-                          <span>
-                            {images[0].size_bytes > 1048576
-                              ? `${(images[0].size_bytes / 1048576).toFixed(1)} MB`
-                              : `${Math.round(images[0].size_bytes / 1024)} KB`}
-                          </span>
-                        ) : null}
-                      </div>
                     </div>
                   );
-                }
+                })}
 
-                return (
-                  <div className={`notice-public-images-grid grid-${Math.min(images.length, 3)}`}>
-                    {images.map((img, idx) => (
+                {images.length === 1 && (
+                  <div className="notice-public-single-image-wrapper">
+                    <a
+                      href={images[0].url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Click to view full resolution"
+                    >
+                      <img
+                        src={images[0].url}
+                        alt={images[0].file_name || notice.title}
+                        className="notice-public-image"
+                        loading="lazy"
+                      />
+                    </a>
+                  </div>
+                )}
+
+                {images.length > 1 && (
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "3px",
+                      borderRadius: "12px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {images.slice(0, 4).map((img, idx) => (
                       <a
                         key={img.id || idx}
                         href={img.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="notice-public-grid-item"
-                        title={`View ${img.file_name || "full image"}`}
+                        style={{
+                          position: "relative",
+                          height: images.length === 3 && idx === 0 ? "240px" : "160px",
+                          gridRow: images.length === 3 && idx === 0 ? "1 / 3" : undefined,
+                          display: "block",
+                          overflow: "hidden",
+                        }}
                       >
                         <img
                           src={img.url}
                           alt={img.file_name || `Attachment ${idx + 1}`}
-                          className="notice-public-image-thumbnail"
+                          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                           loading="lazy"
                         />
-                        <div className="notice-public-grid-overlay">
-                          <span className="notice-public-grid-name">{img.file_name}</span>
-                        </div>
+                        {idx === 3 && images.length > 4 && (
+                          <div
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              background: "rgba(15,23,42,0.56)",
+                              display: "grid",
+                              placeItems: "center",
+                              color: "#fff",
+                              fontSize: "22px",
+                              fontWeight: 700,
+                            }}
+                          >
+                            +{images.length - 4}
+                          </div>
+                        )}
                       </a>
                     ))}
                   </div>
-                );
-              })()}
-            </div>
-          )}
+                )}
+              </div>
+            );
+          })()}
 
           {/* Resource / File Attachment if any */}
           {notice.resource_id && (

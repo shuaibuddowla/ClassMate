@@ -247,7 +247,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            pickNoticePdf.launch("application/pdf")
+            pickNoticePdf.launch("*/*")
         } else {
             showPermissionRationaleOrSettings(isPhoto = false)
         }
@@ -289,12 +289,12 @@ class ClassMatePublishActivity : AppCompatActivity() {
     private fun checkAndRequestPdfPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
-                pickNoticePdf.launch("application/pdf")
+                pickNoticePdf.launch("*/*")
             } else {
                 requestPdfPermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
             }
         } else {
-            pickNoticePdf.launch("application/pdf")
+            pickNoticePdf.launch("*/*")
         }
     }
 
@@ -335,8 +335,12 @@ class ClassMatePublishActivity : AppCompatActivity() {
         } ?: 0L
 
         val ext = name.substringAfterLast('.', "").lowercase()
+        val allowedDocExts = setOf(
+            "pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx",
+            "zip", "rar", "7z", "csv", "txt", "rtf", "odt", "ods", "odp"
+        )
         val mimeType = if (isPdf) {
-            if (rawMime.isNotBlank() && rawMime.contains("pdf")) rawMime else "application/pdf"
+            com.shuaib.classmate.notices.NoticeFileDownloader.resolveMimeType(name, rawMime)
         } else {
             if (rawMime.isNotBlank()) rawMime else when (ext) {
                 "png" -> "image/png"
@@ -346,8 +350,12 @@ class ClassMatePublishActivity : AppCompatActivity() {
         }
 
         if (isPdf) {
-            if (mimeType != "application/pdf" && ext != "pdf") {
-                Toast.makeText(this, "Only PDF documents are supported.", Toast.LENGTH_LONG).show()
+            if (ext !in allowedDocExts && !mimeType.startsWith("application/") && !mimeType.startsWith("text/")) {
+                Toast.makeText(
+                    this,
+                    "Unsupported file format. Supported: PDF, DOCX, PPTX, XLSX, ZIP, TXT, CSV.",
+                    Toast.LENGTH_LONG
+                ).show()
                 return null
             }
         } else {
@@ -595,7 +603,10 @@ class ClassMatePublishActivity : AppCompatActivity() {
                         courses = composeCourses,
                         recentNotices = composeRecentNotices,
                         messageText = composeMessageText,
-                        onMessageChange = { composeMessageText = it },
+                        onMessageChange = {
+                            val normalized = if ('\r' in it) it.replace("\r\n", "\n").replace('\r', '\n') else it
+                            if (normalized != composeMessageText) composeMessageText = normalized
+                        },
                         attachments = composeNoticeAttachments,
                         onRemoveAttachment = { index ->
                             if (index in selectedNoticeAttachments.indices) {
@@ -1917,8 +1928,8 @@ class ClassMatePublishActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // General Notice
-            val rawBody = message.text.toString().trim()
+            // General Notice — preserve exact line breaks / pasted formatting
+            val rawBody = message.text.toString().replace("\r\n", "\n").replace('\r', '\n').trim()
             if (rawBody.isBlank()) {
                 message.error = "Write your notice message first"
                 return@setOnClickListener
@@ -2024,9 +2035,20 @@ class ClassMatePublishActivity : AppCompatActivity() {
                         )
                         val result = response.optJSONObject("result")
                         val detected = result?.optString("title")?.trim().orEmpty()
-                        val formatted = result?.optString("body")?.trim().orEmpty()
+                        var formatted = result?.optString("body")?.replace("\r\n", "\n")?.replace('\r', '\n')?.trim().orEmpty()
                         if (detected.isNotBlank()) finalTitle = detected
-                        if (formatted.isNotBlank()) finalBody = formatted
+                        if (formatted.isNotBlank()) {
+                            // Never let AI inject extra blank lines when the user only used single newlines
+                            if (!rawBody.contains("\n\n") && formatted.contains("\n\n")) {
+                                formatted = formatted.replace(Regex("\n{2,}"), "\n")
+                            }
+                            val inLines = rawBody.split('\n').count { it.isNotBlank() }
+                            val outLines = formatted.split('\n').count { it.isNotBlank() }
+                            // Accept AI-formatted body only when it preserves multi-line structure
+                            if (inLines < 3 || outLines >= kotlin.math.ceil(inLines * 0.65).toInt()) {
+                                finalBody = formatted
+                            }
+                        }
                     } catch (_: Exception) {
                         finalTitle = rawBody.lines().firstOrNull()?.trim()?.take(60) ?: "Notice"
                     }
@@ -3621,7 +3643,8 @@ class ClassMatePublishActivity : AppCompatActivity() {
             return
         }
 
-        val effectiveBody = rawBody.ifBlank {
+        val preservedBody = rawBody.replace("\r\n", "\n").replace('\r', '\n').trim()
+        val effectiveBody = preservedBody.ifBlank {
             val first = selectedNoticeAttachments.firstOrNull()
             if (first?.isPdf == true) "Shared PDF document: ${first.name}"
             else if (selectedNoticeAttachments.size > 1) "Shared ${selectedNoticeAttachments.size} photos"
@@ -3688,9 +3711,20 @@ class ClassMatePublishActivity : AppCompatActivity() {
                         )
                         val result = response.optJSONObject("result")
                         val detected = result?.optString("title")?.trim().orEmpty()
-                        val formatted = result?.optString("body")?.trim().orEmpty()
+                        var formatted = result?.optString("body")?.replace("\r\n", "\n")?.replace('\r', '\n')?.trim().orEmpty()
                         if (detected.isNotBlank()) finalTitle = detected
-                        if (formatted.isNotBlank()) finalBody = formatted
+                        if (formatted.isNotBlank()) {
+                            // Never let AI inject extra blank lines when the user only used single newlines
+                            if (!rawBody.contains("\n\n") && formatted.contains("\n\n")) {
+                                formatted = formatted.replace(Regex("\n{2,}"), "\n")
+                            }
+                            val inLines = rawBody.split('\n').count { it.isNotBlank() }
+                            val outLines = formatted.split('\n').count { it.isNotBlank() }
+                            // Accept AI-formatted body only when it preserves multi-line structure
+                            if (inLines < 3 || outLines >= kotlin.math.ceil(inLines * 0.65).toInt()) {
+                                finalBody = formatted
+                            }
+                        }
                     } catch (e: Exception) {
                         android.util.Log.w("ClassMatePublish", "AI title detection failed: ${e.message}")
                     }

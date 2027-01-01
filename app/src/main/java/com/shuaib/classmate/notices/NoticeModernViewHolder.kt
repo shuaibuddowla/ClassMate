@@ -1,9 +1,13 @@
 package com.shuaib.classmate.notices
 
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
-import android.text.method.LinkMovementMethod
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -24,15 +28,35 @@ interface NoticeCardCallbacks {
     fun onOptionsClick(model: NoticePresentationModel, anchor: View)
     fun onOpenAssessment(assessmentId: String)
     fun onOpenFile(attachment: NoticeAttachmentItem)
+    fun onOpenFileWithProgress(attachment: NoticeAttachmentItem, onDone: () -> Unit) {
+        onOpenFile(attachment)
+        onDone()
+    }
     fun onOpenProtectedResource(resourceId: String)
+    fun onOpenProtectedResourceWithMeta(
+        resourceId: String,
+        fallbackTitle: String,
+        fallbackFileType: String?,
+        onDone: () -> Unit
+    ) {
+        onOpenProtectedResource(resourceId)
+        onDone()
+    }
     fun onOpenImages(imageUrls: List<String>, initialIndex: Int)
     fun onTranslateClick(model: NoticePresentationModel)
     fun onLikeClick(model: NoticePresentationModel)
+    fun onReactClick(model: NoticePresentationModel, emoji: String) {
+        onLikeClick(model)
+    }
     fun onCommentClick(model: NoticePresentationModel)
     fun onShareClick(model: NoticePresentationModel)
     fun onReadReceiptsClick(model: NoticePresentationModel)
     fun onPollVoteClick(noticeId: String, pollId: String, optionId: String)
     fun onPollViewVotesClick(noticeId: String, pollId: String)
+    fun onEditClick(model: NoticePresentationModel) {}
+    fun onPinClick(model: NoticePresentationModel) {}
+    fun onDeleteClick(model: NoticePresentationModel) {}
+    fun onReminderClick(model: NoticePresentationModel, anchor: View) {}
 }
 
 class NoticeModernViewHolder(
@@ -42,6 +66,39 @@ class NoticeModernViewHolder(
 
     private var currentModel: NoticePresentationModel? = null
     private var carouselCallback: ViewPager2.OnPageChangeCallback? = null
+    private var currentIsOutgoing: Boolean = false
+    private var currentUserIdCached: String = ""
+    private var currentIsFirstInGroup: Boolean = true
+    private var currentMaxBubbleTextWidth: Int = 0
+    private var currentRichCardWidth: Int = 0
+    private var keepSelectionAfterDismiss: Boolean = false
+    private val clearShareSelectionRunnable = Runnable {
+        keepSelectionAfterDismiss = false
+        setRowSelected(false)
+    }
+
+    // WhatsApp-style Bubble Views
+    private val waSelectionOverlay: View = itemView.findViewById(R.id.waSelectionOverlay)
+    private val waBubbleRow: LinearLayout = itemView.findViewById(R.id.waBubbleRow)
+    private val waSenderAvatarContainer: FrameLayout = itemView.findViewById(R.id.waSenderAvatarContainer)
+    private val ivWaSenderAvatar: de.hdodenhof.circleimageview.CircleImageView = itemView.findViewById(R.id.ivWaSenderAvatar)
+    private val tvWaSenderInitial: TextView = itemView.findViewById(R.id.tvWaSenderInitial)
+    private val waAuthorHeaderRow: LinearLayout = itemView.findViewById(R.id.waAuthorHeaderRow)
+    private val tvWaAuthorName: TextView = itemView.findViewById(R.id.tvWaAuthorName)
+    private val tvWaAuthorRole: TextView = itemView.findViewById(R.id.tvWaAuthorRole)
+    private val ivTailIncoming: ImageView = itemView.findViewById(R.id.ivTailIncoming)
+    private val ivTailOutgoing: ImageView = itemView.findViewById(R.id.ivTailOutgoing)
+    private val titleContainer: View = itemView.findViewById(R.id.titleContainer)
+    private val waSeenCluster: LinearLayout = itemView.findViewById(R.id.waSeenCluster)
+    private val tvWaSeenCount: TextView = itemView.findViewById(R.id.tvWaSeenCount)
+    private val ivWaTicks: ImageView = itemView.findViewById(R.id.ivWaTicks)
+    private val tvWaTicks: TextView = itemView.findViewById(R.id.tvWaTicks)
+    private val waReactionPill: LinearLayout = itemView.findViewById(R.id.waReactionPill)
+    private val tvWaReactionEmoji: TextView = itemView.findViewById(R.id.tvWaReactionEmoji)
+    private val tvWaReactionCount: TextView = itemView.findViewById(R.id.tvWaReactionCount)
+    private var activeOverlayHandle: NoticeReactionActionOverlay.Handle? = null
+    private var lastTapRawX: Float = 0f
+    private var lastTapRawY: Float = 0f
 
     // View References Cached Once - Zero findViewById on bind!
     val cardRoot: MaterialCardView = itemView.findViewById(R.id.cardRoot)
@@ -64,6 +121,7 @@ class NoticeModernViewHolder(
     val imagePreviewContainer: FrameLayout = itemView.findViewById(R.id.imagePreviewContainer)
     val ivPreview: ShapeableImageView = itemView.findViewById(R.id.ivPreview)
     val imageCarouselPager: ViewPager2 = itemView.findViewById(R.id.imageCarouselPager)
+    val waPhotoAlbumGrid: LinearLayout? = itemView.findViewById(R.id.waPhotoAlbumGrid)
     val tvCarouselIndicator: TextView = itemView.findViewById(R.id.tvCarouselIndicator)
     val tvTapToView: TextView = itemView.findViewById(R.id.tvTapToView)
 
@@ -76,10 +134,12 @@ class NoticeModernViewHolder(
 
     // File Attachment
     val fileAttachmentContainer: MaterialCardView = itemView.findViewById(R.id.fileAttachmentContainer)
+    val extraFilesContainer: LinearLayout? = itemView.findViewById(R.id.extraFilesContainer)
     val tvFileExtension: TextView = itemView.findViewById(R.id.tvFileExtension)
     val tvFileName: TextView = itemView.findViewById(R.id.tvFileName)
     val tvFileSize: TextView = itemView.findViewById(R.id.tvFileSize)
     val btnOpenFile: ImageView = itemView.findViewById(R.id.btnOpenFile)
+    val pbFileDownload: android.widget.ProgressBar = itemView.findViewById(R.id.pbFileDownload)
 
     // Metadata
     val tvMeta: TextView = itemView.findViewById(R.id.tvMeta)
@@ -97,156 +157,380 @@ class NoticeModernViewHolder(
     val seenAvatars: FrameLayout = itemView.findViewById(R.id.seenAvatars)
     val tvReadCount: TextView = itemView.findViewById(R.id.tvReadCount)
 
-    init {
-        tvPreview.movementMethod = LinkMovementMethod.getInstance()
+    companion object {
+        private val SENDER_NAME_COLORS_LIGHT = intArrayOf(
+            Color.parseColor("#008069"), // WhatsApp Deep Teal
+            Color.parseColor("#1D4ED8"), // Royal Blue
+            Color.parseColor("#7C3AED"), // Violet
+            Color.parseColor("#C026D3"), // Fuchsia
+            Color.parseColor("#B45309"), // Warm Amber
+            Color.parseColor("#0F766E"), // Pine Teal
+            Color.parseColor("#BE123C"), // Crimson
+            Color.parseColor("#0369A1")  // Ocean Blue
+        )
+
+        private val SENDER_NAME_COLORS_DARK = intArrayOf(
+            Color.parseColor("#53BDEB"), // Sky Blue
+            Color.parseColor("#34D399"), // Mint Emerald
+            Color.parseColor("#C084FC"), // Soft Purple
+            Color.parseColor("#F472B6"), // Coral Pink
+            Color.parseColor("#FBBF24"), // Warm Gold
+            Color.parseColor("#2DD4BF"), // Aqua Teal
+            Color.parseColor("#FB923C"), // Mandarin
+            Color.parseColor("#60A5FA")  // Bright Indigo
+        )
+
+        private val AVATAR_BG_PALETTE = intArrayOf(
+            Color.parseColor("#00A884"),
+            Color.parseColor("#2563EB"),
+            Color.parseColor("#7C3AED"),
+            Color.parseColor("#DB2777"),
+            Color.parseColor("#D97706"),
+            Color.parseColor("#059669"),
+            Color.parseColor("#0891B2"),
+            Color.parseColor("#EA580C")
+        )
     }
 
-    fun bind(model: NoticePresentationModel) {
-        val context = itemView.context
+    private var isAdminUserFlag: Boolean = false
+    private var isCrOrTeacherFlag: Boolean = false
+    private var pendingRowDoubleTap: Boolean = false
 
-        // Background styling & illustrations
-        val (bgRes, iconRes, accentColor) = when {
-            model.isPoll -> Triple(R.drawable.bg_notice_premium_general, R.drawable.ic_notice_poll_art, R.color.cm_primary)
-            model.isResource -> Triple(R.drawable.bg_notice_premium_resource, R.drawable.ic_notice_resource_art, R.color.cm_notice_premium_resource)
-            model.isCancellation -> Triple(R.drawable.bg_notice_premium_cancel, R.drawable.ic_notice_calendar_cancel_art, R.color.cm_notice_premium_cancel)
-            else -> Triple(R.drawable.bg_notice_premium_general, R.drawable.ic_notice_megaphone_art, R.color.cm_notice_premium_general)
-        }
-
-        noticeCardSurface.setBackgroundResource(bgRes)
-        noticeAccent.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(context, accentColor))
-
-        // Visual indicator when targeted via shared deep link or push notification
+    private fun setRowSelected(selected: Boolean, style: NoticeThemeSelectionPalette.Style? = null) {
+        itemView.removeCallbacks(clearShareSelectionRunnable)
         val density = itemView.resources.displayMetrics.density
+        val dp = { n: Float -> (n * density).toInt() }
+        if (selected && style != null) {
+            // Guaranteed edge-to-edge WhatsApp row selection overlay drawn directly over the row & bubble
+            itemView.foreground = android.graphics.drawable.ColorDrawable(style.selectionRowOverlay)
+            waSelectionOverlay.setBackgroundColor(Color.TRANSPARENT)
+            waSelectionOverlay.visibility = View.INVISIBLE
+            cardRoot.strokeColor = style.selectionBubbleStroke
+            cardRoot.strokeWidth = dp(1.5f).coerceAtLeast(2)
+        } else {
+            itemView.foreground = null
+            waSelectionOverlay.visibility = View.INVISIBLE
+            val m = currentModel
+            if (m?.isHighlighted == true) {
+                cardRoot.strokeColor = ContextCompat.getColor(itemView.context, R.color.cm_primary)
+                cardRoot.strokeWidth = dp(2f)
+            } else {
+                cardRoot.strokeWidth = 0
+            }
+        }
+    }
+
+    private fun activateBubbleSelection(isLongPress: Boolean = false, rawX: Float = lastTapRawX, rawY: Float = lastTapRawY) {
+        val model = currentModel ?: return
+        runCatching {
+            noticeCardSurface.performHapticFeedback(
+                if (isLongPress) android.view.HapticFeedbackConstants.LONG_PRESS
+                else android.view.HapticFeedbackConstants.CLOCK_TICK
+            )
+        }
+        showWhatsAppFloatingPopup(model, currentIsOutgoing, currentUserIdCached, rawX, rawY)
+    }
+
+    private val rowGestureDetector = GestureDetector(
+        itemView.context,
+        object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                // Exact WhatsApp behavior: single tap on a message bubble/row does nothing
+                return true
+            }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                lastTapRawX = e.rawX
+                lastTapRawY = e.rawY
+                pendingRowDoubleTap = true
+                return true
+            }
+
+            override fun onLongPress(e: MotionEvent) {
+                pendingRowDoubleTap = false
+                lastTapRawX = e.rawX
+                lastTapRawY = e.rawY
+                activateBubbleSelection(isLongPress = true, rawX = e.rawX, rawY = e.rawY)
+            }
+        }
+    )
+
+    init {
+        val touchHandler = View.OnTouchListener { v, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                pendingRowDoubleTap = false
+                lastTapRawX = event.rawX
+                lastTapRawY = event.rawY
+            }
+            rowGestureDetector.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP && pendingRowDoubleTap) {
+                pendingRowDoubleTap = false
+                val rx = lastTapRawX
+                val ry = lastTapRawY
+                v.post { activateBubbleSelection(isLongPress = false, rawX = rx, rawY = ry) }
+            } else if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                pendingRowDoubleTap = false
+            }
+            true
+        }
+        itemView.setOnTouchListener(touchHandler)
+        waBubbleRow.setOnTouchListener(touchHandler)
+        noticeCardSurface.setOnTouchListener(touchHandler)
+    }
+
+    fun bind(
+        model: NoticePresentationModel,
+        currentUserId: String = "",
+        isAdminUser: Boolean = false,
+        isCrOrTeacher: Boolean = false,
+        showTail: Boolean = true,
+        showAvatar: Boolean = false,
+        showAuthorHeader: Boolean = false,
+        isFirstInGroup: Boolean = true
+    ) {
+        isAdminUserFlag = isAdminUser
+        isCrOrTeacherFlag = isCrOrTeacher
+        currentModel = model
+        currentUserIdCached = currentUserId
+        currentIsFirstInGroup = isFirstInGroup
+
+        val context = itemView.context
+        val density = itemView.resources.displayMetrics.density
+        val dp = { n: Int -> (n * density).toInt() }
+        val dpF = { n: Float -> (n * density).toInt() }
+        val isOutgoing = currentUserId.isNotBlank() && model.authorId == currentUserId
+        currentIsOutgoing = isOutgoing
+
+        // 1. WhatsApp Bubble Side, Compact Sender Avatar (wider bubbles!), Curved Tail & Width
+        val screenWidth = itemView.resources.displayMetrics.widthPixels
+        val maxBubbleTextWidth = if (isOutgoing) {
+            (screenWidth - dp(62)).coerceAtMost((screenWidth * 0.85f).toInt()).coerceAtLeast(dp(212))
+        } else {
+            (screenWidth - dp(84)).coerceAtMost((screenWidth * 0.81f).toInt()).coerceAtLeast(dp(202))
+        }
+        currentMaxBubbleTextWidth = maxBubbleTextWidth
+        currentRichCardWidth = NoticePollFormatter.computeRichCardWidthPx(maxBubbleTextWidth, density)
+        tvPreview.maxWidth = maxBubbleTextWidth
+        keepSelectionAfterDismiss = false
+        activeOverlayHandle?.dismiss(keepSelectionBriefly = false)
+        activeOverlayHandle = null
+        setRowSelected(false)
+
+        val topRowPad = if (isFirstInGroup) dp(6) else dpF(1.5f)
+        val baseBottomPad = if (model.likeCount > 0) dp(14) else dp(2)
+        waBubbleRow.setPadding(dp(6), topRowPad, dp(6), baseBottomPad)
+
+        val tailW = dp(8)
+        val tailH = dp(12)
+        val bubbleFill = ContextCompat.getColor(
+            context,
+            if (isOutgoing) R.color.wa_bubble_bg else R.color.wa_incoming_bubble_bg
+        )
+        val bubbleStroke = if (isOutgoing) {
+            Color.TRANSPARENT
+        } else if (com.shuaib.classmate.utils.ThemeColors.isDark(context)) {
+            Color.argb(32, 255, 255, 255)
+        } else {
+            Color.argb(20, 15, 23, 42)
+        }
+        val rowLp = waBubbleRow.layoutParams as FrameLayout.LayoutParams
+        // Single-path NoticeBubbleDrawable replaces detached tail ImageViews for zero seams & zero overlap
+        ivTailIncoming.visibility = View.GONE
+        ivTailOutgoing.visibility = View.GONE
+        if (isOutgoing) {
+            rowLp.gravity = android.view.Gravity.END
+            rowLp.marginStart = dp(24)
+            rowLp.marginEnd = 0
+            waSenderAvatarContainer.visibility = View.GONE
+            waAuthorHeaderRow.visibility = View.GONE
+            noticeCardSurface.setPadding(dp(10), dp(6), dp(10) + tailW, dp(5))
+            noticeCardSurface.background = NoticeBubbleDrawable(
+                isOutgoing = true,
+                showTail = showTail,
+                fillColor = bubbleFill,
+                strokeColor = bubbleStroke,
+                cornerRadiusPx = dpF(12f).toFloat(),
+                tailWidthPx = tailW.toFloat(),
+                tailHeightPx = tailH.toFloat(),
+                strokeWidthPx = 0f
+            )
+        } else {
+            rowLp.gravity = android.view.Gravity.START
+            rowLp.marginStart = 0
+            rowLp.marginEnd = dp(16)
+            noticeCardSurface.setPadding(dp(10) + tailW, dp(6), dp(10), dp(5))
+            noticeCardSurface.background = NoticeBubbleDrawable(
+                isOutgoing = false,
+                showTail = showTail,
+                fillColor = bubbleFill,
+                strokeColor = bubbleStroke,
+                cornerRadiusPx = dpF(12f).toFloat(),
+                tailWidthPx = tailW.toFloat(),
+                tailHeightPx = tailH.toFloat(),
+                strokeWidthPx = dpF(0.75f).toFloat().coerceAtLeast(1f)
+            )
+
+            // Receiver avatar gutter reserved (INVISIBLE); live Telegram-style sticky/floating
+            // sender avatar is drawn smoothly across each sender group by NoticeStickyAvatarDecoration.
+            Glide.with(itemView).clear(ivWaSenderAvatar)
+            waSenderAvatarContainer.visibility = View.INVISIBLE
+
+            // Receiver author header inside top of first bubble in same-day sender group
+            if (showAuthorHeader && model.authorName.isNotBlank()) {
+                waAuthorHeaderRow.visibility = View.VISIBLE
+                val isDark = com.shuaib.classmate.utils.ThemeColors.isDark(context)
+                val palette = if (isDark) SENDER_NAME_COLORS_DARK else SENDER_NAME_COLORS_LIGHT
+                val colorKey = model.authorId.ifBlank { model.authorName }
+                val nameColor = palette[kotlin.math.abs(colorKey.hashCode()) % palette.size]
+                tvWaAuthorName.text = model.authorName
+                tvWaAuthorName.setTextColor(nameColor)
+                tvWaAuthorName.maxWidth = (maxBubbleTextWidth * 0.75f).toInt()
+
+                val roleLabel = when {
+                    model.authorRole.equals("teacher", ignoreCase = true) -> "· Teacher"
+                    model.authorRole.equals("admin", ignoreCase = true) -> "· Admin"
+                    model.authorIsCr -> "· CR"
+                    else -> ""
+                }
+                if (roleLabel.isNotBlank()) {
+                    tvWaAuthorRole.text = roleLabel
+                    tvWaAuthorRole.visibility = View.VISIBLE
+                } else {
+                    tvWaAuthorRole.visibility = View.GONE
+                }
+            } else {
+                waAuthorHeaderRow.visibility = View.GONE
+            }
+        }
+        waBubbleRow.layoutParams = rowLp
+
+        // Position floating reaction pill on the open bottom corner
+        val pillLp = waReactionPill.layoutParams as FrameLayout.LayoutParams
+        pillLp.gravity = if (isOutgoing) {
+            android.view.Gravity.BOTTOM or android.view.Gravity.START
+        } else {
+            android.view.Gravity.BOTTOM or android.view.Gravity.END
+        }
+        pillLp.marginStart = if (isOutgoing) dp(8) else 0
+        pillLp.marginEnd = if (isOutgoing) 0 else dp(8)
+        waReactionPill.layoutParams = pillLp
+
+        // Highlight stroke when opened from push notification / share link
         if (model.isHighlighted) {
             val primaryColor = ContextCompat.getColor(context, R.color.cm_primary)
             cardRoot.strokeColor = primaryColor
-            cardRoot.strokeWidth = (2.5f * density).toInt()
-
+            cardRoot.strokeWidth = dp(2)
             cardRoot.animate().cancel()
-            cardRoot.scaleX = 0.98f
-            cardRoot.scaleY = 0.98f
-            cardRoot.animate()
-                .scaleX(1.02f)
-                .scaleY(1.02f)
-                .setDuration(260)
-                .withEndAction {
-                    cardRoot.animate()
-                        .scaleX(1.0f)
-                        .scaleY(1.0f)
-                        .setDuration(200)
-                        .start()
-                }
-                .start()
+            cardRoot.scaleX = 0.97f
+            cardRoot.scaleY = 0.97f
+            cardRoot.animate().scaleX(1.0f).scaleY(1.0f).setDuration(220).start()
         } else {
             cardRoot.animate().cancel()
             cardRoot.scaleX = 1.0f
             cardRoot.scaleY = 1.0f
-            cardRoot.strokeColor = ContextCompat.getColor(context, R.color.cm_notice_premium_stroke)
-            cardRoot.strokeWidth = (1f * density).toInt()
+            cardRoot.strokeWidth = 0
         }
 
-        val titleContainer = tvTitle.parent as? android.view.ViewGroup
-        val titleLp = titleContainer?.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-
-        if (model.isPoll) {
-            ivNoticeIllustration.visibility = View.GONE
-            val pollTitleSize = if (model.title.length > 100) 16.5f else 18.5f
-            tvTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, pollTitleSize)
-            tvTitle.maxLines = 8
-            tvTitle.ellipsize = null
-            if (titleLp != null && titleLp.marginEnd != 0) {
-                titleLp.marginEnd = 0
-                titleContainer.layoutParams = titleLp
-            }
-        } else {
-            ivNoticeIllustration.visibility = View.VISIBLE
-            ivNoticeIllustration.setImageResource(iconRes)
-            ivNoticeIllustration.imageTintList = null
-            tvTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-            tvTitle.maxLines = 4
+        // 2. No Title on normal notices (WhatsApp bubble style); systematic Poll Question header for Polls
+        if (model.isPoll || model.poll != null) {
+            titleContainer.visibility = View.VISIBLE
+            tvTitle.visibility = View.VISIBLE
+            tvTitle.text = NoticePollFormatter.resolveQuestion(model)
+            tvTitle.maxWidth = currentRichCardWidth
+            tvTitle.minWidth = currentRichCardWidth
+            tvTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            tvTitle.maxLines = 10
             tvTitle.ellipsize = TextUtils.TruncateAt.END
-            val defaultMargin = (8 * density).toInt()
-            if (titleLp != null && titleLp.marginEnd != defaultMargin) {
-                titleLp.marginEnd = defaultMargin
-                titleContainer.layoutParams = titleLp
-            }
+        } else {
+            titleContainer.visibility = View.GONE
+            tvTitle.visibility = View.GONE
+            tvTitle.minWidth = 0
         }
 
-        // Title and Body (bound once via applyTranslation below)
-        currentModel = model
-        tvTitle.text = model.title
-
-        // Expand/Collapse click (restored clean tap behavior — no unwanted long-press menu)
-        noticeCardSurface.setOnClickListener {
-            callbacks.onCardClick(model)
+        // 3. Interactive inner controls (single tap works on seen count & reaction pill;
+        //    bubble selection & shortcuts open ONLY on double-tap or tap-and-hold)
+        waSeenCluster.setOnClickListener {
+            callbacks.onReadReceiptsClick(currentModel ?: model)
         }
-        noticeCardSurface.setOnLongClickListener(null)
-
-        // Options Menu
-        btnOptions.visibility = View.VISIBLE
-        btnOptions.setOnClickListener {
-            callbacks.onOptionsClick(model, btnOptions)
+        waReactionPill.setOnClickListener {
+            activateBubbleSelection(isLongPress = false)
         }
 
-        // Poll
+        // Poll (systematic full-width WhatsApp Poll card inside bubble)
         if (model.poll != null) {
             applyPoll(model.poll)
+        } else if (model.isPoll) {
+            pollContainer.visibility = View.VISIBLE
+            pollContainer.layoutParams = pollContainer.layoutParams.apply { width = currentRichCardWidth }
+            tvPollChip.text = "POLL"
+            tvPollSubtext.text = "Syncing options…"
+            pollOptionsList.removeAllViews()
+            tvPollTotalVotes.text = "Pull down to sync poll options"
+            tvPollViewVotes.visibility = View.GONE
         } else {
             pollContainer.visibility = View.GONE
         }
 
-        // Images Preview / Carousel
+        // Images Preview / Carousel (WhatsApp-style adaptive aspect ratio without cropping/zooming)
         val images = model.imageAttachments
         if (images.isNotEmpty()) {
             imagePreviewContainer.visibility = View.VISIBLE
             val imageUrls = images.map { it.url }
-
-            if (imageUrls.size > 1) {
-                ivPreview.visibility = View.GONE
-                imageCarouselPager.visibility = View.VISIBLE
-                tvCarouselIndicator.visibility = View.VISIBLE
-                tvTapToView.visibility = View.VISIBLE
-                if (imageCarouselPager.tag != imageUrls) {
-                    imageCarouselPager.tag = imageUrls
-                    tvCarouselIndicator.text = "1 / ${imageUrls.size}"
-
-                    carouselCallback?.let { imageCarouselPager.unregisterOnPageChangeCallback(it) }
-                    imageCarouselPager.adapter = NoticeImageCarouselAdapter(imageUrls) { pos ->
-                        callbacks.onOpenImages(imageUrls, pos)
-                    }
-                    imageCarouselPager.setCurrentItem(0, false)
-                    val newCallback = object : ViewPager2.OnPageChangeCallback() {
-                        override fun onPageSelected(position: Int) {
-                            tvCarouselIndicator.text = "${position + 1} / ${imageUrls.size}"
-                        }
-                    }
-                    carouselCallback = newCallback
-                    imageCarouselPager.registerOnPageChangeCallback(newCallback)
+            val containerLp = imagePreviewContainer.layoutParams
+            containerLp.width = currentRichCardWidth
+            if (imageUrls.size > 1 && waPhotoAlbumGrid != null) {
+                // Telegram / WhatsApp Grouped Photo Album Mosaic inside a single notice bubble
+                val albumHeight = when (imageUrls.size) {
+                    2 -> dp(172)
+                    3 -> dp(206)
+                    else -> dp(216)
                 }
+                containerLp.height = albumHeight
+                imagePreviewContainer.layoutParams = containerLp
+
+                ivPreview.visibility = View.GONE
+                imageCarouselPager.visibility = View.GONE
+                tvCarouselIndicator.visibility = View.GONE
+                tvTapToView.visibility = View.GONE
+                waPhotoAlbumGrid.visibility = View.VISIBLE
+                imagePreviewContainer.clipToOutline = true
+                imagePreviewContainer.outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, 11f * density)
+                    }
+                }
+                bindPhotoAlbumMosaic(waPhotoAlbumGrid, imageUrls, currentRichCardWidth, albumHeight)
             } else {
+                waPhotoAlbumGrid?.visibility = View.GONE
+                imagePreviewContainer.clipToOutline = false
+                containerLp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                imagePreviewContainer.layoutParams = containerLp
+
                 imageCarouselPager.visibility = View.GONE
                 tvCarouselIndicator.visibility = View.GONE
                 ivPreview.visibility = View.VISIBLE
                 tvTapToView.visibility = View.VISIBLE
+                ivPreview.adjustViewBounds = true
+                ivPreview.maxHeight = dp(340)
+                ivPreview.scaleType = ImageView.ScaleType.FIT_CENTER
 
                 Glide.with(itemView)
                     .load(imageUrls.first())
                     .placeholder(R.drawable.bg_notice_modern_card)
                     .error(R.drawable.bg_notice_modern_card)
-                    .centerCrop()
+                    .override(currentRichCardWidth, dp(340))
+                    .fitCenter()
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(ivPreview)
 
                 ivPreview.setOnClickListener {
-                    if (imageUrls.size == 1) {
-                        com.shuaib.classmate.ui.design.TelegramPhotoViewerDialog.show(
-                            context = itemView.context,
-                            imageUrl = imageUrls.first(),
-                            title = model.title
-                        )
-                    } else {
-                        callbacks.onOpenImages(imageUrls, 0)
-                    }
+                    com.shuaib.classmate.ui.design.TelegramPhotoViewerDialog.show(
+                        context = itemView.context,
+                        imageUrl = imageUrls.first(),
+                        title = model.title
+                    )
                 }
             }
         } else {
@@ -256,6 +540,9 @@ class NoticeModernViewHolder(
         // Assessment Link Container
         if (!model.assessmentId.isNullOrBlank()) {
             assessmentAttachmentContainer.visibility = View.VISIBLE
+            assessmentAttachmentContainer.layoutParams = assessmentAttachmentContainer.layoutParams.apply {
+                width = currentRichCardWidth
+            }
             tvAssessmentBadge.text = "TEST"
             tvAssessmentName.text = "Assessment attached"
             tvAssessmentSubtext.text = "Tap to view test details, syllabus & schedule"
@@ -269,49 +556,297 @@ class NoticeModernViewHolder(
             assessmentAttachmentContainer.visibility = View.GONE
         }
 
-        // File Attachment Container
+        // Rich PDF / ZIP / Study-Material Attachment Card (clean title, formatted size, single-tap open)
         val files = model.fileAttachments
         if (model.resourceId != null) {
             fileAttachmentContainer.visibility = View.VISIBLE
-            tvFileName.text = model.title.removePrefix("Resource: ")
+            fileAttachmentContainer.layoutParams = fileAttachmentContainer.layoutParams.apply {
+                width = currentRichCardWidth
+            }
+            val cleanDocTitle = sanitizeAttachmentTitle(model.title.removePrefix("Resource:").trim(), "Study Material")
+            tvFileName.text = cleanDocTitle
             val linkUrl = model.resourceLinkUrl
             val isLink = model.resourceFileType.equals("link", ignoreCase = true) || !linkUrl.isNullOrBlank()
-            if (isLink) {
+            val ext = if (isLink) {
                 val isGoogleDrive = linkUrl?.contains("drive.google.com", ignoreCase = true) == true ||
                     linkUrl?.contains("docs.google.com", ignoreCase = true) == true
-                tvFileExtension.text = if (isGoogleDrive) "DRIVE" else "LINK"
-                tvFileSize.text = if (isGoogleDrive) "Google Drive Link • Tap to open" else "External Link • Tap to open"
+                if (isGoogleDrive) "DRIVE" else "LINK"
             } else {
-                tvFileSize.text = "Tap to open protected file"
-                val ext = model.title.substringAfterLast('.', "").uppercase().takeIf { it.length in 2..5 } ?: "FILE"
-                tvFileExtension.text = ext
+                model.resourceFileType?.uppercase()?.takeIf { it.length in 2..5 }
+                    ?: cleanDocTitle.substringAfterLast('.', "").uppercase().takeIf { it.length in 2..5 }
+                    ?: "FILE"
+            }
+            applyFileBadgeStyle(ext)
+            tvFileSize.text = when {
+                ext == "DRIVE" -> "Google Drive · Tap to open"
+                ext == "LINK" -> "External resource · Tap to open"
+                else -> "$ext Document · Tap to open"
             }
 
+            val setDownloading: (Boolean) -> Unit = { loading ->
+                btnOpenFile.visibility = if (loading) View.INVISIBLE else View.VISIBLE
+                pbFileDownload.visibility = if (loading) View.VISIBLE else View.GONE
+                fileAttachmentContainer.isEnabled = !loading
+                btnOpenFile.isEnabled = !loading
+            }
+            setDownloading(false)
+
             val openAction = View.OnClickListener {
-                callbacks.onOpenProtectedResource(model.resourceId)
+                setDownloading(true)
+                callbacks.onOpenProtectedResourceWithMeta(
+                    resourceId = model.resourceId,
+                    fallbackTitle = cleanDocTitle,
+                    fallbackFileType = ext
+                ) {
+                    itemView.post { setDownloading(false) }
+                }
             }
             fileAttachmentContainer.setOnClickListener(openAction)
             btnOpenFile.setOnClickListener(openAction)
+            extraFilesContainer?.removeAllViews()
+            extraFilesContainer?.visibility = View.GONE
         } else if (files.isNotEmpty()) {
             val file = files.first()
             fileAttachmentContainer.visibility = View.VISIBLE
-            tvFileName.text = file.fileName.ifBlank { "Attachment" }
-            tvFileSize.text = formatFileSize(file.sizeBytes)
-            val ext = file.fileName.substringAfterLast('.', "").uppercase().takeIf { it.length in 2..5 } ?: "FILE"
-            tvFileExtension.text = ext
+            fileAttachmentContainer.layoutParams = fileAttachmentContainer.layoutParams.apply {
+                width = currentRichCardWidth
+            }
+            val cleanName = sanitizeAttachmentTitle(file.fileName, "Attachment")
+            val ext = cleanName.substringAfterLast('.', "").uppercase().takeIf { it.length in 2..5 }
+                ?: file.fileType.substringAfterLast('/', "").uppercase().takeIf { it.length in 2..5 }
+                ?: "FILE"
+            tvFileName.text = cleanName
+            applyFileBadgeStyle(ext)
+            val sizeLabel = formatFileSize(file.sizeBytes)
+            val updatePrimaryState: (Boolean) -> Unit = { downloaded ->
+                btnOpenFile.setImageResource(
+                    if (downloaded) R.drawable.ic_open_external else R.drawable.ic_download_outline
+                )
+                tvFileSize.text = if (downloaded) {
+                    if (sizeLabel == "Tap to open file") "$ext · Open" else "$ext · $sizeLabel · Open"
+                } else {
+                    if (sizeLabel == "Tap to open file") "$ext · Tap to download" else "$ext · $sizeLabel"
+                }
+            }
+            val initialDownloaded = NoticeFileDownloader.isDownloadedFast(context, cleanName, file.fileType)
+            updatePrimaryState(initialDownloaded)
+            if (!initialDownloaded) {
+                val bindTag = file.url.ifBlank { cleanName }
+                fileAttachmentContainer.tag = bindTag
+                Thread {
+                    val exists = NoticeFileDownloader.isDownloadedOnStorage(context.applicationContext, cleanName, file.fileType)
+                    if (exists) {
+                        itemView.post {
+                            if (fileAttachmentContainer.tag == bindTag) {
+                                updatePrimaryState(true)
+                            }
+                        }
+                    }
+                }.start()
+            }
+
+            val setDownloading: (Boolean) -> Unit = { loading ->
+                btnOpenFile.visibility = if (loading) View.INVISIBLE else View.VISIBLE
+                pbFileDownload.visibility = if (loading) View.VISIBLE else View.GONE
+                fileAttachmentContainer.isEnabled = !loading
+                btnOpenFile.isEnabled = !loading
+            }
+            setDownloading(false)
 
             val openAction = View.OnClickListener {
-                callbacks.onOpenFile(file)
+                setDownloading(true)
+                callbacks.onOpenFileWithProgress(file) {
+                    itemView.post {
+                        setDownloading(false)
+                        if (NoticeFileDownloader.isDownloadedFast(context, cleanName, file.fileType)) {
+                            updatePrimaryState(true)
+                        }
+                    }
+                }
             }
             fileAttachmentContainer.setOnClickListener(openAction)
             btnOpenFile.setOnClickListener(openAction)
+
+            // Render any additional attached files compactly stacked inside the same bubble
+            val extraFiles = files.drop(1)
+            extraFilesContainer?.let { container ->
+                container.removeAllViews()
+                if (extraFiles.isNotEmpty()) {
+                    container.visibility = View.VISIBLE
+                    container.layoutParams = container.layoutParams.apply {
+                        width = currentRichCardWidth
+                    }
+                    val density = itemView.resources.displayMetrics.density
+                    extraFiles.forEach { extra ->
+                        val card = MaterialCardView(itemView.context).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { topMargin = (4 * density).toInt() }
+                            radius = 12f * density
+                            cardElevation = 0f
+                            strokeWidth = (0.75f * density).toInt().coerceAtLeast(1)
+                            setCardBackgroundColor(ContextCompat.getColor(itemView.context, R.color.cm_notice_attachment))
+                            strokeColor = ContextCompat.getColor(itemView.context, R.color.cm_notice_premium_stroke)
+                            isClickable = true
+                            isFocusable = true
+                        }
+                        val row = LinearLayout(itemView.context).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = android.view.Gravity.CENTER_VERTICAL
+                            val p = (7 * density).toInt()
+                            setPadding(p, p, p, p)
+                        }
+                        val extraName = sanitizeAttachmentTitle(extra.fileName, "Attachment")
+                        val extraExt = extraName.substringAfterLast('.', "").uppercase().takeIf { it.length in 2..5 }
+                            ?: extra.fileType.substringAfterLast('/', "").uppercase().takeIf { it.length in 2..5 }
+                            ?: "FILE"
+                        val badge = TextView(itemView.context).apply {
+                            layoutParams = LinearLayout.LayoutParams((32 * density).toInt(), (32 * density).toInt())
+                            gravity = android.view.Gravity.CENTER
+                            textSize = 9f
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        }
+                        val textCol = LinearLayout(itemView.context).apply {
+                            orientation = LinearLayout.VERTICAL
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                marginStart = (8 * density).toInt()
+                            }
+                        }
+                        val nameTv = TextView(itemView.context).apply {
+                            text = extraName
+                            textSize = 12.5f
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                            val ta = itemView.context.obtainStyledAttributes(intArrayOf(R.attr.cmTextPrimary))
+                            setTextColor(ta.getColor(0, android.graphics.Color.BLACK))
+                            ta.recycle()
+                        }
+                        val extraSizeLabel = formatFileSize(extra.sizeBytes)
+                        val sizeTv = TextView(itemView.context).apply {
+                            text = if (extraSizeLabel == "Tap to open file") "$extraExt · Tap to open" else "$extraExt · $extraSizeLabel"
+                            textSize = 10.5f
+                            val ta = itemView.context.obtainStyledAttributes(intArrayOf(R.attr.cmTextMuted))
+                            setTextColor(ta.getColor(0, android.graphics.Color.GRAY))
+                            ta.recycle()
+                        }
+                        textCol.addView(nameTv)
+                        textCol.addView(sizeTv)
+
+                        val iconFrame = FrameLayout(itemView.context).apply {
+                            layoutParams = LinearLayout.LayoutParams((30 * density).toInt(), (30 * density).toInt())
+                        }
+                        val dlIcon = ImageView(itemView.context).apply {
+                            layoutParams = FrameLayout.LayoutParams(
+                                FrameLayout.LayoutParams.MATCH_PARENT,
+                                FrameLayout.LayoutParams.MATCH_PARENT
+                            )
+                            val p = (5 * density).toInt()
+                            setPadding(p, p, p, p)
+                            setImageResource(R.drawable.ic_download_outline)
+                            setColorFilter(ContextCompat.getColor(itemView.context, R.color.cm_notice_premium_resource))
+                        }
+                        val updateExtraState: (Boolean) -> Unit = { downloaded ->
+                            dlIcon.setImageResource(
+                                if (downloaded) R.drawable.ic_open_external else R.drawable.ic_download_outline
+                            )
+                            sizeTv.text = if (downloaded) {
+                                if (extraSizeLabel == "Tap to open file") "$extraExt · Open" else "$extraExt · $extraSizeLabel · Open"
+                            } else {
+                                if (extraSizeLabel == "Tap to open file") "$extraExt · Tap to download" else "$extraExt · $extraSizeLabel"
+                            }
+                        }
+                        val extraInitialDownloaded = NoticeFileDownloader.isDownloadedFast(
+                            itemView.context,
+                            extraName,
+                            extra.fileType
+                        )
+                        updateExtraState(extraInitialDownloaded)
+                        if (!extraInitialDownloaded) {
+                            val extraTag = extra.url.ifBlank { extraName }
+                            card.tag = extraTag
+                            val appCtx = itemView.context.applicationContext
+                            Thread {
+                                val exists = NoticeFileDownloader.isDownloadedOnStorage(appCtx, extraName, extra.fileType)
+                                if (exists) {
+                                    itemView.post {
+                                        if (card.tag == extraTag) {
+                                            updateExtraState(true)
+                                        }
+                                    }
+                                }
+                            }.start()
+                        }
+                        val spinner = android.widget.ProgressBar(itemView.context, null, android.R.attr.progressBarStyleSmall).apply {
+                            layoutParams = FrameLayout.LayoutParams((20 * density).toInt(), (20 * density).toInt()).apply {
+                                gravity = android.view.Gravity.CENTER
+                            }
+                            isIndeterminate = true
+                            indeterminateTintList = android.content.res.ColorStateList.valueOf(
+                                ContextCompat.getColor(itemView.context, R.color.cm_notice_premium_resource)
+                            )
+                            visibility = View.GONE
+                        }
+                        styleFileBadgeViews(badge, dlIcon, spinner, extraExt)
+                        iconFrame.addView(dlIcon)
+                        iconFrame.addView(spinner)
+
+                        row.addView(badge)
+                        row.addView(textCol)
+                        row.addView(iconFrame)
+                        card.addView(row)
+
+                        val setExtraLoading: (Boolean) -> Unit = { loading ->
+                            dlIcon.visibility = if (loading) View.INVISIBLE else View.VISIBLE
+                            spinner.visibility = if (loading) View.VISIBLE else View.GONE
+                            card.isEnabled = !loading
+                        }
+                        val extraOpen = View.OnClickListener {
+                            setExtraLoading(true)
+                            callbacks.onOpenFileWithProgress(extra) {
+                                itemView.post {
+                                    setExtraLoading(false)
+                                    if (NoticeFileDownloader.isDownloadedFast(itemView.context, extraName, extra.fileType)) {
+                                        updateExtraState(true)
+                                    }
+                                }
+                            }
+                        }
+                        card.setOnClickListener(extraOpen)
+                        dlIcon.setOnClickListener(extraOpen)
+                        container.addView(card)
+                    }
+                } else {
+                    container.visibility = View.GONE
+                }
+            }
         } else {
             fileAttachmentContainer.visibility = View.GONE
+            extraFilesContainer?.removeAllViews()
+            extraFilesContainer?.visibility = View.GONE
         }
 
-        // Metadata & Translation
-        tvMeta.text = model.publishedAtText
+        // Metadata (WhatsApp short time + clickable Eye Icon & Seen Count + Outgoing Check Ticks)
+        tvMeta.text = formatWhatsAppTime(model.rawPublishedAt, model.publishedAtText)
         tvPinnedBadge.visibility = if (model.isPinned) View.VISIBLE else View.GONE
+        tvWaTicks.visibility = View.GONE
+        if (isOutgoing) {
+            ivWaTicks.visibility = View.VISIBLE
+            val tickColor = ContextCompat.getColor(
+                context,
+                if (model.readCount > 0) R.color.wa_double_check_blue else R.color.wa_time_text
+            )
+            ivWaTicks.setColorFilter(tickColor, PorterDuff.Mode.SRC_IN)
+        } else {
+            ivWaTicks.visibility = View.GONE
+        }
+        if (model.readCount > 0) {
+            waSeenCluster.visibility = View.VISIBLE
+            tvWaSeenCount.text = NoticePresentationMapper.compactCount(model.readCount.toLong())
+        } else {
+            waSeenCluster.visibility = View.GONE
+        }
 
         applyTranslation(
             isTranslating = model.isTranslating,
@@ -325,16 +860,21 @@ class NoticeModernViewHolder(
             callbacks.onTranslateClick(m)
         }
 
-        // Social Reactions & Read Receipts (skip like animation on initial scroll bind)
-        applyEngagement(model.likeCount, model.isLiked, model.commentCount, animateLike = false)
+        // Social Reactions (floating pill ONLY when reactionCount > 0; comments hidden)
+        applyLike(
+            isLiked = model.isLiked,
+            count = model.likeCount,
+            animate = false,
+            myReaction = model.myReaction,
+            summary = model.reactionSummary
+        )
+        tvCommentCount.visibility = View.GONE
         applyRead(model.isRead, model.readCount, model.seenAvatars)
 
         btnLike.setOnClickListener {
             callbacks.onLikeClick(model)
         }
-        btnComment.setOnClickListener {
-            callbacks.onCommentClick(model)
-        }
+        btnComment.setOnClickListener(null)
         btnShare.setOnClickListener {
             callbacks.onShareClick(model)
         }
@@ -344,13 +884,18 @@ class NoticeModernViewHolder(
     }
 
     fun bindPayloads(payloads: List<Any>, model: NoticePresentationModel) {
+        currentModel = model
         for (payload in payloads) {
             when (payload) {
-                is NoticePayload.Like -> applyLike(payload.isLiked, payload.count)
+                is NoticePayload.Like -> applyLike(
+                    isLiked = payload.isLiked,
+                    count = payload.count,
+                    myReaction = payload.myReaction,
+                    summary = payload.reactionSummary
+                )
                 is NoticePayload.Read -> applyRead(payload.isRead, payload.count, payload.seenAvatars)
                 is NoticePayload.Poll -> applyPoll(payload.poll)
                 is NoticePayload.Translation -> {
-                    currentModel = model
                     applyTranslation(
                         payload.isTranslating,
                         payload.isTranslated,
@@ -368,7 +913,13 @@ class NoticeModernViewHolder(
         }
     }
 
-    fun applyLike(isLiked: Boolean, count: Int, animate: Boolean = true) {
+    fun applyLike(
+        isLiked: Boolean,
+        count: Int,
+        animate: Boolean = true,
+        myReaction: String? = null,
+        summary: List<NoticeReactionSummary> = emptyList()
+    ) {
         val context = itemView.context
         ivLikeIcon.animate().cancel()
         if (isLiked) {
@@ -408,22 +959,67 @@ class NoticeModernViewHolder(
             tvLikeCount.text = NoticePresentationMapper.compactCount(count.toLong())
             tvLikeCount.setTextColor(ContextCompat.getColor(context, if (isLiked) R.color.cm_notice_like else R.color.cm_text_secondary))
             tvLikeCount.visibility = View.VISIBLE
+
+            // Update floating WhatsApp/Messenger-style emoji reaction pill
+            waReactionPill.visibility = View.VISIBLE
+            val topEmojis = if (summary.isNotEmpty()) {
+                summary.map { it.emoji }.distinct().take(3)
+            } else {
+                listOf(myReaction?.takeIf { it.isNotBlank() } ?: "❤️")
+            }
+            tvWaReactionEmoji.text = topEmojis.joinToString("")
+            if (count > 1) {
+                tvWaReactionCount.text = NoticePresentationMapper.compactCount(count.toLong())
+                tvWaReactionCount.visibility = View.VISIBLE
+            } else {
+                tvWaReactionCount.visibility = View.GONE
+            }
+            val density = itemView.resources.displayMetrics.density
+            waBubbleRow.setPadding(
+                waBubbleRow.paddingLeft,
+                waBubbleRow.paddingTop,
+                waBubbleRow.paddingRight,
+                (14f * density).toInt()
+            )
+            if (animate) {
+                waReactionPill.scaleX = 0.55f
+                waReactionPill.scaleY = 0.55f
+                waReactionPill.animate().scaleX(1f).scaleY(1f).setDuration(220L)
+                    .setInterpolator(com.shuaib.classmate.ui.design.TelegramMotionTokens.viewOvershoot).start()
+            }
         } else {
             tvLikeCount.visibility = View.GONE
+            waReactionPill.visibility = View.GONE
+            val density = itemView.resources.displayMetrics.density
+            waBubbleRow.setPadding(
+                waBubbleRow.paddingLeft,
+                waBubbleRow.paddingTop,
+                waBubbleRow.paddingRight,
+                (2f * density).toInt()
+            )
         }
     }
 
     fun applyEngagement(likeCount: Int, isLiked: Boolean, commentCount: Int, animateLike: Boolean = true) {
         applyLike(isLiked, likeCount, animate = animateLike)
-        if (commentCount > 0) {
-            tvCommentCount.text = NoticePresentationMapper.compactCount(commentCount.toLong())
-            tvCommentCount.visibility = View.VISIBLE
-        } else {
-            tvCommentCount.visibility = View.GONE
-        }
+        // Comments intentionally hidden on WhatsApp-style notice bubbles
+        tvCommentCount.visibility = View.GONE
     }
 
     fun applyRead(isRead: Boolean, count: Int, seenAvatarsList: List<String>) {
+        if (count > 0) {
+            waSeenCluster.visibility = View.VISIBLE
+            tvWaSeenCount.text = NoticePresentationMapper.compactCount(count.toLong())
+        } else {
+            waSeenCluster.visibility = View.GONE
+        }
+        if (currentIsOutgoing) {
+            val tickColor = ContextCompat.getColor(
+                itemView.context,
+                if (count > 0) R.color.wa_double_check_blue else R.color.wa_time_text
+            )
+            ivWaTicks.setColorFilter(tickColor, PorterDuff.Mode.SRC_IN)
+        }
         if (count <= 0 && seenAvatarsList.isEmpty()) {
             seenAvatars.tag = null
             seenAvatars.removeAllViews()
@@ -510,23 +1106,85 @@ class NoticeModernViewHolder(
         }
     }
 
+    private fun bindBodyText(model: NoticePresentationModel, rawCandidate: CharSequence?, isExpanded: Boolean) {
+        val isPollNotice = model.isPoll || model.poll != null
+        val hasRichContentAboveOrBelow = isPollNotice ||
+            model.imageAttachments.isNotEmpty() ||
+            model.fileAttachments.isNotEmpty() ||
+            model.resourceId != null ||
+            !model.assessmentId.isNullOrBlank()
+        val displayBody = if (isPollNotice && !model.isTranslated) {
+            NoticePollFormatter.resolveOptionalDescription(model)
+        } else {
+            rawCandidate?.toString()?.trim().orEmpty().ifBlank {
+                if (!hasRichContentAboveOrBelow) model.title.trim() else ""
+            }
+        }
+        if (displayBody.isBlank()) {
+            tvPreview.visibility = View.GONE
+            tvPreview.text = ""
+            return
+        }
+        tvPreview.visibility = View.VISIBLE
+        com.shuaib.classmate.activities.ClassMateNoticeText.bind(
+            view = tvPreview,
+            body = displayBody,
+            query = "",
+            isExpanded = isExpanded,
+            onToggleExpand = { callbacks.onCardClick(model) },
+            onActivateSelection = null,
+            maxTextWidthPx = currentMaxBubbleTextWidth,
+            onActivateSelectionAt = { rawX, rawY ->
+                lastTapRawX = rawX
+                lastTapRawY = rawY
+                activateBubbleSelection(isLongPress = false, rawX = rawX, rawY = rawY)
+            }
+        )
+    }
+
+    private fun bindReceiverSenderAvatar(model: NoticePresentationModel) {
+        val avatarUrl = model.authorAvatarUrl?.trim().orEmpty()
+        if (avatarUrl.startsWith("https://")) {
+            tvWaSenderInitial.visibility = View.GONE
+            ivWaSenderAvatar.visibility = View.VISIBLE
+            Glide.with(itemView)
+                .load(avatarUrl)
+                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .placeholder(R.drawable.ic_default_avatar)
+                .error(R.drawable.ic_default_avatar)
+                .into(ivWaSenderAvatar)
+        } else {
+            Glide.with(itemView).clear(ivWaSenderAvatar)
+            ivWaSenderAvatar.visibility = View.GONE
+            tvWaSenderInitial.visibility = View.VISIBLE
+            val cleanName = model.authorName.trim()
+            val parts = cleanName.split("\\s+".toRegex()).filter { it.isNotBlank() }
+            val initials = when {
+                parts.isEmpty() -> "C"
+                parts.size == 1 -> parts[0].take(1).uppercase(java.util.Locale.ENGLISH)
+                else -> (parts[0].take(1) + parts[1].take(1)).uppercase(java.util.Locale.ENGLISH)
+            }
+            val colorKey = model.authorId.ifBlank { cleanName.ifBlank { model.id } }
+            val bgColor = AVATAR_BG_PALETTE[kotlin.math.abs(colorKey.hashCode()) % AVATAR_BG_PALETTE.size]
+            tvWaSenderInitial.text = initials
+            tvWaSenderInitial.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(bgColor)
+            }
+        }
+    }
+
     fun applyExpand(isExpanded: Boolean) {
         val model = currentModel
         if (model != null) {
             val bodyText = if (model.isTranslated) model.translationText?.toString().orEmpty() else model.cleanBody.toString()
-            com.shuaib.classmate.activities.ClassMateNoticeText.bind(
-                view = tvPreview,
-                body = bodyText,
-                query = "",
-                isExpanded = isExpanded,
-                onToggleExpand = { callbacks.onCardClick(model) }
-            )
+            bindBodyText(model, bodyText, isExpanded)
         } else {
             if (isExpanded) {
                 tvPreview.maxLines = Int.MAX_VALUE
                 tvPreview.ellipsize = null
             } else {
-                tvPreview.maxLines = 5
+                tvPreview.maxLines = 7
                 tvPreview.ellipsize = TextUtils.TruncateAt.END
             }
         }
@@ -548,17 +1206,15 @@ class NoticeModernViewHolder(
             btnTranslate.isEnabled = true
             btnTranslate.alpha = 1.0f
             if (!translatedTitle.isNullOrBlank()) {
-                tvTitle.text = translatedTitle
+                tvTitle.text = if (model?.isPoll == true || model?.poll != null) {
+                    NoticePollFormatter.resolveQuestion(model)
+                } else {
+                    translatedTitle
+                }
             }
             if (translatedBody != null) {
                 if (model != null) {
-                    com.shuaib.classmate.activities.ClassMateNoticeText.bind(
-                        view = tvPreview,
-                        body = translatedBody.toString(),
-                        query = "",
-                        isExpanded = model.isExpanded,
-                        onToggleExpand = { callbacks.onCardClick(model) }
-                    )
+                    bindBodyText(model, translatedBody, model.isExpanded)
                 } else {
                     tvPreview.text = translatedBody
                 }
@@ -568,17 +1224,15 @@ class NoticeModernViewHolder(
             btnTranslate.isEnabled = true
             btnTranslate.alpha = 1.0f
             if (!translatedTitle.isNullOrBlank()) {
-                tvTitle.text = translatedTitle
+                tvTitle.text = if (model?.isPoll == true || model?.poll != null) {
+                    NoticePollFormatter.resolveQuestion(model)
+                } else {
+                    translatedTitle
+                }
             }
             if (translatedBody != null) {
                 if (model != null) {
-                    com.shuaib.classmate.activities.ClassMateNoticeText.bind(
-                        view = tvPreview,
-                        body = translatedBody.toString(),
-                        query = "",
-                        isExpanded = model.isExpanded,
-                        onToggleExpand = { callbacks.onCardClick(model) }
-                    )
+                    bindBodyText(model, translatedBody, model.isExpanded)
                 } else {
                     tvPreview.text = translatedBody
                 }
@@ -587,23 +1241,60 @@ class NoticeModernViewHolder(
     }
 
     fun applyPoll(poll: PollPresentationModel) {
+        val context = itemView.context
+        val density = itemView.resources.displayMetrics.density
+        val dp = { n: Float -> (n * density).toInt() }
+        val isDark = com.shuaib.classmate.utils.ThemeColors.isDark(context)
+        val themeStyle = NoticeThemeSelectionPalette.resolve(
+            com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme,
+            isDark
+        )
+        // High-contrast accent on BOTH incoming slate/white and outgoing green bubbles
+        val pollAccent = if (isDark && currentIsOutgoing) {
+            0xFF5EEAD4.toInt() // Luminous aqua-mint for crisp readability on dark green #005C4B
+        } else {
+            themeStyle.pollAccent
+        }
+
+        val cardWidth = currentRichCardWidth.takeIf { it > 0 }
+            ?: NoticePollFormatter.computeRichCardWidthPx((260 * density).toInt(), density)
         pollContainer.visibility = View.VISIBLE
+        pollContainer.layoutParams = pollContainer.layoutParams.apply {
+            width = cardWidth
+        }
+
+        // Ensure poll question header is always visible & synchronized
+        if (poll.question.isNotBlank()) {
+            titleContainer.visibility = View.VISIBLE
+            tvTitle.visibility = View.VISIBLE
+            tvTitle.text = poll.question.trim()
+            tvTitle.maxWidth = cardWidth
+            tvTitle.minWidth = cardWidth
+        }
+
         tvPollChip.text = when {
-            poll.isClosed -> "POLL CLOSED"
-            poll.isAnonymous -> "ANONYMOUS POLL"
+            poll.isClosed -> "CLOSED"
+            poll.isAnonymous -> "ANONYMOUS"
             else -> "POLL"
         }
-        tvPollSubtext.text = when {
-            poll.isClosed -> "Voting has ended"
-            poll.isAnonymous && poll.isMultiple -> "Anonymous · Select one or more options"
-            poll.isAnonymous -> "Anonymous · Select one option"
-            poll.isMultiple -> "Select one or more options"
-            else -> "Select one option"
+        tvPollChip.setTextColor(pollAccent)
+        tvPollChip.background = GradientDrawable().apply {
+            cornerRadius = dp(6f).toFloat()
+            setColor(((0x24) shl 24) or (pollAccent and 0x00FFFFFF))
+            setStroke(dp(0.8f).coerceAtLeast(1), ((0x44) shl 24) or (pollAccent and 0x00FFFFFF))
         }
-        tvPollTotalVotes.text = "${poll.totalVoters} student${if (poll.totalVoters == 1) "" else "s"} voted (${poll.totalVotes} vote${if (poll.totalVotes == 1) "" else "s"})"
+
+        tvPollSubtext.text = when {
+            poll.isClosed -> "Final results"
+            poll.isMultiple -> "Select one or more"
+            else -> "Select one"
+        }
+        tvPollTotalVotes.text = "${poll.totalVoters} ${if (poll.totalVoters == 1) "student" else "students"} voted · ${poll.totalVotes} ${if (poll.totalVotes == 1) "vote" else "votes"}"
 
         if (poll.canViewVotes && !poll.isAnonymous) {
             tvPollViewVotes.visibility = View.VISIBLE
+            tvPollViewVotes.text = "View votes ›"
+            tvPollViewVotes.setTextColor(pollAccent)
             tvPollViewVotes.setOnClickListener {
                 callbacks.onPollViewVotesClick(poll.noticeId, poll.id)
             }
@@ -611,11 +1302,9 @@ class NoticeModernViewHolder(
             tvPollViewVotes.visibility = View.GONE
         }
 
-        val inflater = LayoutInflater.from(itemView.context)
-        val density = itemView.resources.displayMetrics.density
+        val inflater = LayoutInflater.from(context)
         val targetCount = poll.options.size
 
-        // Reuse existing option views instead of removing & re-inflating on every scroll bind
         while (pollOptionsList.childCount > targetCount) {
             pollOptionsList.removeViewAt(pollOptionsList.childCount - 1)
         }
@@ -624,10 +1313,33 @@ class NoticeModernViewHolder(
             pollOptionsList.addView(optView)
         }
 
+        val unselectedCardBg = when {
+            isDark && currentIsOutgoing -> Color.argb(46, 0, 0, 0)
+            isDark -> Color.argb(28, 255, 255, 255)
+            currentIsOutgoing -> Color.argb(195, 255, 255, 255)
+            else -> Color.parseColor("#F1F5F9")
+        }
+        val selectedCardBg = when {
+            isDark && currentIsOutgoing -> Color.argb(64, 0, 0, 0)
+            isDark -> ((0x26) shl 24) or (pollAccent and 0x00FFFFFF)
+            currentIsOutgoing -> Color.argb(235, 255, 255, 255)
+            else -> ((0x16) shl 24) or (pollAccent and 0x00FFFFFF)
+        }
+        val unselectedStroke = if (isDark) Color.argb(52, 255, 255, 255) else Color.argb(34, 15, 23, 42)
+        val trackBgColor = if (isDark) Color.argb(46, 255, 255, 255) else Color.argb(28, 15, 23, 42)
+        val unselectedBarFill = if (isDark) Color.argb(145, 203, 213, 225) else Color.argb(140, 100, 116, 139)
+        val primaryTextColor = ContextCompat.getColor(context, R.color.cm_text_primary)
+        val mutedTextColor = ContextCompat.getColor(context, R.color.cm_text_muted)
+
+        // Exact synchronous track width: cardWidth - card horizontal padding (22dp) - start offset (28dp) - stroke (2dp)
+        val barFullWidth = (cardWidth - dp(52f)).coerceAtLeast(dp(110f))
+        val barCorner = dp(4f).toFloat()
+
         poll.options.forEachIndexed { idx, opt ->
             val optView = pollOptionsList.getChildAt(idx)
             val cardOption = optView.findViewById<MaterialCardView>(R.id.cardPollOption)
-            val track = optView.findViewById<View>(R.id.viewProgressTrack)
+            val trackContainer = optView.findViewById<View>(R.id.pollBarTrackContainer)
+            val barFill = optView.findViewById<View>(R.id.viewProgressTrack)
             val indicator = optView.findViewById<ImageView>(R.id.ivPollIndicator)
             val tvOptText = optView.findViewById<TextView>(R.id.tvOptionText)
             val tvPct = optView.findViewById<TextView>(R.id.tvOptionPercentage)
@@ -635,50 +1347,301 @@ class NoticeModernViewHolder(
 
             tvOptText.text = opt.text
             tvPct.text = opt.percentageFormatted
-            tvVotes.text = opt.votesFormatted
+            tvVotes.visibility = View.GONE
 
             if (poll.isMultiple) {
-                indicator.setImageResource(if (opt.isMyVote) R.drawable.ic_poll_square_selected else R.drawable.ic_poll_square_unselected)
+                indicator.setImageResource(
+                    if (opt.isMyVote) R.drawable.ic_poll_square_selected else R.drawable.ic_poll_square_unselected
+                )
             } else {
-                indicator.setImageResource(if (opt.isMyVote) R.drawable.ic_poll_circle_selected else R.drawable.ic_poll_circle_unselected)
+                indicator.setImageResource(
+                    if (opt.isMyVote) R.drawable.ic_poll_circle_selected else R.drawable.ic_poll_circle_unselected
+                )
+            }
+            indicator.imageTintList = ColorStateList.valueOf(
+                if (opt.isMyVote) pollAccent else mutedTextColor
+            )
+
+            trackContainer?.background = GradientDrawable().apply {
+                cornerRadius = barCorner
+                setColor(trackBgColor)
             }
 
             if (opt.isMyVote) {
-                cardOption.strokeColor = 0xFF8B5CF6.toInt()
-                cardOption.strokeWidth = (1.5f * density).toInt()
-                tvOptText.setTextColor(0xFF7C3AED.toInt())
-                tvPct.setTextColor(0xFF7C3AED.toInt())
-                track.setBackgroundColor(0x358B5CF6.toInt())
+                cardOption.setCardBackgroundColor(selectedCardBg)
+                cardOption.strokeColor = pollAccent
+                cardOption.strokeWidth = dp(1.5f).coerceAtLeast(2)
+                tvOptText.setTextColor(primaryTextColor)
+                tvPct.setTextColor(pollAccent)
+                barFill.background = GradientDrawable().apply {
+                    cornerRadius = barCorner
+                    setColor(pollAccent)
+                }
             } else {
-                cardOption.strokeColor = ContextCompat.getColor(itemView.context, R.color.cm_notice_premium_stroke)
-                cardOption.strokeWidth = (1.2f * density).toInt()
-                tvOptText.setTextColor(ContextCompat.getColor(itemView.context, R.color.cm_text_primary))
-                tvPct.setTextColor(ContextCompat.getColor(itemView.context, R.color.cm_text_primary))
-                track.setBackgroundColor(0x1F8B5CF6.toInt())
-            }
-
-            val applyTrackWidth = {
-                val totalW = cardOption.width
-                if (totalW > 0) {
-                    val targetW = (totalW * (opt.percentage / 100f)).toInt()
-                    val lp = track.layoutParams
-                    if (lp.width != targetW) {
-                        lp.width = targetW
-                        track.layoutParams = lp
-                    }
+                cardOption.setCardBackgroundColor(unselectedCardBg)
+                cardOption.strokeColor = unselectedStroke
+                cardOption.strokeWidth = dp(1f).coerceAtLeast(1)
+                tvOptText.setTextColor(primaryTextColor)
+                tvPct.setTextColor(primaryTextColor)
+                barFill.background = GradientDrawable().apply {
+                    cornerRadius = barCorner
+                    setColor(unselectedBarFill)
                 }
             }
-            if (cardOption.width > 0) {
-                applyTrackWidth()
-            } else {
-                cardOption.post { applyTrackWidth() }
+
+            val pct = opt.percentage.coerceIn(0f, 100f)
+            val targetFillWidth = if (pct <= 0f) 0 else ((barFullWidth * (pct / 100f)).toInt()).coerceAtLeast(dp(6f))
+            val fillLp = barFill.layoutParams
+            if (fillLp.width != targetFillWidth) {
+                fillLp.width = targetFillWidth
+                barFill.layoutParams = fillLp
             }
 
-            cardOption.alpha = if (poll.isClosed) 0.78f else 1.0f
+            cardOption.alpha = if (poll.isClosed) 0.82f else 1.0f
             cardOption.setOnClickListener {
                 callbacks.onPollVoteClick(poll.noticeId, poll.id, opt.id)
             }
+            cardOption.setOnLongClickListener {
+                activateBubbleSelection(isLongPress = true)
+                true
+            }
         }
+    }
+
+    private fun formatWhatsAppTime(rawIso: String, fallback: String): String {
+        if (rawIso.isBlank()) return fallback
+        return try {
+            val instant = java.time.OffsetDateTime.parse(rawIso).toInstant()
+            val zone = java.time.ZoneId.of("Asia/Dhaka")
+            val fmt = java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH)
+            instant.atZone(zone).format(fmt).lowercase(java.util.Locale.ENGLISH)
+        } catch (_: Exception) {
+            fallback.substringAfter(", ", fallback).lowercase(java.util.Locale.ENGLISH)
+        }
+    }
+
+    private fun showWhatsAppFloatingPopup(
+        model: NoticePresentationModel,
+        isOutgoing: Boolean,
+        currentUserId: String,
+        tapRawX: Float = lastTapRawX,
+        tapRawY: Float = lastTapRawY
+    ) {
+        val context = itemView.context
+        keepSelectionAfterDismiss = false
+        activeOverlayHandle?.dismiss(keepSelectionBriefly = false)
+        activeOverlayHandle = null
+
+        noticeCardSurface.animate().cancel()
+        noticeCardSurface.scaleX = 0.985f
+        noticeCardSurface.scaleY = 0.985f
+        noticeCardSurface.animate().scaleX(1f).scaleY(1f).setDuration(180L)
+            .setInterpolator(com.shuaib.classmate.ui.design.TelegramMotionTokens.viewEaseOutQuint).start()
+
+        activeOverlayHandle = NoticeReactionActionOverlay.show(
+            context = context,
+            model = model,
+            isOutgoing = isOutgoing,
+            isAdmin = isAdminUserFlag,
+            tapRawX = tapRawX,
+            tapRawY = tapRawY,
+            anchorView = itemView,
+            callbacks = callbacks,
+            onSelectionChanged = { selected, style ->
+                setRowSelected(selected, style)
+            },
+            onDismissed = { keepSelectionBriefly ->
+                activeOverlayHandle = null
+                if (keepSelectionBriefly) {
+                    keepSelectionAfterDismiss = true
+                    itemView.postDelayed(clearShareSelectionRunnable, 650L)
+                } else {
+                    keepSelectionAfterDismiss = false
+                    setRowSelected(false)
+                }
+            }
+        )
+    }
+
+    private fun sanitizeAttachmentTitle(raw: String, fallback: String): String {
+        val cleaned = raw.trim()
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .substringBefore('?')
+            .trim()
+        return if (cleaned.isBlank() || cleaned.startsWith("http", ignoreCase = true)) fallback else cleaned
+    }
+
+    private fun bindPhotoAlbumMosaic(
+        gridRoot: LinearLayout,
+        imageUrls: List<String>,
+        totalW: Int,
+        totalH: Int
+    ) {
+        val fingerprint = "${totalW}x${totalH}:${imageUrls.joinToString("|")}"
+        if (gridRoot.tag == fingerprint && gridRoot.childCount > 0) return
+        gridRoot.tag = fingerprint
+        gridRoot.removeAllViews()
+
+        val ctx = itemView.context
+        val density = ctx.resources.displayMetrics.density
+        val gap = (2.5f * density).toInt().coerceAtLeast(2)
+
+        fun buildTile(index: Int, overlayMoreCount: Int = 0): FrameLayout {
+            val frame = FrameLayout(ctx)
+            val iv = ImageView(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            Glide.with(itemView)
+                .load(imageUrls[index])
+                .placeholder(R.drawable.bg_notice_modern_card)
+                .error(R.drawable.bg_notice_modern_card)
+                .centerCrop()
+                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .into(iv)
+            frame.addView(iv)
+
+            if (overlayMoreCount > 0) {
+                val scrim = TextView(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                    setBackgroundColor(Color.argb(138, 15, 23, 42))
+                    gravity = android.view.Gravity.CENTER
+                    text = "+$overlayMoreCount"
+                    textSize = 20f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(Color.WHITE)
+                }
+                frame.addView(scrim)
+            }
+            frame.isClickable = true
+            frame.isFocusable = true
+            frame.setOnClickListener {
+                callbacks.onOpenImages(imageUrls, index)
+            }
+            frame.setOnLongClickListener {
+                activateBubbleSelection(isLongPress = true)
+                true
+            }
+            return frame
+        }
+
+        when (imageUrls.size) {
+            2 -> {
+                gridRoot.orientation = LinearLayout.HORIZONTAL
+                gridRoot.addView(
+                    buildTile(0),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                        marginEnd = gap
+                    }
+                )
+                gridRoot.addView(
+                    buildTile(1),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                )
+            }
+            3 -> {
+                gridRoot.orientation = LinearLayout.HORIZONTAL
+                gridRoot.addView(
+                    buildTile(0),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.15f).apply {
+                        marginEnd = gap
+                    }
+                )
+                val rightCol = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                rightCol.addView(
+                    buildTile(1),
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                        bottomMargin = gap
+                    }
+                )
+                rightCol.addView(
+                    buildTile(2),
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                )
+                gridRoot.addView(
+                    rightCol,
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                )
+            }
+            else -> {
+                gridRoot.orientation = LinearLayout.VERTICAL
+                val topRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                topRow.addView(
+                    buildTile(0),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                        marginEnd = gap
+                    }
+                )
+                topRow.addView(
+                    buildTile(1),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                )
+                val bottomRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                bottomRow.addView(
+                    buildTile(2),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                        marginEnd = gap
+                    }
+                )
+                val remaining = (imageUrls.size - 4).coerceAtLeast(0)
+                bottomRow.addView(
+                    buildTile(3, overlayMoreCount = remaining),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                )
+                gridRoot.addView(
+                    topRow,
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                        bottomMargin = gap
+                    }
+                )
+                gridRoot.addView(
+                    bottomRow,
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                )
+            }
+        }
+    }
+
+    private fun applyFileBadgeStyle(ext: String) {
+        styleFileBadgeViews(tvFileExtension, btnOpenFile, pbFileDownload, ext)
+    }
+
+    private fun styleFileBadgeViews(
+        badgeView: TextView,
+        iconView: ImageView,
+        progressView: android.widget.ProgressBar,
+        ext: String
+    ) {
+        val upper = ext.uppercase(java.util.Locale.ENGLISH)
+        val badgeColor = when (upper) {
+            "PDF" -> Color.parseColor("#DC2626")
+            "ZIP", "RAR", "7Z", "TAR" -> Color.parseColor("#D97706")
+            "PPT", "PPTX", "ODP" -> Color.parseColor("#EA580C")
+            "DOC", "DOCX", "ODT", "RTF", "TXT" -> Color.parseColor("#2563EB")
+            "XLS", "XLSX", "ODS", "CSV" -> Color.parseColor("#059669")
+            "DRIVE", "LINK" -> Color.parseColor("#00A884")
+            else -> Color.parseColor("#7C3AED")
+        }
+        val bgColor = Color.argb(36, Color.red(badgeColor), Color.green(badgeColor), Color.blue(badgeColor))
+        val density = itemView.resources.displayMetrics.density
+        badgeView.text = upper.take(5)
+        badgeView.setTextColor(badgeColor)
+        badgeView.background = GradientDrawable().apply {
+            cornerRadius = 8f * density
+            setColor(bgColor)
+            setStroke((0.8f * density).toInt().coerceAtLeast(1), Color.argb(72, Color.red(badgeColor), Color.green(badgeColor), Color.blue(badgeColor)))
+        }
+        iconView.setColorFilter(badgeColor, PorterDuff.Mode.SRC_IN)
+        progressView.indeterminateTintList = ColorStateList.valueOf(badgeColor)
     }
 
     private fun formatFileSize(sizeBytes: Long): String {

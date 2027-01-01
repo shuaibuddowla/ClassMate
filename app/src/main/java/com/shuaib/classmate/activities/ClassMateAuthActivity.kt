@@ -1662,6 +1662,30 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
+    private val inlineNoticePhotoPicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetMultipleContents()
+    ) { uris: List<android.net.Uri> ->
+        if (uris.isNotEmpty() && ::academicScreens.isInitialized) {
+            academicScreens.addInlineNoticeAttachments(uris, isImage = true)
+        }
+    }
+
+    private val inlineNoticeFilePicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetMultipleContents()
+    ) { uris: List<android.net.Uri> ->
+        if (uris.isNotEmpty() && ::academicScreens.isInitialized) {
+            academicScreens.addInlineNoticeAttachments(uris, isImage = false)
+        }
+    }
+
+    fun pickInlineNoticePhotos() {
+        inlineNoticePhotoPicker.launch("image/*")
+    }
+
+    fun pickInlineNoticeFile() {
+        inlineNoticeFilePicker.launch("*/*")
+    }
+
     private val avatarImagePicker = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent()
     ) { uri: android.net.Uri? ->
@@ -3929,7 +3953,11 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
             val onTabSelectedAction: (com.shuaib.classmate.ui.ClassMateTab) -> Unit = { tab ->
                 if (tab == composeSelectedTab) {
-                    homeHost.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvNotices)?.smoothScrollToPosition(0)
+                    homeHost.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvNotices)?.let { rv ->
+                        // Chronological feed: newest notices live at the bottom
+                        val count = rv.adapter?.itemCount ?: 0
+                        if (count > 0) rv.smoothScrollToPosition(count - 1)
+                    }
                     homeHost.findViewById<androidx.core.widget.NestedScrollView>(R.id.nestedScrollView)?.smoothScrollTo(0, 0)
                     homeHost.findViewById<androidx.core.widget.NestedScrollView>(R.id.scrollProfile)?.smoothScrollTo(0, 0)
                 } else {

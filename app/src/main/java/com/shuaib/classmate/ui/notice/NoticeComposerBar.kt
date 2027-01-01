@@ -34,6 +34,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -159,6 +161,23 @@ fun NoticeComposerBar(
     val primaryColor = if (isDark) Color(0xFF818CF8) else Color(0xFF4F46E5)
     val accentRed = Color(0xFFEF4444)
     val hasContent = messageText.isNotBlank() || hasAttachments
+    val isTranscribing = voiceState == VoiceRecordingState.TRANSCRIBING
+    val isRecording = voiceState == VoiceRecordingState.RECORDING
+    // Remember styles & brushes so typing/pasting never allocates or triggers heavy layout work
+    val inputTextStyle = remember(isDark, isTranscribing) {
+        TextStyle(
+            fontSize = 15.5.sp,
+            fontFamily = FontFamily.Default,
+            fontWeight = FontWeight.Normal,
+            color = when {
+                isTranscribing -> if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569)
+                isDark -> Color(0xFFF8FAFC)
+                else -> Color(0xFF0F172A)
+            },
+            lineHeight = 22.sp
+        )
+    }
+    val cursorBrush = remember(primaryColor) { SolidColor(primaryColor) }
 
     Column(
         modifier = modifier
@@ -204,24 +223,13 @@ fun NoticeComposerBar(
                         BasicTextField(
                             value = messageText,
                             onValueChange = onMessageChange,
-                            enabled = voiceState != VoiceRecordingState.TRANSCRIBING,
-                            readOnly = voiceState == VoiceRecordingState.RECORDING,
-                            textStyle = TextStyle(
-                                fontSize = 15.sp,
-                                fontFamily = PlusJakartaBold,
-                                fontWeight = FontWeight.Normal,
-                                color = when {
-                                    voiceState == VoiceRecordingState.TRANSCRIBING ->
-                                        (if (isDark) Color(0xFFCBD5E1) else Color(0xFF475569))
-                                    isDark -> Color(0xFFF8FAFC)
-                                    else -> Color(0xFF0F172A)
-                                },
-                                lineHeight = 22.sp
-                            ),
-                            cursorBrush = SolidColor(primaryColor),
+                            enabled = !isTranscribing,
+                            readOnly = isRecording,
+                            textStyle = inputTextStyle,
+                            cursorBrush = cursorBrush,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 26.dp, max = 136.dp)
+                                .heightIn(min = 26.dp, max = 160.dp)
                                 .padding(vertical = 2.dp),
                             decorationBox = { innerTextField ->
                                 if (messageText.isEmpty()) {
@@ -319,10 +327,10 @@ fun NoticeComposerBar(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_attach),
-                                        contentDescription = "Attach PDF",
+                                        painter = painterResource(R.drawable.ic_composer_paperclip),
+                                        contentDescription = "Attach File",
                                         tint = iconTint,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(18.5.dp)
                                     )
                                 }
                             }
@@ -335,10 +343,10 @@ fun NoticeComposerBar(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_gallery_photo),
+                                        painter = painterResource(R.drawable.ic_composer_image),
                                         contentDescription = "Attach Photos",
                                         tint = iconTint,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(18.5.dp)
                                     )
                                 }
                             }
@@ -352,10 +360,10 @@ fun NoticeComposerBar(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_mic),
+                                            painter = painterResource(R.drawable.ic_composer_mic),
                                             contentDescription = "Voice Dictation",
                                             tint = primaryColor,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(18.5.dp)
                                         )
                                     }
                                 }
@@ -435,7 +443,7 @@ fun NoticeComposerBar(
                             }
                             voiceState == VoiceRecordingState.RECORDING -> {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_voice_stop),
+                                    painter = painterResource(R.drawable.ic_composer_stop),
                                     contentDescription = "Stop Recording",
                                     tint = Color.White,
                                     modifier = Modifier.size(20.dp)
@@ -443,10 +451,12 @@ fun NoticeComposerBar(
                             }
                             hasContent -> {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_send),
+                                    painter = painterResource(R.drawable.ic_composer_send),
                                     contentDescription = "Publish Notice",
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier
+                                        .padding(end = 1.5.dp, top = 0.5.dp)
+                                        .size(21.dp)
                                 )
                             }
                             else -> {

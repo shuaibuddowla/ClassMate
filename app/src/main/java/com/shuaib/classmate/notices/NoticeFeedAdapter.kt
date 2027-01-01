@@ -10,11 +10,13 @@ import androidx.recyclerview.widget.RecyclerView
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.button.MaterialButton
 import com.shuaib.classmate.R
-import com.shuaib.classmate.ui.design.applyTgPressScale
 
 class NoticeFeedAdapter(
     private val callbacks: NoticeCardCallbacks,
-    private val onRetryPaging: () -> Unit = {}
+    private val onRetryPaging: () -> Unit = {},
+    var currentUserId: String = "",
+    var isAdminUser: Boolean = false,
+    var isCrOrTeacher: Boolean = false
 ) : ListAdapter<NoticeFeedRow, RecyclerView.ViewHolder>(NoticeDiffCallback) {
 
     init {
@@ -52,7 +54,6 @@ class NoticeFeedAdapter(
             }
             VIEW_TYPE_NOTICE -> {
                 val view = inflater.inflate(R.layout.item_notice_modern, parent, false)
-                view.applyTgPressScale(pressedScale = 0.985f, enableHaptic = false)
                 NoticeModernViewHolder(view, callbacks)
             }
             VIEW_TYPE_PAGING -> {
@@ -79,7 +80,18 @@ class NoticeFeedAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = getItem(position)) {
             is NoticeFeedRow.DateHeader -> (holder as? DateHeaderViewHolder)?.bind(item)
-            is NoticeFeedRow.NoticeCard -> (holder as? NoticeModernViewHolder)?.bind(item.model)
+            is NoticeFeedRow.NoticeCard -> {
+                (holder as? NoticeModernViewHolder)?.bind(
+                    model = item.model,
+                    currentUserId = currentUserId,
+                    isAdminUser = isAdminUser,
+                    isCrOrTeacher = isCrOrTeacher,
+                    showTail = item.showTail,
+                    showAvatar = item.showAvatar,
+                    showAuthorHeader = item.showAuthorHeader,
+                    isFirstInGroup = item.isFirstInGroup
+                )
+            }
             is NoticeFeedRow.PagingFooter -> (holder as? PagingFooterViewHolder)?.bind(item)
         }
     }
@@ -153,7 +165,12 @@ class NoticeFeedAdapter(
                 oldItem is NoticeFeedRow.NoticeCard && newItem is NoticeFeedRow.NoticeCard -> {
                     val o = oldItem.model
                     val n = newItem.model
-                    o.id == n.id &&
+                    oldItem.showTail == newItem.showTail &&
+                        oldItem.showAvatar == newItem.showAvatar &&
+                        oldItem.showAuthorHeader == newItem.showAuthorHeader &&
+                        oldItem.isFirstInGroup == newItem.isFirstInGroup &&
+                        o.id == n.id &&
+                        o.authorId == n.authorId &&
                         o.title == n.title &&
                         o.cleanBody.toString() == n.cleanBody.toString() &&
                         o.publishedAtText == n.publishedAtText &&
@@ -174,6 +191,8 @@ class NoticeFeedAdapter(
                         o.readerAvatars == n.readerAvatars &&
                         o.reactionCount == n.reactionCount &&
                         o.isLikedByMe == n.isLikedByMe &&
+                        o.myReaction == n.myReaction &&
+                        o.reactionSummary == n.reactionSummary &&
                         o.commentsCount == n.commentsCount &&
                         o.isPinned == n.isPinned &&
                         o.translationText == n.translationText &&
@@ -196,9 +215,16 @@ class NoticeFeedAdapter(
             val n = newItem.model
 
             // Check if non-text structural properties are unchanged
-            val structuralUnchanged = o.publishedAtText == n.publishedAtText &&
+            val structuralUnchanged = oldItem.showTail == newItem.showTail &&
+                oldItem.showAvatar == newItem.showAvatar &&
+                oldItem.showAuthorHeader == newItem.showAuthorHeader &&
+                oldItem.isFirstInGroup == newItem.isFirstInGroup &&
+                o.publishedAtText == n.publishedAtText &&
+                o.authorId == n.authorId &&
                 o.authorName == n.authorName &&
                 o.authorRole == n.authorRole &&
+                o.authorIsCr == n.authorIsCr &&
+                o.authorAvatarUrl == n.authorAvatarUrl &&
                 o.isResource == n.isResource &&
                 o.isCancellation == n.isCancellation &&
                 o.isPoll == n.isPoll &&
@@ -210,8 +236,11 @@ class NoticeFeedAdapter(
 
             if (!structuralUnchanged) return null
 
-            // 1. Check if only like changed
-            val likeChanged = o.isLiked != n.isLiked || o.likeCount != n.likeCount
+            // 1. Check if only like / reaction changed
+            val likeChanged = o.isLiked != n.isLiked ||
+                o.likeCount != n.likeCount ||
+                o.myReaction != n.myReaction ||
+                o.reactionSummary != n.reactionSummary
             val commentsChanged = o.commentCount != n.commentCount
             val readChanged = o.isRead != n.isRead || o.readCount != n.readCount || o.seenAvatars != n.seenAvatars
             val pollChanged = o.poll != n.poll
@@ -233,7 +262,12 @@ class NoticeFeedAdapter(
             if (textChanged) return null
 
             if (likeChanged && !commentsChanged && !readChanged && !pollChanged && !translationChanged && !expandChanged) {
-                return NoticePayload.Like(isLiked = n.isLiked, count = n.likeCount)
+                return NoticePayload.Like(
+                    isLiked = n.isLiked,
+                    count = n.likeCount,
+                    myReaction = n.myReaction,
+                    reactionSummary = n.reactionSummary
+                )
             }
 
             if ((likeChanged || commentsChanged) && !readChanged && !pollChanged && !translationChanged && !expandChanged) {

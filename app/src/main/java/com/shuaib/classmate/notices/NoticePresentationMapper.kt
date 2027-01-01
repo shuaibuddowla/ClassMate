@@ -37,7 +37,10 @@ object NoticePresentationMapper {
         // 1. Assessment ID extraction & body cleaning
         val assessmentMatch = assessmentIdRegex.find(rawBody)
         val assessmentId = assessmentMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
-        val cleanBodyText = rawBody.replace(assessmentTagStripRegex, "").trim()
+        val cleanBodyText = rawBody
+            .replace(assessmentTagStripRegex, "")
+            .replace(Regex("(?i)\\bOpen the file below\\.?"), "Open the file.")
+            .trim()
 
         // 2. Publication date parsing
         val rawPublishedAt = item.optString("published_at").ifBlank { item.optString("created_at") }
@@ -76,12 +79,31 @@ object NoticePresentationMapper {
         }
 
         val engagementObj = engagementMap[id]
+        val myReactionRaw = engagementObj?.optString("my_reaction")
+            ?.takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
         val isLikedByMe = engagementObj?.let {
             if (it.has("is_liked")) it.optBoolean("is_liked") else it.optBoolean("liked_by_me", false)
-        } ?: false
+        } == true || myReactionRaw != null
+        val myReaction = myReactionRaw ?: if (isLikedByMe) "❤️" else null
         val reactionCount = engagementObj?.let {
             if (it.has("like_count")) it.optInt("like_count") else it.optInt("likes_count", 0)
         } ?: 0
+        val reactionSummary = buildList {
+            val summaryArr = engagementObj?.optJSONArray("reaction_summary")
+            if (summaryArr != null) {
+                for (i in 0 until summaryArr.length()) {
+                    val obj = summaryArr.optJSONObject(i) ?: continue
+                    val emoji = obj.optString("emoji").trim()
+                    val cnt = obj.optInt("count", 0)
+                    if (emoji.isNotBlank() && cnt > 0) {
+                        add(NoticeReactionSummary(emoji = emoji, count = cnt))
+                    }
+                }
+            }
+            if (isEmpty() && reactionCount > 0) {
+                add(NoticeReactionSummary(emoji = myReaction ?: "❤️", count = reactionCount))
+            }
+        }
         val commentsCount = engagementObj?.let {
             if (it.has("comment_count")) it.optInt("comment_count") else it.optInt("comments_count", 0)
         } ?: 0
@@ -137,6 +159,8 @@ object NoticePresentationMapper {
             readerAvatars = readerAvatars,
             reactionCount = reactionCount,
             isLikedByMe = isLikedByMe,
+            myReaction = myReaction,
+            reactionSummary = reactionSummary,
             commentsCount = commentsCount,
             isPinned = isPinned,
             translationText = transBody,

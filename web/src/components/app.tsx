@@ -176,6 +176,8 @@ const Archive = lazy(() => import("./archive"));
 
 const QuestionBank = lazy(() => import("./question-bank"));
 
+const Wrapped2026Modal = lazy(() => import("./wrapped-2026"));
+
 import dynamic from "next/dynamic";
 
 const Transit = dynamic(() => import("./transit").then((m) => m.Transit), {
@@ -245,6 +247,8 @@ export type Context = {
   openDrawer?: () => void;
 
   openBatchFund?: () => void;
+
+  openWrapped?: () => void;
 
   selectedCourse?: TeacherCourse | null;
 
@@ -2616,6 +2620,8 @@ function Home({
 
   const [bloodNetworkModal, setBloodNetworkModal] = useState(false);
 
+  const [wrappedOpen, setWrappedOpen] = useState(false);
+
   const [desktop, setDesktop] = useState(false);
 
   const [foregroundToast, setForegroundToast] = useState<{
@@ -3708,6 +3714,8 @@ function Home({
 
     openBatchFund: () => setBatchFundModal(true),
 
+    openWrapped: () => setWrappedOpen(true),
+
   };
 
   const isTeacher = profile.role === "teacher";
@@ -4518,7 +4526,19 @@ function Home({
 
         onOpenAboutDev={() => setAboutDeveloper(true)}
 
+        onOpenWrapped={() => setWrappedOpen(true)}
+
       />
+
+      {wrappedOpen && (
+
+        <Suspense fallback={null}>
+
+          <Wrapped2026Modal ctx={ctx} onClose={() => setWrappedOpen(false)} />
+
+        </Suspense>
+
+      )}
 
       {teachersModal && (
 

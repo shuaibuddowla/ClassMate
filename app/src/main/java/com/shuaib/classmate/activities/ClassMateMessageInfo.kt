@@ -67,7 +67,9 @@ internal object ClassMateMessageInfo {
         val noticeId = notice.getString("id")
         val noticeTitle = notice.optString("title").trim()
         val noticeBody = notice.optString("body").trim()
-        val noticeCreatedAt = notice.optString("created_at")
+        val noticeCreatedAt = notice.optString("published_at")
+            .takeUnless { it.isBlank() || it.equals("null", true) }
+            ?: notice.optString("created_at")
 
         // 1. Setup Toolbar
         val ivBack = view.findViewById<ImageView>(R.id.ivBack)
@@ -105,7 +107,7 @@ internal object ClassMateMessageInfo {
             tvNoticeTitle.visibility = View.GONE
         }
 
-        tvNoticeBody.text = noticeBody
+        tvNoticeBody.text = ClassMateNoticeText.parseMarkup(activity, noticeBody)
         Linkify.addLinks(tvNoticeBody, Linkify.WEB_URLS)
 
         tvNoticeTime.text = formatBubbleTime(noticeCreatedAt)
@@ -260,10 +262,16 @@ internal object ClassMateMessageInfo {
     /**
      * Formats timestamp inside WhatsApp bubble, e.g. "12:10 am"
      */
+    private fun parseInstant(timestamp: String): Instant {
+        val clean = timestamp.trim().let { if (it.contains(' ') && !it.contains('T')) it.replaceFirst(' ', 'T') else it }
+        return runCatching { Instant.parse(clean) }
+            .getOrElse { java.time.OffsetDateTime.parse(clean).toInstant() }
+    }
+
     private fun formatBubbleTime(timestamp: String?): String {
         if (timestamp.isNullOrBlank()) return "Now"
         return runCatching {
-            val instant = Instant.parse(timestamp)
+            val instant = parseInstant(timestamp)
             val zonedDateTime = instant.atZone(ZoneId.systemDefault())
             zonedDateTime.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)).lowercase(Locale.ENGLISH)
         }.getOrElse { "Now" }
@@ -278,7 +286,7 @@ internal object ClassMateMessageInfo {
     private fun formatWhatsAppTime(timestamp: String?): String {
         if (timestamp.isNullOrBlank()) return "Recently"
         return runCatching {
-            val instant = Instant.parse(timestamp)
+            val instant = parseInstant(timestamp)
             val zdt = instant.atZone(ZoneId.systemDefault())
             val date = zdt.toLocalDate()
             val today = LocalDate.now(ZoneId.systemDefault())

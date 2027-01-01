@@ -5,96 +5,109 @@
     android:id="@+id/cardPollOption"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="7dp"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardCornerRadius="14dp"
+    app:cardCornerRadius="11dp"
     app:cardElevation="0dp"
     app:cardBackgroundColor="@android:color/transparent"
     app:strokeColor="@color/cm_notice_premium_stroke"
-    app:strokeWidth="1.2dp">
+    app:strokeWidth="1dp">
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:clickable="false"
-        android:focusable="false">
+        android:focusable="false"
+        android:orientation="vertical"
+        android:paddingStart="11dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="11dp"
+        android:paddingBottom="9dp">
 
-        <!-- Fluid Progress Fill Track -->
-        <View
-            android:id="@+id/viewProgressTrack"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:clickable="false"
-            android:focusable="false"
-            android:background="#248B5CF6" />
-
+        <!-- Row 1: [Radio/Checkbox] [Option Text] [Votes + Percentage] -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
             android:clickable="false"
             android:focusable="false"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="11dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <!-- Selection Indicator (Radio or Checkbox) -->
             <ImageView
                 android:id="@+id/ivPollIndicator"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginEnd="10dp"
+                android:layout_width="19dp"
+                android:layout_height="19dp"
+                android:layout_marginEnd="9dp"
                 android:clickable="false"
                 android:focusable="false"
+                android:importantForAccessibility="no"
                 android:src="@drawable/ic_poll_circle_unselected" />
 
-            <!-- Option Text -->
             <TextView
                 android:id="@+id/tvOptionText"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:textColor="?attr/cmTextPrimary"
-                android:textSize="14sp"
                 android:clickable="false"
                 android:focusable="false"
-                android:includeFontPadding="false" />
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="1.5dp"
+                android:textColor="?attr/cmTextPrimary"
+                android:textSize="13.5sp" />
 
-            <!-- Stats Block (Percentage and Vote count) -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:gravity="end"
                 android:clickable="false"
                 android:focusable="false"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvOptionPercentage"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="?attr/cmTextPrimary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:clickable="false"
-                    android:focusable="false"
-                    android:includeFontPadding="false" />
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/tvOptionVotes"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="?attr/cmTextMuted"
-                    android:textSize="10.5sp"
                     android:clickable="false"
                     android:focusable="false"
-                    android:includeFontPadding="false" />
+                    android:includeFontPadding="false"
+                    android:textColor="?attr/cmTextMuted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tvOptionPercentage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:textColor="?attr/cmTextPrimary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
-    </FrameLayout>
+
+        <!-- Row 2: Dedicated WhatsApp-style horizontal rounded progress bar aligned under option text -->
+        <FrameLayout
+            android:id="@+id/pollBarTrackContainer"
+            android:layout_width="match_parent"
+            android:layout_height="5.5dp"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="6dp"
+            android:clickable="false"
+            android:focusable="false">
+
+            <View
+                android:id="@+id/viewProgressTrack"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:clickable="false"
+                android:focusable="false" />
+        </FrameLayout>
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

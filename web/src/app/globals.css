@@ -23067,3 +23067,66 @@ body:has(.desktop-landing-root)::before {
     color: var(--muted) !important;
   }
 }
+
+/* 2026 Wrapped Drawer Promo Button */
+.cm-drawer-wrapped-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(168, 85, 247, 0.16) 50%, rgba(236, 72, 153, 0.14) 100%);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.cm-drawer-wrapped-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(236, 72, 153, 0.55);
+}
+
+.cm-drawer-wrapped-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 55%, #ec4899 100%);
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35);
+}
+
+.cm-drawer-wrapped-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cm-drawer-wrapped-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cm-drawer-wrapped-text small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+.cm-drawer-wrapped-pill {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #ec4899);
+  color: #ffffff;
+}

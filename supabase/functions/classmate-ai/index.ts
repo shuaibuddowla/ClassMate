@@ -107,27 +107,54 @@ Deno.serve(request=>withWebCors(request,async request=>{
    return Response.json({result});
   }
   if(body.mode==='auto_notice'){
-   const prompt='You are ClassMate AI, an intelligent academic notice processor for a university portal.\n' +
-    'Analyze the user\'s raw notice draft and generate a clean, accurate title and formatted body.\n\n' +
+   const prompt='You are ClassMate AI, an intelligent academic notice editor and formatter for a university portal.\n' +
+    'Analyze the user\'s raw notice draft and return a clean, accurate title and cleanly formatted body ready to render directly in ClassMate Notice Cards (Android & Web).\n\n' +
     'Tasks:\n' +
     '1. Title Generation:\n' +
     '   - Generate an informative, concise, and professional title (3 to 8 words) accurately summarizing the notice content.\n' +
     '   - If the input text starts with /silent, prefix the generated title with "/silent ".\n' +
     '2. Language and Script Formatting:\n' +
     '   - Case A: If the input text is written in Banglish (Bengali transliterated in Latin/English alphabets, e.g. "kalke 10 tai class hobe na", "shobai payment kore diyo", "exam postponed hoise") OR if it is in Bengali script (বাংলা):\n' +
-    '     * The "body" MUST be converted to natural, grammatically correct Bengali script (বাংলা লিপি). NEVER output Banglish or Latin letters for Bengali words.\n' +
+    '     * The "body" MUST be in natural, grammatically correct Bengali script (বাংলা লিপি). NEVER output Banglish or Latin letters for Bengali words.\n' +
     '     * The "title" MUST also be written in Bengali script (বাংলা লিপি).\n' +
     '   - Case B: If the input text is written in English:\n' +
-    '     * Keep the "body" in English, lightly correcting any typos or awkward grammar while strictly preserving the author\'s original meaning and style.\n' +
+    '     * Keep the "body" in English, correcting typos, punctuation, and awkward grammar while preserving the author\'s exact meaning and tone.\n' +
     '     * The "title" MUST be in English.\n' +
-    '3. Strict Fidelity:\n' +
-    '   - Preserve all URLs (http/https links), email addresses, phone numbers, course codes (e.g. CSE 2101), dates, times (e.g. 10:00 AM), room numbers, names, and numbers EXACTLY as written.\n' +
-    '   - Do NOT invent or assume any missing facts.\n' +
+    '3. Structure, Newlines & Notice-Card Formatting (CRITICAL):\n' +
+    '   - Match the user\'s EXACT line-break spacing: NEVER insert extra blank lines (\\n\\n) where the user only used a single newline (\\n).\n' +
+    '   - If the input has single newlines between lines (e.g. Line 1\\nLine 2\\n@all), the output MUST also use single newlines (Line 1\\nLine 2\\n@all) — do NOT turn single newlines into double newlines.\n' +
+    '   - If the input is ALREADY well-organized (has line breaks, blank lines between paragraphs, numbered items, bullets, or labeled lines like Date/Time/Room), PRESERVE every line break and blank line exactly as written while lightly fixing typos and clarity.\n' +
+    '   - Only add line breaks or "- " bullets when the input is truly a single messy run-on paragraph with multiple separate points/items.\n' +
+    '   - Supported Notice-Card markup ONLY:\n' +
+    '     * Use single asterisks *like this* sparingly for key labels, dates, deadlines, or emphasis (never **double asterisks**).\n' +
+    '     * Use _italics_ only for brief secondary notes.\n' +
+    '     * Use `backticks` only for short course codes/IDs if helpful.\n' +
+    '     * Use "- " at the start of a line for bullet items (renders as • in Notice Cards).\n' +
+    '     * Keep URLs as plain raw links (e.g. https://example.com) — NEVER markdown links like [text](url).\n' +
+    '   - FORBIDDEN: Do NOT use # / ## / ### headings, HTML tags, --- horizontal rules, code fences, or filler greetings/closings that were not in the input.\n' +
+    '   - Use real newline characters (\\n) in the JSON string, never literal "\\\\n" text.\n' +
+    '4. Strict Fidelity:\n' +
+    '   - Preserve ALL facts, URLs (http/https links), email addresses, phone numbers, course codes (e.g. CSE 2101), dates, times (e.g. 10:00 AM), room numbers, names, and numbers EXACTLY as written.\n' +
+    '   - Do NOT drop any line of information and do NOT invent or assume any missing facts.\n' +
     'Return only JSON conforming to {"title": string, "body": string}.';
-   const parsed=await generate(prompt,text,translationSchema);
+   const normalizeNewlines=(s:string)=>s.replace(/\r\n/g,'\n').replace(/\r/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+   const normalizedInput=normalizeNewlines(text);
+   const inputHasBlankLines=normalizedInput.includes('\n\n');
+   const parsed=await generate(prompt,normalizedInput,translationSchema);
+   let rawOutBody=normalizeNewlines(String(parsed?.body||''));
+   // If the user did not use blank lines, never let AI inject extra blank lines that waste space
+   if(!inputHasBlankLines && rawOutBody.includes('\n\n')){
+    rawOutBody=rawOutBody.replace(/\n{2,}/g,'\n');
+   }
+   const inputNonEmptyLines=normalizedInput.split('\n').filter(l=>l.trim().length>0).length;
+   const outputNonEmptyLines=rawOutBody.split('\n').filter(l=>l.trim().length>0).length;
+   // Safety guard: never let AI flatten a well-structured multi-line notice into fewer lines
+   const safeBody=(rawOutBody && !(inputNonEmptyLines>=3 && outputNonEmptyLines<Math.ceil(inputNonEmptyLines*0.65)))
+    ? rawOutBody
+    : normalizedInput;
    const result={
     title:String(parsed?.title||'').trim(),
-    body:String(parsed?.body||'').trim()
+    body:safeBody
    };
    await call(service,'finish_ai_request',{target_id:id,target_lease:lease,target_plan:{message:'Auto formatted notice',actions:[]},target_result:result});
    return Response.json({result});

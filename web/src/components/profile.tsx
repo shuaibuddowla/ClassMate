@@ -25,7 +25,9 @@ import {
   Bus,
   Menu,
   Users,
+  HardDrive,
 } from "lucide-react";
+import { R2StorageModal } from "./r2-storage-modal";
 import { rpc, type Row } from "@/lib/api";
 import { openAndroidInstallPrompt, isAndroidMobileDevice } from "./android-install-popup";
 import type { Context } from "./app";
@@ -105,6 +107,7 @@ export function Profile({
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false),
     [developerOpen, setDeveloperOpen] = useState(false),
+    [storageOpen, setStorageOpen] = useState(false),
     [receiptsEnabled, setReceiptsEnabled] = useState(true),
     [receiptsBusy, setReceiptsBusy] = useState(false),
     [pushEnabled, setPushEnabled] = useState(false),
@@ -859,6 +862,23 @@ export function Profile({
           <section className="card settings-group-card">
             {ctx.profile.role !== "teacher" && (
               <>
+                {(ctx.owner || ctx.profile.role === "admin" || ctx.profile.is_cr) && (
+                  <button
+                    type="button"
+                    className="settings-row"
+                    onClick={() => setStorageOpen(true)}
+                  >
+                    <div className="setting-icon-box cyan">
+                      <HardDrive size={18} />
+                    </div>
+                    <div className="settings-row-text">
+                      <strong>Cloudflare R2 Storage</strong>
+                      <small>9.9 GB border limit, breakdown &amp; failover bucket</small>
+                    </div>
+                    <ChevronRight size={18} className="chevron" />
+                  </button>
+                )}
+
                 <InstallWebApp inSettingsRow />
 
                 <a
@@ -927,6 +947,10 @@ export function Profile({
 
       {developerOpen && (
         <AboutDeveloper user={ctx.user} close={() => setDeveloperOpen(false)} />
+      )}
+
+      {storageOpen && (
+        <R2StorageModal close={() => setStorageOpen(false)} />
       )}
 
     </div>

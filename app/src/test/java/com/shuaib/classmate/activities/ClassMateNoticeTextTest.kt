@@ -14,14 +14,14 @@ class ClassMateNoticeTextTest {
         val longNotice = "A".repeat(400)
         assertTrue(ClassMateNoticeText.isExpandable(longNotice))
 
-        // Notice with multiple newlines (>= 6)
-        val multiLineNotice = "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7"
+        // Notice with multiple newlines (> 10 lines)
+        val multiLineNotice = "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8\nLine 9\nLine 10\nLine 11"
         assertTrue(ClassMateNoticeText.isExpandable(multiLineNotice))
     }
 
     @Test
     fun constantsMatchRequiredBehavior() {
-        assertEquals(5, ClassMateNoticeText.MAX_PREVIEW_LINES)
+        assertEquals(10, ClassMateNoticeText.MAX_PREVIEW_LINES)
         assertEquals("… see more", ClassMateNoticeText.SUFFIX_MORE)
         assertEquals("  see less", ClassMateNoticeText.SUFFIX_LESS)
     }

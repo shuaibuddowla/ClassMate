@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
+  ArrowRight,
   Check,
   Copy,
   Download,
   ExternalLink,
   FileText,
   LoaderCircle,
-  Lock,
   LogIn,
 } from "lucide-react";
 import {
@@ -19,6 +19,7 @@ import {
   supabase,
   type Row,
 } from "@/lib/api";
+import { formatYearSemesterShort } from "@/lib/academic-term";
 
 function formatFileSize(bytes?: number | null): string {
   const n = Number(bytes || 0);
@@ -154,10 +155,38 @@ export default function ProtectedSharePage() {
     } catch {}
   };
 
+  const handleOpenInApp = () => {
+    if (!file) {
+      window.location.href = "/";
+      return;
+    }
+    const isQuestion = file.category === "questions";
+    try {
+      if (isQuestion) {
+        if (file.semester_number) {
+          sessionStorage.setItem("cm_qb_term", String(file.semester_number));
+        }
+        window.location.href = "/#question-bank";
+      } else {
+        if (file.semester_number) {
+          sessionStorage.setItem("cm_archive_term", String(file.semester_number));
+        }
+        window.location.href = "/#archive";
+      }
+    } catch {
+      window.location.href = isQuestion ? "/#question-bank" : "/#archive";
+    }
+  };
+
   const isDriveFolder = Boolean(
     file?.link_url && isGoogleDriveFolderUrl(String(file.link_url)),
   );
   const sizeLabel = formatFileSize(file?.size_bytes);
+  const metaParts = [
+    sizeLabel,
+    file?.semester_number ? formatYearSemesterShort(Number(file.semester_number)) : "",
+    file?.archive_batch_number ? `Batch ${file.archive_batch_number}` : "",
+  ].filter(Boolean);
 
   return (
     <main
@@ -176,51 +205,38 @@ export default function ProtectedSharePage() {
         style={{
           width: "100%",
           maxWidth: "460px",
-          padding: "28px 24px",
+          padding: signedIn && file ? "22px 22px 18px" : "30px 24px 24px",
           borderRadius: "22px",
           border: "1px solid var(--border)",
           background: "var(--card, #ffffff)",
-          boxShadow: "0 14px 40px -16px rgba(15, 23, 42, 0.16)",
+          boxShadow: "0 16px 44px -18px rgba(15, 23, 42, 0.16)",
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
-          textAlign: "center",
-          gap: "14px",
+          gap: "16px",
         }}
       >
-        <img
-          src="/logo.png"
-          alt="ClassMate"
-          width={52}
-          height={52}
-          style={{ borderRadius: "14px" }}
-        />
-
         {checking ? (
-          <>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "18px 0" }}>
             <LoaderCircle size={26} className="spin" style={{ color: "var(--primary)" }} />
-            <p style={{ margin: 0, fontSize: "14px", color: "var(--muted)" }}>
+            <p style={{ margin: 0, fontSize: "13.5px", color: "var(--muted)" }}>
               Checking your ClassMate session…
             </p>
-          </>
+          </div>
         ) : !signedIn ? (
-          <>
-            <span
+          /* Sign-in required — ClassMate logo ONLY (no lock icon) */
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "14px" }}>
+            <img
+              src="/logo.png"
+              alt="ClassMate"
+              width={60}
+              height={60}
               style={{
-                width: "46px",
-                height: "46px",
-                borderRadius: "999px",
-                background: "color-mix(in srgb, var(--primary) 12%, transparent)",
-                color: "var(--primary)",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
+                borderRadius: "16px",
+                boxShadow: "0 8px 20px -8px rgba(79, 70, 229, 0.45)",
               }}
-            >
-              <Lock size={22} />
-            </span>
+            />
             <div>
-              <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 800, letterSpacing: "-0.025em" }}>
+              <h1 style={{ margin: 0, fontSize: "21px", fontWeight: 800, letterSpacing: "-0.025em" }}>
                 Sign in required
               </h1>
               <p
@@ -229,9 +245,10 @@ export default function ProtectedSharePage() {
                   fontSize: "13.5px",
                   lineHeight: 1.5,
                   color: "var(--muted)",
+                  maxWidth: "340px",
                 }}
               >
-                Please log in or sign in to ClassMate first to access this shared Question Bank or Archive file.
+                Please sign in with your university Google account to open this shared Question Bank or Archive file.
               </p>
             </div>
             {error && (
@@ -261,11 +278,7 @@ export default function ProtectedSharePage() {
                 fontWeight: 700,
               }}
             >
-              {signingIn ? (
-                <LoaderCircle size={16} className="spin" />
-              ) : (
-                <LogIn size={16} />
-              )}
+              {signingIn ? <LoaderCircle size={16} className="spin" /> : <LogIn size={16} />}
               <span>{signingIn ? "Redirecting to sign in…" : "Sign in to ClassMate"}</span>
             </button>
             <a
@@ -274,12 +287,10 @@ export default function ProtectedSharePage() {
             >
               Go to ClassMate Home
             </a>
-          </>
+          </div>
         ) : error && !file ? (
-          <>
-            <h1 style={{ margin: 0, fontSize: "19px", fontWeight: 800 }}>
-              Resource unavailable
-            </h1>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "12px", padding: "8px 0" }}>
+            <h1 style={{ margin: 0, fontSize: "19px", fontWeight: 800 }}>Resource unavailable</h1>
             <p style={{ margin: 0, fontSize: "13.5px", color: "var(--muted)" }}>{error}</p>
             <a
               href="/"
@@ -294,62 +305,85 @@ export default function ProtectedSharePage() {
             >
               Back to ClassMate
             </a>
-          </>
+          </div>
         ) : (
+          /* Signed-in file card — clean Google Drive-style layout, NO ClassMate logo */
           file && (
             <>
-              <span
-                style={{
-                  width: "48px",
-                  height: "48px",
-                  borderRadius: "14px",
-                  background: "color-mix(in srgb, var(--primary) 12%, transparent)",
-                  color: "var(--primary)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <FileText size={24} />
-              </span>
-              <div style={{ width: "100%" }}>
-                <span
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <span
+                    style={{
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "12px",
+                      background: "color-mix(in srgb, var(--primary) 12%, transparent)",
+                      color: "var(--primary)",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <FileText size={20} />
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: "var(--primary)",
+                      background: "color-mix(in srgb, var(--primary) 10%, transparent)",
+                      padding: "4px 10px",
+                      borderRadius: "999px",
+                    }}
+                  >
+                    {file.category === "questions" ? "Question Bank" : "CSE Archive"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy()}
+                  aria-label="Copy link"
+                  title="Copy link"
                   style={{
-                    display: "inline-block",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    letterSpacing: "0.06em",
-                    textTransform: "uppercase",
-                    color: "var(--primary)",
-                    background: "color-mix(in srgb, var(--primary) 10%, transparent)",
-                    padding: "3px 10px",
-                    borderRadius: "999px",
-                    marginBottom: "8px",
+                    minHeight: "34px",
+                    height: "34px",
+                    padding: "0 10px",
+                    borderRadius: "10px",
+                    border: "1px solid var(--border)",
+                    background: "var(--soft)",
+                    color: copied ? "#10b981" : "var(--muted)",
+                    fontSize: "12px",
+                    fontWeight: 600,
                   }}
                 >
-                  {file.category === "questions" ? "Question Bank" : "CSE Archive"}
-                </span>
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+              </div>
+
+              <div style={{ textAlign: "left" }}>
                 <h1
                   style={{
                     margin: 0,
                     fontSize: "19px",
                     fontWeight: 800,
-                    lineHeight: 1.3,
+                    lineHeight: 1.32,
                     letterSpacing: "-0.02em",
+                    wordBreak: "break-word",
                   }}
                 >
                   {file.title}
                 </h1>
-                <p style={{ margin: "6px 0 0", fontSize: "12.5px", color: "var(--muted)" }}>
-                  {[
-                    sizeLabel,
-                    file.semester_number ? `Semester ${file.semester_number}` : "",
-                    file.archive_batch_number ? `Batch ${file.archive_batch_number}` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "Shared ClassMate file"}
-                </p>
+                {metaParts.length > 0 && (
+                  <p style={{ margin: "6px 0 0", fontSize: "12.5px", color: "var(--muted)", fontWeight: 500 }}>
+                    {metaParts.join(" · ")}
+                  </p>
+                )}
               </div>
+
               {error && (
                 <div
                   style={{
@@ -364,25 +398,21 @@ export default function ProtectedSharePage() {
                   {error}
                 </div>
               )}
+
               <div style={{ display: "flex", width: "100%", gap: "8px" }}>
                 <button
                   type="button"
                   className="primary"
                   onClick={() => void handleOpen()}
                   disabled={busyAction !== null}
-                  style={{ flex: 1, height: "42px", borderRadius: "12px", fontSize: "13.5px" }}
+                  style={{ flex: 1, height: "42px", borderRadius: "12px", fontSize: "13.5px", fontWeight: 700 }}
                 >
-                  {busyAction === "open" ? (
-                    <LoaderCircle size={15} className="spin" />
-                  ) : (
-                    <ExternalLink size={15} />
-                  )}
+                  {busyAction === "open" ? <LoaderCircle size={15} className="spin" /> : <ExternalLink size={15} />}
                   <span>Open</span>
                 </button>
                 {!isDriveFolder && (
                   <button
                     type="button"
-                    className="secondary"
                     onClick={() => void handleDownload()}
                     disabled={busyAction !== null}
                     style={{
@@ -390,46 +420,47 @@ export default function ProtectedSharePage() {
                       height: "42px",
                       borderRadius: "12px",
                       fontSize: "13.5px",
+                      fontWeight: 700,
                       border: "1px solid var(--border)",
                       background: "var(--soft)",
+                      color: "var(--text)",
                     }}
                   >
-                    {busyAction === "download" ? (
-                      <LoaderCircle size={15} className="spin" />
-                    ) : (
-                      <Download size={15} />
-                    )}
+                    {busyAction === "download" ? <LoaderCircle size={15} className="spin" /> : <Download size={15} />}
                     <span>Download</span>
                   </button>
                 )}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "14px", marginTop: "2px" }}>
+
+              <div
+                style={{
+                  borderTop: "1px solid var(--border)",
+                  paddingTop: "12px",
+                  display: "flex",
+                  justifyContent: "flex-end",
+                }}
+              >
                 <button
                   type="button"
-                  onClick={() => void handleCopy()}
+                  onClick={handleOpenInApp}
                   style={{
-                    minHeight: "32px",
-                    height: "32px",
-                    padding: "0 10px",
-                    fontSize: "12px",
-                    color: "var(--muted)",
+                    minHeight: "30px",
+                    height: "30px",
+                    padding: "0 4px",
                     background: "transparent",
-                  }}
-                >
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copied ? "Link copied" : "Copy link"}</span>
-                </button>
-                <a
-                  href="/"
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 600,
                     color: "var(--primary)",
-                    textDecoration: "none",
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    gap: "5px",
                   }}
                 >
-                  Open ClassMate
-                </a>
+                  <span>
+                    {file.category === "questions"
+                      ? "Open in Question Bank"
+                      : "Open in CSE Archive"}
+                  </span>
+                  <ArrowRight size={14} />
+                </button>
               </div>
             </>
           )
