@@ -1757,6 +1757,25 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
 
+        // Request the device's highest native refresh rate (e.g., 120Hz) at full physical resolution
+        runCatching {
+            val curDisplay = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            }
+            val currentMode = curDisplay?.mode
+            val bestMode = curDisplay?.supportedModes
+                ?.filter { currentMode == null || (it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight) }
+                ?.maxByOrNull { it.refreshRate }
+            if (bestMode != null && (currentMode == null || bestMode.refreshRate > currentMode.refreshRate + 0.5f || window.attributes.preferredDisplayModeId != bestMode.modeId)) {
+                val attrs = window.attributes
+                attrs.preferredDisplayModeId = bestMode.modeId
+                window.attributes = attrs
+            }
+        }
+
 
 
         welcomeStep = savedInstanceState?.getInt("welcome_step") ?: 0

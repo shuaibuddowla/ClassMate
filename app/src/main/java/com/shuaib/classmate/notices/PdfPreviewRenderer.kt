@@ -102,6 +102,8 @@ object PdfPreviewRenderer {
                         info
                     }
                 }
+            }.onFailure { err ->
+                android.util.Log.w("PdfPreview", "Failed rendering $suggestedFileName: ${err.message}")
             }.getOrNull()
         }
     }
@@ -113,12 +115,14 @@ object PdfPreviewRenderer {
         logicalKey: String?
     ): ParcelFileDescriptor? {
         val localFile = NoticeFileDownloader.findExistingLocalCacheFile(context, suggestedFileName, declaredMime, logicalKey)
+            ?: NoticeFileDownloader.findExistingLocalCacheFile(context, suggestedFileName, declaredMime, null)
         if (localFile != null && localFile.exists() && localFile.length() > 0L) {
             return runCatching {
                 ParcelFileDescriptor.open(localFile, ParcelFileDescriptor.MODE_READ_ONLY)
             }.getOrNull()
         }
         val publicUri: Uri = NoticeFileDownloader.findExistingPublicDownloadUri(context, suggestedFileName, declaredMime, logicalKey)
+            ?: NoticeFileDownloader.findExistingPublicDownloadUri(context, suggestedFileName, declaredMime, null)
             ?: return null
         return runCatching {
             context.contentResolver.openFileDescriptor(publicUri, "r")

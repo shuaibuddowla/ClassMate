@@ -101,11 +101,8 @@ class NoticeStickyDateDecoration(
                 isWithinHoldWindow = false
                 updateTargetVisibility()
             } else {
-                if (!recyclerView.isComputingLayout) {
-                    recyclerView.invalidateItemDecorations()
-                } else {
-                    recyclerView.post { recyclerView.invalidateItemDecorations() }
-                }
+                // invalidate() is always safe during layout/scroll and redraws decorations cleanly
+                recyclerView.invalidate()
             }
         }
     }

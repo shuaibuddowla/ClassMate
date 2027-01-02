@@ -100,6 +100,7 @@ class NoticeModernViewHolder(
     private val tvWaReactionEmoji: TextView = itemView.findViewById(R.id.tvWaReactionEmoji)
     private val tvWaReactionCount: TextView = itemView.findViewById(R.id.tvWaReactionCount)
     private var activeOverlayHandle: NoticeReactionActionOverlay.Handle? = null
+    private var cachedBubbleDrawable: NoticeBubbleDrawable? = null
     private var lastTapRawX: Float = 0f
     private var lastTapRawY: Float = 0f
 
@@ -307,6 +308,24 @@ class NoticeModernViewHolder(
         itemView.setOnTouchListener(touchHandler)
         waBubbleRow.setOnTouchListener(touchHandler)
         noticeCardSurface.setOnTouchListener(touchHandler)
+        // Ensure long-press and double-tap work directly over text areas inside rich bubbles too
+        tvPreview.setOnTouchListener { v, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                pendingRowDoubleTap = false
+                lastTapRawX = event.rawX
+                lastTapRawY = event.rawY
+            }
+            rowGestureDetector.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP && pendingRowDoubleTap) {
+                pendingRowDoubleTap = false
+                val rx = lastTapRawX
+                val ry = lastTapRawY
+                v.post { activateBubbleSelection(isLongPress = false, rawX = rx, rawY = ry) }
+                return@setOnTouchListener true
+            }
+            // Let LinkMovementMethod handle single-tap link clicks without blocking long-press/double-tap
+            false
+        }
     }
 
     fun bind(
@@ -349,7 +368,14 @@ class NoticeModernViewHolder(
 
         val topRowPad = if (isFirstInGroup) dp(6) else dpF(1.5f)
         val baseBottomPad = if (model.likeCount > 0) dp(14) else dp(2)
-        waBubbleRow.setPadding(dp(6), topRowPad, dp(6), baseBottomPad)
+        val sidePad = dp(6)
+        if (waBubbleRow.paddingLeft != sidePad ||
+            waBubbleRow.paddingTop != topRowPad ||
+            waBubbleRow.paddingRight != sidePad ||
+            waBubbleRow.paddingBottom != baseBottomPad
+        ) {
+            waBubbleRow.setPadding(sidePad, topRowPad, sidePad, baseBottomPad)
+        }
 
         val tailW = dp(8)
         val tailH = dp(12)
@@ -358,50 +384,75 @@ class NoticeModernViewHolder(
         val bubbleStroke = if (isOutgoing) bubblePalette.outgoingStroke else bubblePalette.incomingStroke
         val rowLp = waBubbleRow.layoutParams as FrameLayout.LayoutParams
         // Single-path NoticeBubbleDrawable replaces detached tail ImageViews for zero seams & zero overlap
-        ivTailIncoming.visibility = View.GONE
-        ivTailOutgoing.visibility = View.GONE
-        if (isOutgoing) {
-            rowLp.gravity = android.view.Gravity.END
-            rowLp.marginStart = dp(24)
-            rowLp.marginEnd = 0
-            waSenderAvatarContainer.visibility = View.GONE
-            waAuthorHeaderRow.visibility = View.GONE
-            noticeCardSurface.setPadding(dp(10), dp(6), dp(10) + tailW, dp(5))
-            noticeCardSurface.background = NoticeBubbleDrawable(
-                isOutgoing = true,
-                showTail = showTail,
-                fillColor = bubbleFill,
-                strokeColor = bubbleStroke,
-                cornerRadiusPx = dpF(12f).toFloat(),
-                tailWidthPx = tailW.toFloat(),
-                tailHeightPx = tailH.toFloat(),
-                strokeWidthPx = 0f
-            )
-        } else {
-            rowLp.gravity = android.view.Gravity.START
-            rowLp.marginStart = 0
-            rowLp.marginEnd = dp(16)
-            noticeCardSurface.setPadding(dp(10) + tailW, dp(6), dp(10), dp(5))
-            noticeCardSurface.background = NoticeBubbleDrawable(
-                isOutgoing = false,
-                showTail = showTail,
-                fillColor = bubbleFill,
-                strokeColor = bubbleStroke,
-                cornerRadiusPx = dpF(12f).toFloat(),
-                tailWidthPx = tailW.toFloat(),
-                tailHeightPx = tailH.toFloat(),
-                strokeWidthPx = dpF(0.75f).toFloat().coerceAtLeast(1f)
-            )
+        if (ivTailIncoming.visibility != View.GONE) ivTailIncoming.visibility = View.GONE
+        if (ivTailOutgoing.visibility != View.GONE) ivTailOutgoing.visibility = View.GONE
 
+        val targetGravity = if (isOutgoing) android.view.Gravity.END else android.view.Gravity.START
+        val targetMarginStart = if (isOutgoing) dp(24) else 0
+        val targetMarginEnd = if (isOutgoing) 0 else dp(16)
+        val targetStrokeW = if (isOutgoing) 0f else dpF(0.75f).toFloat().coerceAtLeast(1f)
+        val targetPadLeft = if (isOutgoing) dp(10) else dp(10) + tailW
+        val targetPadRight = if (isOutgoing) dp(10) + tailW else dp(10)
+        val targetPadTop = dp(6)
+        val targetPadBottom = dp(5)
+
+        if (noticeCardSurface.paddingLeft != targetPadLeft ||
+            noticeCardSurface.paddingTop != targetPadTop ||
+            noticeCardSurface.paddingRight != targetPadRight ||
+            noticeCardSurface.paddingBottom != targetPadBottom
+        ) {
+            noticeCardSurface.setPadding(targetPadLeft, targetPadTop, targetPadRight, targetPadBottom)
+        }
+
+        val existingBubble = cachedBubbleDrawable
+        if (existingBubble == null) {
+            val created = NoticeBubbleDrawable(
+                isOutgoing = isOutgoing,
+                showTail = showTail,
+                fillColor = bubbleFill,
+                strokeColor = bubbleStroke,
+                cornerRadiusPx = dpF(12f).toFloat(),
+                tailWidthPx = tailW.toFloat(),
+                tailHeightPx = tailH.toFloat(),
+                strokeWidthPx = targetStrokeW
+            )
+            cachedBubbleDrawable = created
+            noticeCardSurface.background = created
+        } else {
+            existingBubble.update(
+                isOutgoing = isOutgoing,
+                showTail = showTail,
+                fillColor = bubbleFill,
+                strokeColor = bubbleStroke,
+                cornerRadiusPx = dpF(12f).toFloat(),
+                tailWidthPx = tailW.toFloat(),
+                tailHeightPx = tailH.toFloat(),
+                strokeWidthPx = targetStrokeW
+            )
+            if (noticeCardSurface.background !== existingBubble) {
+                noticeCardSurface.background = existingBubble
+            }
+        }
+
+        if (isOutgoing) {
+            if (waSenderAvatarContainer.visibility != View.GONE) waSenderAvatarContainer.visibility = View.GONE
+            if (waAuthorHeaderRow.visibility != View.GONE) waAuthorHeaderRow.visibility = View.GONE
+        } else {
             // Receiver avatar gutter reserved (INVISIBLE); live Telegram-style sticky/floating
             // sender avatar is drawn smoothly across each sender group by NoticeStickyAvatarDecoration.
-            Glide.with(itemView).clear(ivWaSenderAvatar)
-            waSenderAvatarContainer.visibility = View.INVISIBLE
-
+            if (waSenderAvatarContainer.visibility != View.INVISIBLE) waSenderAvatarContainer.visibility = View.INVISIBLE
             // Colored first-notice-of-day header removed for clean uniform chat bubbles
-            waAuthorHeaderRow.visibility = View.GONE
+            if (waAuthorHeaderRow.visibility != View.GONE) waAuthorHeaderRow.visibility = View.GONE
         }
-        waBubbleRow.layoutParams = rowLp
+        if (rowLp.gravity != targetGravity ||
+            rowLp.marginStart != targetMarginStart ||
+            rowLp.marginEnd != targetMarginEnd
+        ) {
+            rowLp.gravity = targetGravity
+            rowLp.marginStart = targetMarginStart
+            rowLp.marginEnd = targetMarginEnd
+            waBubbleRow.layoutParams = rowLp
+        }
 
         // Position floating reaction pill on the open bottom corner
         val pillLp = waReactionPill.layoutParams as FrameLayout.LayoutParams
@@ -1983,6 +2034,7 @@ class NoticeModernViewHolder(
         val divider = pdfPreviewDivider
         iv.visibility = View.VISIBLE
         divider?.visibility = View.VISIBLE
+        iv.scaleType = ImageView.ScaleType.MATRIX
         iv.setImageBitmap(preview.thumbnail)
         val applyMatrix = {
             val viewW = iv.width.takeIf { it > 0 } ?: currentRichCardWidth
@@ -1992,6 +2044,7 @@ class NoticeModernViewHolder(
                 setScale(scale, scale)
             }
             iv.imageMatrix = matrix
+            iv.invalidate()
         }
         if (iv.width > 0) {
             applyMatrix()

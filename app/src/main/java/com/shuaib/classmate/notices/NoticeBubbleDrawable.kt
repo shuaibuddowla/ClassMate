@@ -17,14 +17,14 @@ import android.graphics.drawable.Drawable
  * Light and Dark modes.
  */
 class NoticeBubbleDrawable(
-    private val isOutgoing: Boolean,
-    private val showTail: Boolean,
-    private val fillColor: Int,
-    private val strokeColor: Int = Color.TRANSPARENT,
-    private val cornerRadiusPx: Float,
-    private val tailWidthPx: Float,
-    private val tailHeightPx: Float,
-    private val strokeWidthPx: Float = 0f
+    private var isOutgoing: Boolean,
+    private var showTail: Boolean,
+    private var fillColor: Int,
+    private var strokeColor: Int = Color.TRANSPARENT,
+    private var cornerRadiusPx: Float,
+    private var tailWidthPx: Float,
+    private var tailHeightPx: Float,
+    private var strokeWidthPx: Float = 0f
 ) : Drawable() {
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -42,6 +42,48 @@ class NoticeBubbleDrawable(
     private val rect = RectF()
     private var cachedWidth = -1
     private var cachedHeight = -1
+
+    /** Updates properties in place without allocating a new Drawable/Paint/Path on RecyclerView bind. */
+    fun update(
+        isOutgoing: Boolean,
+        showTail: Boolean,
+        fillColor: Int,
+        strokeColor: Int,
+        cornerRadiusPx: Float,
+        tailWidthPx: Float,
+        tailHeightPx: Float,
+        strokeWidthPx: Float
+    ): Boolean {
+        val geometryChanged = this.isOutgoing != isOutgoing ||
+            this.showTail != showTail ||
+            this.cornerRadiusPx != cornerRadiusPx ||
+            this.tailWidthPx != tailWidthPx ||
+            this.tailHeightPx != tailHeightPx ||
+            this.strokeWidthPx != strokeWidthPx
+        val paintChanged = this.fillColor != fillColor ||
+            this.strokeColor != strokeColor ||
+            this.strokeWidthPx != strokeWidthPx
+        if (!geometryChanged && !paintChanged) return false
+
+        this.isOutgoing = isOutgoing
+        this.showTail = showTail
+        this.fillColor = fillColor
+        this.strokeColor = strokeColor
+        this.cornerRadiusPx = cornerRadiusPx
+        this.tailWidthPx = tailWidthPx
+        this.tailHeightPx = tailHeightPx
+        this.strokeWidthPx = strokeWidthPx
+
+        fillPaint.color = fillColor
+        strokePaint.color = strokeColor
+        strokePaint.strokeWidth = strokeWidthPx
+        if (geometryChanged) {
+            cachedWidth = -1
+            cachedHeight = -1
+        }
+        invalidateSelf()
+        return true
+    }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
