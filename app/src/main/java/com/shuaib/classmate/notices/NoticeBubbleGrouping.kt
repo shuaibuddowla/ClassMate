@@ -72,7 +72,7 @@ object NoticeBubbleGrouping {
                     model = input.model,
                     showTail = isLastInGroup,
                     showAvatar = isLastInGroup,
-                    showAuthorHeader = isFirstInGroup,
+                    showAuthorHeader = false,
                     isFirstInGroup = isFirstInGroup
                 )
             }

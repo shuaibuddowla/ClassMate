@@ -30,7 +30,8 @@ object LibraryUploadManager {
         val category: String,
         val createdAt: Long = System.currentTimeMillis(),
         val retryCount: Int = 0,
-        val lastError: String? = null
+        val lastError: String? = null,
+        val failed: Boolean = false
     )
 
     enum class Status {
@@ -64,6 +65,10 @@ object LibraryUploadManager {
     private val _completedEvents = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val completedEvents: SharedFlow<String> = _completedEvents.asSharedFlow()
 
+    private val _queueSignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    internal fun queueSignal(): kotlinx.coroutines.channels.ReceiveChannel<Unit> = _queueSignal
+    internal fun pokeWorker() { _queueSignal.trySend(Unit) }
+
     private const val QUEUE_FILE = "pending_library_uploads/queue.json"
 
     private fun queueFile(context: Context): File {
@@ -94,7 +99,8 @@ object LibraryUploadManager {
                     category = obj.getString("category"),
                     createdAt = obj.optLong("created_at", System.currentTimeMillis()),
                     retryCount = obj.optInt("retry_count", 0),
-                    lastError = if (obj.has("last_error") && !obj.isNull("last_error")) obj.getString("last_error") else null
+                    lastError = if (obj.has("last_error") && !obj.isNull("last_error")) obj.getString("last_error") else null,
+                    failed = obj.optBoolean("failed", false)
                 ))
             }
             list
@@ -120,6 +126,7 @@ object LibraryUploadManager {
                 put("created_at", t.createdAt)
                 put("retry_count", t.retryCount)
                 if (t.lastError != null) put("last_error", t.lastError)
+                put("failed", t.failed)
             })
         }
         file.writeText(arr.toString())
@@ -213,10 +220,58 @@ object LibraryUploadManager {
         _taskProgress.value = _taskProgress.value + (taskId to queuedProg)
 
         LibraryUploadWorker.enqueue(context, immediate = true)
+        pokeWorker()
         return taskId
     }
 
+    private val cancelledIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val pendingRetryIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val activeJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+    private val activeCalls = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CopyOnWriteArrayList<okhttp3.Call>>()
+
+    fun consumeRetryRequested(taskId: String): Boolean = pendingRetryIds.remove(taskId)
+
+    fun registerJob(taskId: String, job: kotlinx.coroutines.Job) {
+        activeJobs[taskId] = job
+        if (taskId in cancelledIds) job.cancel()
+    }
+
+    fun unregisterJob(taskId: String) {
+        activeJobs.remove(taskId)
+    }
+
+    fun registerCall(taskId: String, call: okhttp3.Call) {
+        val list = activeCalls.computeIfAbsent(taskId) { java.util.concurrent.CopyOnWriteArrayList() }
+        list.add(call)
+        if (taskId in cancelledIds) {
+            runCatching { call.cancel() }
+        }
+    }
+
+    fun clearCalls(taskId: String) {
+        activeCalls.remove(taskId)
+    }
+
+    fun isCancelled(taskId: String): Boolean = taskId in cancelledIds
+
+    fun notifyPhase(taskId: String, title: String, label: String, percent: Int = 0) {
+        if (taskId in cancelledIds) return
+        val current = _taskProgress.value[taskId]
+        val prog = Progress(
+            taskId = taskId,
+            title = title,
+            percent = percent.coerceIn(0, 100),
+            uploadedBytes = current?.uploadedBytes ?: 0L,
+            totalBytes = current?.totalBytes ?: 0L,
+            status = Status.UPLOADING,
+            error = label
+        )
+        _uploadState.value = prog
+        _taskProgress.value = _taskProgress.value + (taskId to prog)
+    }
+
     fun notifyProgress(taskId: String, title: String, percent: Int, uploadedBytes: Long, totalBytes: Long) {
+        if (taskId in cancelledIds) return
         val prog = Progress(
             taskId = taskId,
             title = title,
@@ -267,35 +322,69 @@ object LibraryUploadManager {
         _completedEvents.tryEmit(taskId)
     }
 
+    /** Marks a task as failed WITHOUT removing it so the user sees a Telegram-style Retry / Remove bubble. */
     fun failTask(context: Context, taskId: String, error: String?) {
         val task = synchronized(this) {
             val tasks = getPendingTasks(context).toMutableList()
-            val target = tasks.firstOrNull { it.id == taskId }
-            if (target != null) {
-                tasks.remove(target)
+            val idx = tasks.indexOfFirst { it.id == taskId }
+            val target = if (idx >= 0) {
+                val updated = tasks[idx].copy(failed = true, lastError = error)
+                tasks[idx] = updated
                 saveTasks(context, tasks)
-                runCatching { File(target.filePath).delete() }
-            }
+                updated
+            } else null
             target
         }
-        _taskProgress.value = _taskProgress.value - taskId
-        _uploadState.value = Progress(
+        val current = _taskProgress.value[taskId]
+        val failedProg = Progress(
             taskId = taskId,
-            title = task?.title.orEmpty(),
-            percent = 0,
-            uploadedBytes = 0L,
-            totalBytes = 0L,
+            title = task?.title ?: current?.title.orEmpty(),
+            percent = current?.percent ?: 0,
+            uploadedBytes = current?.uploadedBytes ?: 0L,
+            totalBytes = current?.totalBytes ?: 0L,
             status = Status.FAILED,
             error = error
         )
+        _taskProgress.value = _taskProgress.value + (taskId to failedProg)
+        _uploadState.value = failedProg
+    }
+
+    /** Retries a failed Course Material upload in place without re-picking the file. */
+    fun retryTask(context: Context, taskId: String) {
+        cancelledIds.remove(taskId)
+        pendingRetryIds.add(taskId)
+        val task = synchronized(this) {
+            val tasks = getPendingTasks(context).toMutableList()
+            val idx = tasks.indexOfFirst { it.id == taskId }
+            if (idx < 0) return
+            val updated = tasks[idx].copy(failed = false, retryCount = 0, lastError = null)
+            tasks[idx] = updated
+            saveTasks(context, tasks)
+            updated
+        }
+        val queuedProg = Progress(
+            taskId = taskId,
+            title = task.title,
+            percent = 0,
+            uploadedBytes = 0L,
+            totalBytes = task.sizeBytes,
+            status = Status.QUEUED
+        )
+        _taskProgress.value = _taskProgress.value + (taskId to queuedProg)
+        _uploadState.value = queuedProg
+        LibraryUploadWorker.enqueue(context, immediate = true)
+        pokeWorker()
     }
 
     fun clearState() {
         _uploadState.value = null
     }
 
-    /** Cancels a queued or active Course Material upload immediately and removes its optimistic bubble. */
+    /** Cancels a queued or active Course Material upload immediately, aborts its HTTP call & coroutine, removes its bubble, and leaves sibling uploads untouched. */
     fun cancelTask(context: Context, taskId: String) {
+        cancelledIds.add(taskId)
+        activeCalls.remove(taskId)?.forEach { call -> runCatching { call.cancel() } }
+        activeJobs.remove(taskId)?.cancel()
         synchronized(this) {
             val tasks = getPendingTasks(context).toMutableList()
             val target = tasks.firstOrNull { it.id == taskId }
@@ -309,5 +398,6 @@ object LibraryUploadManager {
         if (_uploadState.value?.taskId == taskId) {
             _uploadState.value = null
         }
+        pokeWorker()
     }
 }

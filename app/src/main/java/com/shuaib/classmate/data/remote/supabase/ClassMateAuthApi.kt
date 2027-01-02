@@ -240,15 +240,22 @@ object ClassMateAuthApi {
         mimeType: String,
         size: Long,
         category: String,
+        onCallCreated: ((okhttp3.Call) -> Unit)? = null,
+        onResourceStarted: ((resourceId: String) -> Unit)? = null,
+        onPhaseChanged: ((phase: String) -> Unit)? = null,
         onProgress: ((uploadedBytes: Long, totalBytes: Long) -> Unit)? = null
     ): String = withContext(Dispatchers.IO) {
         require(size in 1..500_000_000L) { "File must be between 1 byte and 500 MB" }
+        onPhaseChanged?.invoke("Preparing…")
         val start = JSONObject(request("POST", "/functions/v1/upload-classmate-resource",
             JSONObject().put("action", "start").put("batch_id", batchId)
                 .put("semester_course_id", semesterCourseId ?: JSONObject.NULL)
                 .put("title", title).put("file_type", mimeType.substringAfter('/'))
                 .put("mime_type", mimeType).put("size_bytes", size).put("category", category)))
+        val resourceId = start.getString("resource_id")
+        onResourceStarted?.invoke(resourceId)
         val uploadUrl = start.getString("upload_url")
+        lateinit var call: okhttp3.Call
         val body = object : okhttp3.RequestBody() {
             override fun contentType() = mimeType.toMediaType()
             override fun contentLength() = size
@@ -263,6 +270,7 @@ object ClassMateAuthApi {
                     var uploaded = 0L
                     var read: Int
                     while (inStream.read(buffer).also { read = it } != -1) {
+                        if (call.isCanceled()) throw IOException("Upload cancelled")
                         sink.write(buffer, 0, read)
                         uploaded += read
                         onProgress?.invoke(uploaded, size)
@@ -271,13 +279,24 @@ object ClassMateAuthApi {
                 }
             }
         }
-        uploadHttp.newCall(Request.Builder().url(uploadUrl).put(body).build()).execute().use {
+        call = uploadHttp.newCall(Request.Builder().url(uploadUrl).put(body).build())
+        onCallCreated?.invoke(call)
+        call.execute().use {
             if (!it.isSuccessful) throw IOException("R2 upload failed: HTTP ${it.code}")
         }
+        onPhaseChanged?.invoke("Finishing…")
         val finish = JSONObject(request("POST", "/functions/v1/upload-classmate-resource",
             JSONObject().put("action", "finish")
-                .put("resource_id", start.getString("resource_id"))))
+                .put("resource_id", resourceId)))
         finish.getString("resource_id")
+    }
+
+    /** Best-effort cleanup of a cancelled/failed pending R2 resource upload. */
+    suspend fun abortResourceUpload(resourceId: String) = withContext(Dispatchers.IO) {
+        runCatching {
+            request("POST", "/functions/v1/upload-classmate-resource",
+                JSONObject().put("action", "abort").put("resource_id", resourceId))
+        }
     }
 
     suspend fun uploadResource(
@@ -434,11 +453,13 @@ object ClassMateAuthApi {
         stagedFile: java.io.File,
         uploadUrl: String,
         mimeType: String,
+        onCallCreated: ((okhttp3.Call) -> Unit)? = null,
         onProgress: (Int) -> Unit = {}
     ) = withContext(Dispatchers.IO) {
         val resolvedSize = stagedFile.length()
         require(resolvedSize in 1L..104_857_600L) { "File must be between 1 byte and 100 MB." }
         var lastPct = -1
+        lateinit var call: okhttp3.Call
         val body = object : okhttp3.RequestBody() {
             override fun contentType() = runCatching { mimeType.toMediaType() }.getOrElse { "application/octet-stream".toMediaType() }
             override fun contentLength() = resolvedSize
@@ -447,6 +468,7 @@ object ClassMateAuthApi {
                     val buffer = ByteArray(64 * 1024)
                     var sent = 0L
                     while (true) {
+                        if (call.isCanceled()) throw IOException("Upload cancelled")
                         val count = input.read(buffer)
                         if (count < 0) break
                         sink.write(buffer, 0, count)
@@ -466,7 +488,9 @@ object ClassMateAuthApi {
             .header("Content-Type", mimeType)
             .put(body)
             .build()
-        uploadHttp.newCall(request).execute().use { response ->
+        call = uploadHttp.newCall(request)
+        onCallCreated?.invoke(call)
+        call.execute().use { response ->
             if (!response.isSuccessful) {
                 val errText = response.body?.string().orEmpty()
                 val detail = Regex("<Message>(.*?)</Message>").find(errText)?.groupValues?.getOrNull(1)

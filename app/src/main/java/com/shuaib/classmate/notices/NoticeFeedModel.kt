@@ -108,6 +108,7 @@ data class NoticePresentationModel(
     val isExpanded: Boolean,
     val isHighlighted: Boolean = false,
     val isUploading: Boolean = false,
+    val isUploadFailed: Boolean = false,
     val uploadProgressPct: Int = 0,
     val uploadStatusLabel: String? = null,
     val poll: PollPresentationModel?,

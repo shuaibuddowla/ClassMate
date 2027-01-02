@@ -393,6 +393,40 @@ Deno.serve(request => withWebCors(request, async (request) => {
     return Response.json({ resource_id: resource.id, status: "active" });
   }
 
+  if (body.action === "abort" && typeof body.resource_id === "string") {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.resource_id)) {
+      return new Response("Invalid resource ID", { status: 400 });
+    }
+    const { data: resource } = await admin.from("file_metadata")
+      .select("id,r2_object_key,uploaded_by,status")
+      .eq("id", body.resource_id).maybeSingle();
+    if (!resource || resource.status !== "pending") {
+      return Response.json({ resource_id: body.resource_id, status: "ignored" });
+    }
+    if (resource.uploaded_by !== userId) {
+      return new Response("Forbidden", { status: 403 });
+    }
+    if (resource.r2_object_key && !resource.r2_object_key.startsWith("link")) {
+      try {
+        const target = resolveBucketTarget(resource.r2_object_key);
+        const signedDeleteUrl = await getSignedUrl(
+          target.s3,
+          new DeleteObjectCommand({ Bucket: target.bucket, Key: target.key }),
+          { expiresIn: 60 }
+        );
+        await fetch(signedDeleteUrl, { method: "DELETE" });
+      } catch {
+        // Best-effort cleanup of orphaned pending R2 object
+      }
+    }
+    await admin.from("file_metadata")
+      .delete()
+      .eq("id", resource.id)
+      .eq("status", "pending")
+      .eq("uploaded_by", userId);
+    return Response.json({ resource_id: resource.id, status: "aborted" });
+  }
+
   if (body.action === "delete" && typeof body.resource_id === "string") {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.resource_id)) {
       return new Response("Invalid resource ID", { status: 400 });

@@ -171,8 +171,8 @@ class NoticeHeaderFogView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         if (width <= 0 || height <= 0) return
         val dark = isDarkMode()
-        // Automatically matches the active app theme canvas & floating bottom bar fade (zero mismatch)
-        val base = com.shuaib.classmate.utils.ThemeColors.bg(context)
+        // Automatically matches the locked Notices wallpaper palette (independent of app theme)
+        val base = com.shuaib.classmate.utils.ThemeColors.noticeWallpaperBaseColor(context)
 
         if (cachedHeight != height || cachedBaseColor != base) {
             cachedHeight = height

@@ -6,12 +6,14 @@ import androidx.core.app.NotificationCompat
 import androidx.work.*
 import com.shuaib.classmate.R
 import com.shuaib.classmate.data.remote.supabase.ClassMateAuthApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -22,10 +24,10 @@ class LibraryUploadWorker(
 
     private val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    override suspend fun doWork(): Result = coroutineScope {
+    override suspend fun doWork(): Result = supervisorScope {
         val tasks = LibraryUploadManager.getPendingTasks(applicationContext)
         if (tasks.isEmpty()) {
-            return@coroutineScope Result.success()
+            return@supervisorScope Result.success()
         }
 
         try {
@@ -35,49 +37,107 @@ class LibraryUploadWorker(
             }
         } catch (_: Exception) {}
 
-        // Telegram-style concurrent upload queue (up to 3 simultaneous uploads instead of 1-by-1!)
+        // Telegram-style isolated concurrent upload scheduler (up to 3 simultaneous uploads).
+        // Each task runs inside its own supervised launch job with its own OkHttp Call handles:
+        //  - Cancelling task A aborts ONLY task A's socket & coroutine; sibling tasks keep streaming.
+        //  - Adding task C while A & B are running wakes the scheduler immediately via queueSignal.
         val hasTransientError = AtomicBoolean(false)
         val sem = Semaphore(3)
+        val attemptedInThisRun = ConcurrentHashMap.newKeySet<String>()
+        val activeJobsMap = ConcurrentHashMap<String, Job>()
+        val signal = LibraryUploadManager.queueSignal()
 
-        tasks.map { task ->
-            async {
-                sem.withPermit {
-                    val file = File(task.filePath)
-                    if (!file.exists()) {
-                        LibraryUploadManager.failTask(applicationContext, task.id, "Local file no longer exists")
-                        return@withPermit
-                    }
+        while (true) {
+            val allPending = LibraryUploadManager.getPendingTasks(applicationContext)
+            allPending.forEach { t ->
+                if (LibraryUploadManager.consumeRetryRequested(t.id)) {
+                    attemptedInThisRun.remove(t.id)
+                }
+            }
+            val batch = allPending
+                .filter { it.id !in attemptedInThisRun && !it.failed && !LibraryUploadManager.isCancelled(it.id) }
 
-                    val notifId = (task.id.hashCode() and 0x7FFFFFFF)
-                    showProgressNotification(notifId, task.title, 0, 0, task.sizeBytes)
-
+            for (task in batch) {
+                attemptedInThisRun.add(task.id)
+                val notifId = (task.id.hashCode() and 0x7FFFFFFF)
+                val job = launch {
+                    var startedResourceId: String? = null
                     try {
-                        var lastProgressUpdate = 0L
+                        sem.withPermit {
+                            if (LibraryUploadManager.isCancelled(task.id)) return@withPermit
+                            val file = File(task.filePath)
+                            if (!file.exists()) {
+                                LibraryUploadManager.failTask(applicationContext, task.id, "Local file no longer exists")
+                                return@withPermit
+                            }
 
-                        ClassMateAuthApi.uploadResource(
-                            resolver = null,
-                            uri = null,
-                            localFile = file,
-                            batchId = task.batchId,
-                            semesterCourseId = task.courseId,
-                            title = task.title,
-                            mimeType = task.mimeType,
-                            size = task.sizeBytes,
-                            category = task.category,
-                            onProgress = { uploaded, total ->
-                                val percent = if (total > 0) ((uploaded * 100) / total).toInt().coerceIn(0, 100) else 0
-                                val now = System.currentTimeMillis()
-                                if (now - lastProgressUpdate > 250 || percent == 100) {
-                                    lastProgressUpdate = now
-                                    LibraryUploadManager.notifyProgress(task.id, task.title, percent, uploaded, total)
-                                    showProgressNotification(notifId, task.title, percent, uploaded, total)
+                            showProgressNotification(notifId, task.title, 0, 0, task.sizeBytes)
+
+                            var lastProgressUpdate = 0L
+
+                            ClassMateAuthApi.uploadResource(
+                                resolver = null,
+                                uri = null,
+                                localFile = file,
+                                batchId = task.batchId,
+                                semesterCourseId = task.courseId,
+                                title = task.title,
+                                mimeType = task.mimeType,
+                                size = task.sizeBytes,
+                                category = task.category,
+                                onCallCreated = { call ->
+                                    LibraryUploadManager.registerCall(task.id, call)
+                                },
+                                onResourceStarted = { resId ->
+                                    startedResourceId = resId
+                                },
+                                onPhaseChanged = { phase ->
+                                    val pct = if (phase == "Finishing…") 100 else 0
+                                    LibraryUploadManager.notifyPhase(task.id, task.title, phase, pct)
+                                },
+                                onProgress = { uploaded, total ->
+                                    if (LibraryUploadManager.isCancelled(task.id)) {
+                                        throw CancellationException("Upload cancelled by user")
+                                    }
+                                    val percent = if (total > 0) ((uploaded * 100) / total).toInt().coerceIn(0, 100) else 0
+                                    val now = System.currentTimeMillis()
+                                    if (now - lastProgressUpdate > 250 || percent == 100) {
+                                        lastProgressUpdate = now
+                                        LibraryUploadManager.notifyProgress(task.id, task.title, percent, uploaded, total)
+                                        showProgressNotification(notifId, task.title, percent, uploaded, total)
+                                    }
+                                }
+                            )
+
+                            if (LibraryUploadManager.isCancelled(task.id)) {
+                                startedResourceId?.let { resId ->
+                                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                        ClassMateAuthApi.abortResourceUpload(resId)
+                                    }
+                                }
+                                notificationManager.cancel(notifId)
+                                return@withPermit
+                            }
+                            LibraryUploadManager.completeTask(applicationContext, task.id)
+                            showCompletedNotification(notifId, task.title)
+                        }
+                    } catch (_: CancellationException) {
+                        startedResourceId?.let { resId ->
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                ClassMateAuthApi.abortResourceUpload(resId)
+                            }
+                        }
+                        notificationManager.cancel(notifId)
+                    } catch (e: Throwable) {
+                        if (LibraryUploadManager.isCancelled(task.id)) {
+                            startedResourceId?.let { resId ->
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                    ClassMateAuthApi.abortResourceUpload(resId)
                                 }
                             }
-                        )
-
-                        LibraryUploadManager.completeTask(applicationContext, task.id)
-                        showCompletedNotification(notifId, task.title)
-                    } catch (e: Throwable) {
+                            notificationManager.cancel(notifId)
+                            return@launch
+                        }
                         val msg = e.message ?: "Upload failed"
                         if (isFatalError(e)) {
                             LibraryUploadManager.failTask(applicationContext, task.id, msg)
@@ -94,10 +154,29 @@ class LibraryUploadWorker(
                                 showWaitingNotification(notifId, task.title)
                             }
                         }
+                    } finally {
+                        LibraryUploadManager.clearCalls(task.id)
+                        LibraryUploadManager.unregisterJob(task.id)
                     }
                 }
+                activeJobsMap[task.id] = job
+                LibraryUploadManager.registerJob(task.id, job)
+                job.invokeOnCompletion {
+                    activeJobsMap.remove(task.id)
+                    LibraryUploadManager.pokeWorker()
+                }
             }
-        }.awaitAll()
+
+            if (activeJobsMap.isEmpty()) {
+                val morePending = LibraryUploadManager.getPendingTasks(applicationContext)
+                    .any { it.id !in attemptedInThisRun && !it.failed && !LibraryUploadManager.isCancelled(it.id) }
+                if (!morePending) break
+                continue
+            }
+
+            // Sleep until any task finishes/cancels or a new task is enqueued
+            signal.receive()
+        }
 
         if (hasTransientError.get()) Result.retry() else Result.success()
     }
@@ -187,7 +266,7 @@ class LibraryUploadWorker(
 
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 UNIQUE_WORK_NAME,
-                if (immediate) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+                ExistingWorkPolicy.KEEP,
                 request
             )
         }

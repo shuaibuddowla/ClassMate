@@ -59,6 +59,7 @@ interface NoticeCardCallbacks {
     fun onDeleteClick(model: NoticePresentationModel) {}
     fun onReminderClick(model: NoticePresentationModel, anchor: View) {}
     fun onCancelUploadClick(model: NoticePresentationModel) {}
+    fun onRetryUploadClick(model: NoticePresentationModel) {}
 }
 
 class NoticeModernViewHolder(
@@ -397,32 +398,8 @@ class NoticeModernViewHolder(
             Glide.with(itemView).clear(ivWaSenderAvatar)
             waSenderAvatarContainer.visibility = View.INVISIBLE
 
-            // Receiver author header inside top of first bubble in same-day sender group
-            if (showAuthorHeader && model.authorName.isNotBlank()) {
-                waAuthorHeaderRow.visibility = View.VISIBLE
-                val isDark = com.shuaib.classmate.utils.ThemeColors.isDark(context)
-                val palette = if (isDark) SENDER_NAME_COLORS_DARK else SENDER_NAME_COLORS_LIGHT
-                val colorKey = model.authorId.ifBlank { model.authorName }
-                val nameColor = palette[kotlin.math.abs(colorKey.hashCode()) % palette.size]
-                tvWaAuthorName.text = model.authorName
-                tvWaAuthorName.setTextColor(nameColor)
-                tvWaAuthorName.maxWidth = (maxBubbleTextWidth * 0.75f).toInt()
-
-                val roleLabel = when {
-                    model.authorRole.equals("teacher", ignoreCase = true) -> "· Teacher"
-                    model.authorRole.equals("admin", ignoreCase = true) -> "· Admin"
-                    model.authorIsCr -> "· CR"
-                    else -> ""
-                }
-                if (roleLabel.isNotBlank()) {
-                    tvWaAuthorRole.text = roleLabel
-                    tvWaAuthorRole.visibility = View.VISIBLE
-                } else {
-                    tvWaAuthorRole.visibility = View.GONE
-                }
-            } else {
-                waAuthorHeaderRow.visibility = View.GONE
-            }
+            // Colored first-notice-of-day header removed for clean uniform chat bubbles
+            waAuthorHeaderRow.visibility = View.GONE
         }
         waBubbleRow.layoutParams = rowLp
 
@@ -1114,8 +1091,41 @@ class NoticeModernViewHolder(
             extraFilesContainer?.visibility = View.GONE
         }
 
-        // Metadata (WhatsApp short time + clickable Eye Icon & Seen Count + Outgoing Check Ticks OR live upload %)
-        if (model.isUploading) {
+        // Metadata (WhatsApp short time + clickable Eye Icon & Seen Count + Outgoing Check Ticks OR live upload % / Retry)
+        if (model.isUploadFailed) {
+            noticeCardSurface.alpha = 0.94f
+            val errColor = android.graphics.Color.parseColor("#DC2626")
+            tvMeta.text = "Failed · Tap to retry"
+            tvMeta.setTextColor(errColor)
+            tvPinnedBadge.visibility = View.GONE
+            ivWaTicks.visibility = View.GONE
+            waSeenCluster.visibility = View.GONE
+            noticeCardSurface.setOnClickListener { callbacks.onRetryUploadClick(model) }
+            if (fileAttachmentContainer.visibility == View.VISIBLE) {
+                tvFileSize.text = "Failed · Tap to retry"
+                tvFileSize.setTextColor(errColor)
+                pbFileDownload.visibility = View.GONE
+                btnOpenFile.visibility = View.INVISIBLE
+                radialFileProgress?.let { ring ->
+                    ring.visibility = View.VISIBLE
+                    ring.isClickable = true
+                    ring.isFocusable = true
+                    ring.bringToFront()
+                    ring.progress = 0
+                    ring.showCancelCross = true
+                    ring.setOnClickListener { callbacks.onCancelUploadClick(model) }
+                }
+                fileAttachmentContainer.isClickable = true
+                fileAttachmentContainer.isEnabled = true
+                fileAttachmentContainer.setOnClickListener { callbacks.onRetryUploadClick(model) }
+                btnOpenFile.setOnClickListener { callbacks.onCancelUploadClick(model) }
+            }
+        } else if (model.isUploading) {
+            val normalMetaColor = ContextCompat.getColor(context, R.color.wa_time_text)
+            tvMeta.setTextColor(normalMetaColor)
+            tvFileSize.setTextColor(normalMetaColor)
+            noticeCardSurface.setOnClickListener(null)
+            noticeCardSurface.isClickable = false
             noticeCardSurface.alpha = 0.88f
             tvMeta.text = model.uploadStatusLabel?.takeIf { it.isNotBlank() }
                 ?: if (model.uploadProgressPct in 1..99) "Uploading ${model.uploadProgressPct}%" else "Sending…"
@@ -1128,16 +1138,26 @@ class NoticeModernViewHolder(
                 pbFileDownload.visibility = View.GONE
                 radialFileProgress?.let { ring ->
                     ring.visibility = View.VISIBLE
+                    ring.isClickable = true
+                    ring.isFocusable = true
+                    ring.bringToFront()
                     ring.progress = model.uploadProgressPct
                     ring.showCancelCross = true
                     ring.setOnClickListener { callbacks.onCancelUploadClick(model) }
                 } ?: run {
                     pbFileDownload.visibility = View.VISIBLE
                 }
+                fileAttachmentContainer.isClickable = true
                 fileAttachmentContainer.isEnabled = true
                 fileAttachmentContainer.setOnClickListener { callbacks.onCancelUploadClick(model) }
+                btnOpenFile.setOnClickListener { callbacks.onCancelUploadClick(model) }
             }
         } else {
+            val normalMetaColor = ContextCompat.getColor(context, R.color.wa_time_text)
+            tvMeta.setTextColor(normalMetaColor)
+            tvFileSize.setTextColor(normalMetaColor)
+            noticeCardSurface.setOnClickListener(null)
+            noticeCardSurface.isClickable = false
             radialFileProgress?.visibility = View.GONE
             radialFileProgress?.setOnClickListener(null)
             noticeCardSurface.alpha = 1.0f

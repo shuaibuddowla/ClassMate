@@ -199,6 +199,8 @@ class ClassMateAuthActivity : AppCompatActivity() {
         com.shuaib.classmate.ui.ClassMateTab.SETTINGS
     )
 
+    var showWhatsNewSheet by androidx.compose.runtime.mutableStateOf(false)
+
     val composeTabOrderState = androidx.compose.runtime.mutableStateListOf<com.shuaib.classmate.ui.ClassMateTab>().apply {
         addAll(defaultBottomNavTabs)
     }
@@ -3920,6 +3922,26 @@ class ClassMateAuthActivity : AppCompatActivity() {
             }
 
 
+
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            val prefs = AppPreferences(this@ClassMateAuthActivity)
+            val currentVer = com.shuaib.classmate.BuildConfig.VERSION_CODE.toLong()
+            if (prefs.lastSeenWhatsNewVersion() < currentVer) {
+                showWhatsNewSheet = true
+            }
+        }
+
+        if (showWhatsNewSheet) {
+            com.shuaib.classmate.ui.WhatsNewBottomSheet(
+                versionName = com.shuaib.classmate.BuildConfig.VERSION_NAME,
+                onDismiss = {
+                    showWhatsNewSheet = false
+                    AppPreferences(this@ClassMateAuthActivity)
+                        .setLastSeenWhatsNewVersion(com.shuaib.classmate.BuildConfig.VERSION_CODE.toLong())
+                },
+                isDark = AppPreferences(this@ClassMateAuthActivity).isAppInDarkMode(this@ClassMateAuthActivity)
+            )
+        }
 
         androidx.compose.runtime.LaunchedEffect(selectedBatchId) {
             if (selectedBatchId.isNotBlank()) {

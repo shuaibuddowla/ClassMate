@@ -45,7 +45,8 @@ object NoticeUploadManager {
         val aiEnriched: Boolean = false,
         val createdAt: Long = System.currentTimeMillis(),
         val retryCount: Int = 0,
-        val lastError: String? = null
+        val lastError: String? = null,
+        val failed: Boolean = false
     )
 
     data class StatusUpdate(
@@ -69,7 +70,35 @@ object NoticeUploadManager {
     private val _taskProgress = MutableStateFlow<Map<String, LiveTaskProgress>>(emptyMap())
     val taskProgress: StateFlow<Map<String, LiveTaskProgress>> = _taskProgress.asStateFlow()
 
+    private val cancelledIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val activeJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+    private val activeCalls = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.CopyOnWriteArrayList<okhttp3.Call>>()
+
+    fun registerJob(taskId: String, job: kotlinx.coroutines.Job) {
+        activeJobs[taskId] = job
+        if (taskId in cancelledIds) job.cancel()
+    }
+
+    fun unregisterJob(taskId: String) {
+        activeJobs.remove(taskId)
+    }
+
+    fun registerCall(taskId: String, call: okhttp3.Call) {
+        val list = activeCalls.computeIfAbsent(taskId) { java.util.concurrent.CopyOnWriteArrayList() }
+        list.add(call)
+        if (taskId in cancelledIds) {
+            runCatching { call.cancel() }
+        }
+    }
+
+    fun clearCalls(taskId: String) {
+        activeCalls.remove(taskId)
+    }
+
+    fun isCancelled(taskId: String): Boolean = taskId in cancelledIds
+
     fun setTaskProgress(taskId: String, pct: Int, label: String, waiting: Boolean = false) {
+        if (taskId in cancelledIds) return
         _taskProgress.value = _taskProgress.value + (taskId to LiveTaskProgress(pct.coerceIn(0, 100), label, waiting))
     }
 
@@ -164,7 +193,8 @@ object NoticeUploadManager {
                             aiEnriched = obj.optBoolean("ai_enriched", false),
                             createdAt = obj.optLong("created_at", System.currentTimeMillis()),
                             retryCount = obj.optInt("retry_count", 0),
-                            lastError = obj.optCleanString("last_error")
+                            lastError = obj.optCleanString("last_error"),
+                            failed = obj.optBoolean("failed", false)
                         )
                     )
                 }
@@ -205,6 +235,7 @@ object NoticeUploadManager {
                     .put("created_at", t.createdAt)
                     .put("retry_count", t.retryCount)
                     .put("last_error", t.lastError ?: JSONObject.NULL)
+                    .put("failed", t.failed)
             )
         }
         queueFile(context).writeText(arr.toString())
@@ -273,14 +304,34 @@ object NoticeUploadManager {
         filesToDelete.forEach { path -> runCatching { File(path).delete() } }
     }
 
+    /** Marks a notice upload as failed WITHOUT removing it so the user sees a Retry / Remove bubble. */
     @Synchronized
-    fun failTask(context: Context, taskId: String) {
-        completeTask(context, taskId)
+    fun failTask(context: Context, taskId: String, error: String? = null) {
+        val tasks = getPendingTasks(context).map { t ->
+            if (t.id != taskId) t else t.copy(failed = true, lastError = error ?: t.lastError ?: "Upload failed")
+        }
+        saveTasks(context, tasks)
+        setTaskProgress(taskId, 0, "Failed · Tap to retry", waiting = false)
     }
 
-    /** Cancels an active or queued notice upload immediately and removes its optimistic bubble. */
+    /** Retries a failed notice upload without losing staged files or caption. */
+    @Synchronized
+    fun retryTask(context: Context, taskId: String) {
+        cancelledIds.remove(taskId)
+        val tasks = getPendingTasks(context).map { t ->
+            if (t.id != taskId) t else t.copy(failed = false, retryCount = 0, lastError = null)
+        }
+        saveTasks(context, tasks)
+        setTaskProgress(taskId, 0, "Preparing…", waiting = false)
+        NoticeUploadWorker.enqueue(context)
+    }
+
+    /** Cancels an active or queued notice upload immediately, aborts its HTTP calls & coroutine, and removes its bubble. */
     @Synchronized
     fun cancelTask(context: Context, taskId: String) {
+        cancelledIds.add(taskId)
+        activeCalls.remove(taskId)?.forEach { call -> runCatching { call.cancel() } }
+        activeJobs.remove(taskId)?.cancel()
         completeTask(context, taskId)
     }
 

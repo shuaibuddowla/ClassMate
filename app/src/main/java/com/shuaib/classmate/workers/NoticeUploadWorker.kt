@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.shuaib.classmate.data.remote.supabase.ClassMateAuthApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -53,37 +54,67 @@ class NoticeUploadWorker(
         } catch (_: Exception) {}
 
         var hasTransientError = false
+        val attemptedInThisRun = mutableSetOf<String>()
 
-        for (task in initialTasks) {
-            val remainingCount = NoticeUploadManager.getPendingTasks(applicationContext).size
-            try {
-                processTask(task, remainingCount)
-                NoticeUploadManager.completeTask(applicationContext, task.id)
-            } catch (e: Throwable) {
-                android.util.Log.e("NoticeUpload", "Task ${task.id} failed: ${e.javaClass.simpleName}: ${e.message}", e)
-                if (isFatalError(e)) {
-                    NoticeUploadManager.failTask(applicationContext, task.id)
-                } else {
-                    val retries = NoticeUploadManager.recordRetry(applicationContext, task.id, e.message)
-                    if (retries >= 6) {
-                        NoticeUploadManager.failTask(applicationContext, task.id)
+        while (true) {
+            val batch = NoticeUploadManager.getPendingTasks(applicationContext)
+                .filter { it.id !in attemptedInThisRun && !it.failed }
+            if (batch.isEmpty()) break
+
+            for (task in batch) {
+                attemptedInThisRun.add(task.id)
+                if (NoticeUploadManager.isCancelled(task.id)) continue
+                val remainingCount = NoticeUploadManager.getPendingTasks(applicationContext)
+                    .count { !it.failed }
+                try {
+                    coroutineScope {
+                        val taskJob = async {
+                            processTask(task, remainingCount)
+                        }
+                        NoticeUploadManager.registerJob(task.id, taskJob)
+                        try {
+                            taskJob.await()
+                        } finally {
+                            NoticeUploadManager.clearCalls(task.id)
+                            NoticeUploadManager.unregisterJob(task.id)
+                        }
+                    }
+                    if (!NoticeUploadManager.isCancelled(task.id)) {
+                        NoticeUploadManager.completeTask(applicationContext, task.id)
+                    }
+                } catch (_: CancellationException) {
+                    android.util.Log.d("NoticeUpload", "Task ${task.id} cancelled by user")
+                } catch (e: Throwable) {
+                    if (NoticeUploadManager.isCancelled(task.id)) {
+                        android.util.Log.d("NoticeUpload", "Task ${task.id} cancelled by user")
+                        continue
+                    }
+                    android.util.Log.e("NoticeUpload", "Task ${task.id} failed: ${e.javaClass.simpleName}: ${e.message}", e)
+                    if (isFatalError(e)) {
+                        NoticeUploadManager.failTask(applicationContext, task.id, e.message)
                     } else {
-                        hasTransientError = true
-                        val online = NoticeUploadManager.isOnline(applicationContext)
-                        val waitLabel = if (online) "Retrying…" else "Waiting for internet"
-                        NoticeUploadManager.setTaskProgress(task.id, 0, waitLabel, waiting = !online)
-                        NoticeUploadManager.setStatus(
-                            activeCount = remainingCount,
-                            message = if (online) "Upload failed, retrying…" else "Waiting for internet to post notice…",
-                            waiting = !online
-                        )
-                        if (!online) break
+                        val retries = NoticeUploadManager.recordRetry(applicationContext, task.id, e.message)
+                        if (retries >= 6) {
+                            NoticeUploadManager.failTask(applicationContext, task.id, e.message)
+                        } else {
+                            hasTransientError = true
+                            val online = NoticeUploadManager.isOnline(applicationContext)
+                            val waitLabel = if (online) "Retrying…" else "Waiting for internet"
+                            NoticeUploadManager.setTaskProgress(task.id, 0, waitLabel, waiting = !online)
+                            NoticeUploadManager.setStatus(
+                                activeCount = remainingCount,
+                                message = if (online) "Upload failed, retrying…" else "Waiting for internet to post notice…",
+                                waiting = !online
+                            )
+                            if (!online) break
+                        }
                     }
                 }
             }
+            if (!NoticeUploadManager.isOnline(applicationContext)) break
         }
 
-        val left = NoticeUploadManager.getPendingTasks(applicationContext).size
+        val left = NoticeUploadManager.getPendingTasks(applicationContext).count { !it.failed }
         if (left == 0) {
             NoticeUploadManager.setStatus(0, "")
         }
@@ -115,6 +146,7 @@ class NoticeUploadWorker(
         }
 
         // Phase 1: Upload any pending attachments (batch prepare ONCE + up to 3 concurrent PUTs)
+        if (NoticeUploadManager.isCancelled(task.id)) return@coroutineScope
         val pendingAtts = task.attachments.filter { it.uploadedStorageKey.isNullOrBlank() }
         if (committedId == null && pendingAtts.isNotEmpty()) {
             val missing = pendingAtts.firstOrNull { !File(it.localPath).exists() }
@@ -150,6 +182,9 @@ class NoticeUploadWorker(
             pendingAtts.mapIndexed { idx, att ->
                 async {
                     sem.withPermit {
+                        if (NoticeUploadManager.isCancelled(task.id)) {
+                            throw CancellationException("Upload cancelled by user")
+                        }
                         val slot = preparedItems.getJSONObject(idx)
                         val storageKey = slot.getString("storage_key")
                         val uploadUrl = slot.getString("upload_url")
@@ -161,14 +196,24 @@ class NoticeUploadWorker(
                         ClassMateAuthApi.uploadPreparedNoticeAttachment(
                             stagedFile = file,
                             uploadUrl = uploadUrl,
-                            mimeType = resolvedMime
+                            mimeType = resolvedMime,
+                            onCallCreated = { call ->
+                                NoticeUploadManager.registerCall(task.id, call)
+                            }
                         ) { pct ->
+                            if (NoticeUploadManager.isCancelled(task.id)) {
+                                throw CancellationException("Upload cancelled by user")
+                            }
                             progressMap[att.id] = pct
                             val avg = (progressMap.values.sum() / totalAtts).coerceIn(0, 100)
                             val label = if (totalAtts == 1) "Uploading ${att.fileName} $pct%"
                             else "Uploading $totalAtts attachments… $avg%"
                             NoticeUploadManager.setTaskProgress(task.id, avg, "Uploading $avg%")
                             NoticeUploadManager.setStatus(remainingCount, label)
+                        }
+
+                        if (NoticeUploadManager.isCancelled(task.id)) {
+                            throw CancellationException("Upload cancelled by user")
                         }
 
                         NoticeUploadManager.updateAttachmentUploaded(
@@ -209,6 +254,7 @@ class NoticeUploadWorker(
         }
 
         // Phase 2: Commit notice immediately (use AI result ONLY if already done; never stall posting!)
+        if (NoticeUploadManager.isCancelled(task.id)) return@coroutineScope
         var mergedAiIntoInitialPost = false
         if (committedId == null) {
             val aiReady = if (aiDeferred != null && aiDeferred.isCompleted) aiDeferred.await() else null
@@ -264,7 +310,7 @@ class NoticeUploadWorker(
         }
 
         // Phase 3: Give ClassMate AI FULL time to finish and silently enrich title & formatting (no duplicate push)
-        if (!mergedAiIntoInitialPost && aiDeferred != null && !committedId.isNullOrBlank()) {
+        if (!NoticeUploadManager.isCancelled(task.id) && !mergedAiIntoInitialPost && aiDeferred != null && !committedId.isNullOrBlank()) {
             val aiResult = aiDeferred.await()
             val aiTitle = aiResult?.first?.takeIf { it.isNotBlank() }
             val aiBody = aiResult?.second?.takeIf { it.isNotBlank() }
@@ -320,7 +366,7 @@ class NoticeUploadWorker(
                 .build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 UNIQUE_WORK_NAME,
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.KEEP,
                 request
             )
         }

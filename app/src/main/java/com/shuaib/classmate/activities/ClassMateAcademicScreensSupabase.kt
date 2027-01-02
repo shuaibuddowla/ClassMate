@@ -6286,7 +6286,7 @@ internal class ClassMateAcademicScreensSupabase(
                 root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
                     val adp = rv.adapter as? com.shuaib.classmate.notices.NoticeFeedAdapter ?: return@let
                     val anyChanged = adp.currentList.any { row ->
-                        row is com.shuaib.classmate.notices.NoticeFeedRow.NoticeCard && row.model.isUploading
+                        row is com.shuaib.classmate.notices.NoticeFeedRow.NoticeCard && (row.model.isUploading || row.model.isUploadFailed)
                     }
                     if (anyChanged) renderNoticeFeed(root)
                 }
@@ -6303,7 +6303,7 @@ internal class ClassMateAcademicScreensSupabase(
                 root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
                     val adp = rv.adapter as? com.shuaib.classmate.notices.NoticeFeedAdapter ?: return@let
                     val anyChanged = adp.currentList.any { row ->
-                        row is com.shuaib.classmate.notices.NoticeFeedRow.NoticeCard && row.model.isUploading
+                        row is com.shuaib.classmate.notices.NoticeFeedRow.NoticeCard && (row.model.isUploading || row.model.isUploadFailed)
                     }
                     if (anyChanged) renderNoticeFeed(root)
                 }
@@ -6961,15 +6961,17 @@ internal class ClassMateAcademicScreensSupabase(
         val list = root.v<RecyclerView>(R.id.rvNotices)
         list.visibility = if (isShimmering && filtered.isEmpty()) View.GONE else View.VISIBLE
 
-        list.setItemViewCacheSize(24)
-        list.recycledViewPool.setMaxRecycledViews(NoticeFeedAdapter.VIEW_TYPE_NOTICE, 24)
-        list.recycledViewPool.setMaxRecycledViews(NoticeFeedAdapter.VIEW_TYPE_DATE_HEADER, 12)
+        list.setItemViewCacheSize(32)
+        list.recycledViewPool.setMaxRecycledViews(NoticeFeedAdapter.VIEW_TYPE_NOTICE, 32)
+        list.recycledViewPool.setMaxRecycledViews(NoticeFeedAdapter.VIEW_TYPE_DATE_HEADER, 16)
         list.setHasFixedSize(true)
         (list.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
 
         if (list.layoutManager == null) {
             list.layoutManager = com.shuaib.classmate.ui.SafeLinearLayoutManager(activity).apply {
                 stackFromEnd = true
+                isItemPrefetchEnabled = true
+                initialPrefetchItemCount = 6
             }
         }
         val minBottomPad = ((if (profile().optString("role") in setOf("admin", "teacher") || profile().optBoolean("is_cr")) 192 else 124) * activity.resources.displayMetrics.density).toInt()
@@ -7142,6 +7144,22 @@ internal class ClassMateAcademicScreensSupabase(
                     }
                 }
             }
+
+            override fun onRetryUploadClick(model: NoticePresentationModel) {
+                val id = model.id
+                when {
+                    id.startsWith("optimistic_lib_") -> {
+                        val taskId = id.removePrefix("optimistic_lib_")
+                        com.shuaib.classmate.workers.LibraryUploadManager.retryTask(activity.applicationContext, taskId)
+                        Toast.makeText(activity, "Retrying material upload…", Toast.LENGTH_SHORT).show()
+                    }
+                    id.startsWith("optimistic_") -> {
+                        val taskId = id.removePrefix("optimistic_")
+                        com.shuaib.classmate.workers.NoticeUploadManager.retryTask(activity.applicationContext, taskId)
+                        Toast.makeText(activity, "Retrying notice upload…", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
         }
 
         val adapter = (list.adapter as? NoticeFeedAdapter) ?: NoticeFeedAdapter(
@@ -7207,136 +7225,29 @@ internal class ClassMateAcademicScreensSupabase(
             pagingLoading = noticeLoadingOlder,
             pagingError = noticeOlderError
         )
-        // Append live optimistic outgoing bubbles for any in-flight Notice/Attachment uploads
+        // Append live optimistic outgoing bubbles for any in-flight or failed Notice / Course Material uploads
         val activeBatch = batchId()
-        val liveProgressMap = com.shuaib.classmate.workers.NoticeUploadManager.taskProgress.value
+        val meProfile = profile()
+        val meName = meProfile.optString("full_name").ifBlank { "You" }
+        val meRole = meProfile.optString("role")
+        val meIsCr = meProfile.optBoolean("is_cr")
         val optimisticRows = if (search.isBlank()) {
-            com.shuaib.classmate.workers.NoticeUploadManager.pendingTasks.value
-                .filter { it.batchId == activeBatch && it.committedNoticeId.isNullOrBlank() }
-                .map { task ->
-                    val prog = liveProgressMap[task.id]
-                    val localAtts = task.attachments.map { a ->
-                        com.shuaib.classmate.notices.NoticeAttachmentItem(
-                            id = a.id,
-                            storageKey = "",
-                            url = "file://${a.localPath}",
-                            fileName = a.fileName,
-                            fileType = a.mimeType,
-                            sizeBytes = a.sizeBytes
-                        )
-                    }
-                    val statusText = prog?.label ?: "Preparing…"
-                    NoticeFeedRow.NoticeCard(
-                        model = com.shuaib.classmate.notices.NoticePresentationModel(
-                            id = "optimistic_${task.id}",
-                            title = task.fallbackTitle,
-                            cleanBody = task.rawBody,
-                            rawBody = task.rawBody,
-                            rawPublishedAt = "",
-                            publishedAtText = statusText,
-                            authorId = pId,
-                            authorName = profile().optString("full_name").ifBlank { "You" },
-                            authorRole = profile().optString("role"),
-                            authorIsCr = profile().optBoolean("is_cr"),
-                            authorAvatarUrl = null,
-                            isResource = false,
-                            isCancellation = false,
-                            isPoll = false,
-                            assessmentId = null,
-                            resourceId = null,
-                            classChangeId = null,
-                            isReadByMe = true,
-                            readCount = 0,
-                            readerAvatars = emptyList(),
-                            reactionCount = 0,
-                            isLikedByMe = false,
-                            commentsCount = 0,
-                            isPinned = false,
-                            translationText = null,
-                            isTranslating = false,
-                            isExpanded = false,
-                            isUploading = true,
-                            uploadProgressPct = prog?.pct ?: 0,
-                            uploadStatusLabel = statusText,
-                            poll = null,
-                            attachments = localAtts,
-                            rawJson = JSONObject()
-                        ),
-                        showTail = true,
-                        showAvatar = false,
-                        showAuthorHeader = false,
-                        isFirstInGroup = false
-                    )
-                }
+            com.shuaib.classmate.notices.NoticeOptimisticUploadMapper.buildOptimisticNoticeRows(
+                activeBatch = activeBatch,
+                authorId = pId,
+                authorName = meName,
+                authorRole = meRole,
+                authorIsCr = meIsCr
+            )
         } else emptyList()
-        val libProgressMap = com.shuaib.classmate.workers.LibraryUploadManager.taskProgress.value
         val optimisticLibraryRows = if (search.isBlank()) {
-            com.shuaib.classmate.workers.LibraryUploadManager.pendingTasks.value
-                .filter { it.batchId == activeBatch }
-                .map { task ->
-                    val prog = libProgressMap[task.id]
-                    val statusText = when (prog?.status) {
-                        com.shuaib.classmate.workers.LibraryUploadManager.Status.WAITING_FOR_NETWORK -> "Waiting for internet"
-                        com.shuaib.classmate.workers.LibraryUploadManager.Status.UPLOADING -> "Uploading ${prog.percent}%"
-                        com.shuaib.classmate.workers.LibraryUploadManager.Status.COMPLETED -> "Posting…"
-                        else -> "Preparing…"
-                    }
-                    val captionText = if (task.courseName.isNotBlank()) {
-                        "Uploading course material for **${task.courseName}**"
-                    } else {
-                        "Uploading course material…"
-                    }
-                    NoticeFeedRow.NoticeCard(
-                        model = com.shuaib.classmate.notices.NoticePresentationModel(
-                            id = "optimistic_lib_${task.id}",
-                            title = task.title,
-                            cleanBody = captionText,
-                            rawBody = captionText,
-                            rawPublishedAt = "",
-                            publishedAtText = statusText,
-                            authorId = pId,
-                            authorName = profile().optString("full_name").ifBlank { "You" },
-                            authorRole = profile().optString("role"),
-                            authorIsCr = profile().optBoolean("is_cr"),
-                            authorAvatarUrl = null,
-                            isResource = true,
-                            isCancellation = false,
-                            isPoll = false,
-                            assessmentId = null,
-                            resourceId = null,
-                            classChangeId = null,
-                            isReadByMe = true,
-                            readCount = 0,
-                            readerAvatars = emptyList(),
-                            reactionCount = 0,
-                            isLikedByMe = false,
-                            commentsCount = 0,
-                            isPinned = false,
-                            translationText = null,
-                            isTranslating = false,
-                            isExpanded = false,
-                            isUploading = true,
-                            uploadProgressPct = prog?.percent ?: 0,
-                            uploadStatusLabel = statusText,
-                            poll = null,
-                            attachments = listOf(
-                                com.shuaib.classmate.notices.NoticeAttachmentItem(
-                                    id = task.id,
-                                    storageKey = "",
-                                    url = "file://${task.filePath}",
-                                    fileName = task.fileName,
-                                    fileType = task.mimeType,
-                                    sizeBytes = task.sizeBytes
-                                )
-                            ),
-                            rawJson = JSONObject()
-                        ),
-                        showTail = true,
-                        showAvatar = false,
-                        showAuthorHeader = false,
-                        isFirstInGroup = false
-                    )
-                }
+            com.shuaib.classmate.notices.NoticeOptimisticUploadMapper.buildOptimisticLibraryRows(
+                activeBatch = activeBatch,
+                authorId = pId,
+                authorName = meName,
+                authorRole = meRole,
+                authorIsCr = meIsCr
+            )
         } else emptyList()
         val allOptimisticRows = optimisticRows + optimisticLibraryRows
         val rows = if (allOptimisticRows.isEmpty()) serverRows else serverRows + allOptimisticRows

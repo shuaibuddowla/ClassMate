@@ -43,43 +43,6 @@ enum class ClassMateColorTheme(
     val light: ColorThemePalette,
     val dark: ColorThemePalette
 ) {
-    CLASSIC(
-        id = "classic",
-        displayName = "Classic",
-        swatchBg = Color(0xFFF1F5F9),
-        swatchPrimary = Color(0xFF1D4ED8),
-        swatchAccent = Color(0xFF93C5FD),
-        light = ColorThemePalette(
-            bg = Color(0xFFF1F5F9),
-            bgSecondary = Color(0xFFE5E7EB),
-            surface = Color(0xFFFFFFFF),
-            surfaceElevated = Color(0xFFFFFFFF),
-            card = Color(0xFFFFFFFF),
-            primary = Color(0xFF1D4ED8),
-            primarySoft = Color(0xFFEEF4FF),
-            onPrimary = Color(0xFFFFFFFF),
-            textPrimary = Color(0xFF020617),
-            textSecondary = Color(0xFF0F172A),
-            textMuted = Color(0xFF334155),
-            divider = Color(0xFFCBD5E1),
-            border = Color(0xFF94A3B8)
-        ),
-        dark = ColorThemePalette(
-            bg = Color(0xFF0B0C0E),
-            bgSecondary = Color(0xFF111215),
-            surface = Color(0xFF16171B),
-            surfaceElevated = Color(0xFF1E2025),
-            card = Color(0xFF16171B),
-            primary = Color(0xFF3B82F6),
-            primarySoft = Color(0xFF1A2234),
-            onPrimary = Color(0xFFFFFFFF),
-            textPrimary = Color(0xFFF8FAFC),
-            textSecondary = Color(0xFFCBD5E1),
-            textMuted = Color(0xFF94A3B8),
-            divider = Color(0xFF1F2126),
-            border = Color(0xFF2A3942)
-        )
-    ),
     MONOCHROME(
         id = "monochrome",
         displayName = "Ink B&W",
@@ -116,6 +79,43 @@ enum class ClassMateColorTheme(
             textMuted = Color(0xFFA1A1AA),
             divider = Color(0xFF242424),
             border = Color(0xFF333333)
+        )
+    ),
+    CLASSIC(
+        id = "classic",
+        displayName = "Classic",
+        swatchBg = Color(0xFFF1F5F9),
+        swatchPrimary = Color(0xFF1D4ED8),
+        swatchAccent = Color(0xFF93C5FD),
+        light = ColorThemePalette(
+            bg = Color(0xFFF1F5F9),
+            bgSecondary = Color(0xFFE5E7EB),
+            surface = Color(0xFFFFFFFF),
+            surfaceElevated = Color(0xFFFFFFFF),
+            card = Color(0xFFFFFFFF),
+            primary = Color(0xFF1D4ED8),
+            primarySoft = Color(0xFFEEF4FF),
+            onPrimary = Color(0xFFFFFFFF),
+            textPrimary = Color(0xFF020617),
+            textSecondary = Color(0xFF0F172A),
+            textMuted = Color(0xFF334155),
+            divider = Color(0xFFCBD5E1),
+            border = Color(0xFF94A3B8)
+        ),
+        dark = ColorThemePalette(
+            bg = Color(0xFF0B0C0E),
+            bgSecondary = Color(0xFF111215),
+            surface = Color(0xFF16171B),
+            surfaceElevated = Color(0xFF1E2025),
+            card = Color(0xFF16171B),
+            primary = Color(0xFF3B82F6),
+            primarySoft = Color(0xFF1A2234),
+            onPrimary = Color(0xFFFFFFFF),
+            textPrimary = Color(0xFFF8FAFC),
+            textSecondary = Color(0xFFCBD5E1),
+            textMuted = Color(0xFF94A3B8),
+            divider = Color(0xFF1F2126),
+            border = Color(0xFF2A3942)
         )
     ),
     TELEGRAM(
@@ -271,12 +271,12 @@ enum class ClassMateColorTheme(
 
     companion object {
         fun fromId(id: String?): ClassMateColorTheme =
-            values().firstOrNull { it.id.equals(id, ignoreCase = true) } ?: CLASSIC
+            values().firstOrNull { it.id.equals(id, ignoreCase = true) } ?: MONOCHROME
     }
 }
 
 object ClassMateColorThemeManager {
-    var currentTheme by mutableStateOf(ClassMateColorTheme.CLASSIC)
+    var currentTheme by mutableStateOf(ClassMateColorTheme.MONOCHROME)
         private set
 
     private var initialized = false

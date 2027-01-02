@@ -109,8 +109,17 @@ class AppPreferences(context: Context) {
             .apply()
     }
 
+    fun lastSeenWhatsNewVersion(): Long =
+        prefs.getLong("last_seen_whats_new_version", 0L)
+
+    fun setLastSeenWhatsNewVersion(versionCode: Long) {
+        prefs.edit()
+            .putLong("last_seen_whats_new_version", versionCode)
+            .apply()
+    }
+
     fun getColorTheme(): String =
-        prefs.getString("color_theme", "classic") ?: "classic"
+        prefs.getString("color_theme", "monochrome") ?: "monochrome"
 
     fun setColorTheme(themeId: String) {
         prefs.edit()
