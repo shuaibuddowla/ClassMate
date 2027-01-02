@@ -7145,7 +7145,6 @@ internal class ClassMateAcademicScreensSupabase(
         list.setItemViewCacheSize(32)
         list.recycledViewPool.setMaxRecycledViews(NoticeFeedAdapter.VIEW_TYPE_NOTICE, 32)
         list.recycledViewPool.setMaxRecycledViews(NoticeFeedAdapter.VIEW_TYPE_DATE_HEADER, 16)
-        list.setHasFixedSize(true)
         (list.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
 
         if (list.layoutManager == null) {
