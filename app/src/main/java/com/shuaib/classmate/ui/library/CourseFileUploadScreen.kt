@@ -131,7 +131,7 @@ fun CourseFileUploadScreen(
                                 text = when {
                                     isEditing && isEditingLink -> "Edit Drive Link"
                                     isEditing -> "Edit Course File"
-                                    else -> "Course File"
+                                    else -> "Add Materials"
                                 },
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,

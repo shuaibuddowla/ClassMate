@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,6 +155,17 @@ fun PostAssessmentBottomSheet(
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    val timeAndRoomUnlocked = initialAssessment != null || (selectedCourse != null && deadlineDate.isNotBlank())
+
+    fun showLockedHint() {
+        val msg = when {
+            selectedCourse == null -> "Select course & date first — Time & Room autofill from your routine."
+            deadlineDate.isBlank() -> "Select a date first — Time & Room autofill from your routine."
+            else -> return
+        }
+        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     // Smart Routine Auto-fill on Course or Date Change
     fun triggerRoutineAutofill(offeringId: String, dateStr: String) {
         if (offeringId.isBlank() || dateStr.isBlank()) return
@@ -167,20 +179,27 @@ fun PostAssessmentBottomSheet(
                 autoFilledFromRoutine = true
                 android.widget.Toast.makeText(
                     context,
-                    "Autofilled routine: ${match.first} · ${match.second}".trim().removeSuffix("·").trim(),
+                    "Autofilled: ${match.first} · ${match.second}".trim().removeSuffix("·").trim() + " (editable)",
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
             } else {
                 autoFilledFromRoutine = false
                 android.widget.Toast.makeText(
                     context,
-                    "No class scheduled on this day. Please enter time & room manually.",
+                    "No class on this day — Time & Room are optional & editable.",
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
             }
         } catch (_: Exception) {
             autoFilledFromRoutine = false
         }
+    }
+
+    fun formatCompactDate(iso: String): String {
+        if (iso.isBlank()) return "Date"
+        return runCatching {
+            LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("MMM d"))
+        }.getOrDefault(iso)
     }
 
     fun showTimePicker() {
@@ -265,55 +284,43 @@ fun PostAssessmentBottomSheet(
                 .imePadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 6.dp)
+                .padding(horizontal = 18.dp, vertical = 4.dp)
         ) {
-            // Header
+            // Compact Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = if (initialAssessment == null) "Post Assessment" else "Edit Assessment",
-                        fontSize = 20.sp,
-                        fontFamily = PlusJakartaBold,
-                        fontWeight = FontWeight.Bold,
-                        color = AssessmentColors.primaryTextColor(isDark)
-                    )
-                    Text(
-                        text = "Add to Upcoming timeline & notify batch",
-                        fontSize = 12.sp,
-                        color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
-                    )
-                }
+                Text(
+                    text = if (initialAssessment == null) "Post Test" else "Edit Test",
+                    fontSize = 18.5.sp,
+                    fontFamily = PlusJakartaBold,
+                    fontWeight = FontWeight.Bold,
+                    color = AssessmentColors.primaryTextColor(isDark)
+                )
 
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(34.dp)
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = "Close",
-                        tint = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+                        tint = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // 1. Select Assessment Type (CT, Assignment, Quiz, etc.)
-            Text(
-                text = "Assessment Type",
-                fontSize = 13.sp,
-                fontFamily = PlusJakartaBold,
-                fontWeight = FontWeight.Bold,
-                color = AssessmentColors.primaryTextColor(isDark)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            // 1. Single horizontal row of compact Type pills
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 AssessmentType.values().forEach { type ->
                     val isSelected = selectedType == type
@@ -321,58 +328,49 @@ fun PostAssessmentBottomSheet(
 
                     Surface(
                         onClick = { selectedType = type },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) typeColor.copy(alpha = if (isDark) 0.28f else 0.16f) else (if (isDark) Color(0xFF131A2A) else Color(0xFFF1F5F9)),
-                        border = BorderStroke(1.dp, if (isSelected) typeColor else (if (isDark) Color(0x28FFFFFF) else Color(0x14000000)))
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (isSelected) typeColor.copy(alpha = if (isDark) 0.28f else 0.14f) else (if (isDark) Color(0xFF131A2A) else Color(0xFFF1F5F9)),
+                        border = BorderStroke(1.dp, if (isSelected) typeColor else (if (isDark) Color(0x24FFFFFF) else Color(0x14000000)))
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
                         ) {
                             Icon(
                                 painter = painterResource(type.iconRes),
                                 contentDescription = null,
                                 tint = if (isSelected) typeColor else (if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)),
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(12.5.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = type.shortName,
                                 fontSize = 12.sp,
                                 fontFamily = PlusJakartaBold,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) typeColor else (if (isDark) Color(0xFFE2E8F0) else Color(0xFF475569))
+                                color = if (isSelected) typeColor else (if (isDark) Color(0xFFE2E8F0) else Color(0xFF475569)),
+                                maxLines = 1
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // 2. Select Course
-            Text(
-                text = "Course",
-                fontSize = 13.sp,
-                fontFamily = PlusJakartaBold,
-                fontWeight = FontWeight.Bold,
-                color = AssessmentColors.primaryTextColor(isDark)
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
+            // 2. Select Course (compact single dropdown)
             Box {
                 Surface(
                     onClick = { courseDropdownExpanded = true },
                     shape = RoundedCornerShape(12.dp),
                     color = if (isDark) Color(0xFF131A2A) else Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, if (isDark) Color(0x28FFFFFF) else Color(0x22000000)),
+                    border = BorderStroke(1.dp, if (isDark) Color(0x28FFFFFF) else Color(0x20000000)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(horizontal = 13.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -392,7 +390,7 @@ fun PostAssessmentBottomSheet(
                                 if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
                             }
                         )
-                        Text(text = "▼", fontSize = 11.sp, color = if (isDark) Color(0xFF94A3B8) else Color.Gray)
+                        Text(text = "▼", fontSize = 10.sp, color = if (isDark) Color(0xFF94A3B8) else Color.Gray)
                     }
                 }
 
@@ -423,197 +421,261 @@ fun PostAssessmentBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // 3. Assessment Title
-            Text(
-                text = "Assessment Title / Topic",
-                fontSize = 13.sp,
-                fontFamily = PlusJakartaBold,
-                fontWeight = FontWeight.Bold,
-                color = AssessmentColors.primaryTextColor(isDark)
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
+            // 3. Test Title / Topic (inline label via placeholder)
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                placeholder = { Text("e.g. CT-2 on Chapter 3 & 4, Lab Report 03", fontSize = 13.sp) },
+                placeholder = { Text("Topic / title (e.g. CT-2 on Ch 3 & 4)", fontSize = 13.sp) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
                 colors = assessmentTextFieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // 4. Deadline Date Picker
-            Text(
-                text = "Deadline Date",
-                fontSize = 13.sp,
-                fontFamily = PlusJakartaBold,
-                fontWeight = FontWeight.Bold,
-                color = AssessmentColors.primaryTextColor(isDark)
-            )
+            // 4. Single ultra-compact row: Date | Time | Room — IDENTICAL 46dp rounded-rectangle boxes
+            val fieldBg = if (isDark) Color(0xFF131A2A) else Color(0xFFF8FAFC)
+            val unlockedBorder = if (isDark) Color(0x28FFFFFF) else Color(0x20000000)
+            val activeAccent = Color(0xFF6366F1)
+            val mutedFg = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+            val primaryFg = AssessmentColors.primaryTextColor(isDark)
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Surface(
-                onClick = {
-                    val initialCalendar = Calendar.getInstance()
-                    try {
-                        val parsed = LocalDate.parse(deadlineDate)
-                        initialCalendar.set(parsed.year, parsed.monthValue - 1, parsed.dayOfMonth)
-                    } catch (_: Exception) {}
-
-                    val dialogTheme = if (isDark) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
-                    DatePickerDialog(
-                        context,
-                        dialogTheme,
-                        { _, y, m, d ->
-                            val chosen = LocalDate.of(y, m + 1, d).toString()
-                            deadlineDate = chosen
-                            selectedCourse?.let { triggerRoutineAutofill(it.courseOfferingId, chosen) }
-                        },
-                        initialCalendar.get(Calendar.YEAR),
-                        initialCalendar.get(Calendar.MONTH),
-                        initialCalendar.get(Calendar.DAY_OF_MONTH)
-                    ).show()
-                },
-                shape = RoundedCornerShape(12.dp),
-                color = if (isDark) Color(0xFF131A2A) else Color(0xFFF8FAFC),
-                border = BorderStroke(1.dp, if (isDark) Color(0x28FFFFFF) else Color(0x22000000)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_calendar),
-                        contentDescription = null,
-                        tint = if (isDark) Color(0xFF818CF8) else Color(0xFF3B82F6),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = if (deadlineDate.isNotBlank()) deadlineDate else "Select date",
-                        fontSize = 13.5.sp,
-                        fontFamily = PlusJakartaBold,
-                        color = if (deadlineDate.isNotBlank()) {
-                            AssessmentColors.primaryTextColor(isDark)
-                        } else {
-                            if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 5. Time & Room Number (Editable Fallbacks)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Time
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Time",
-                        fontSize = 13.sp,
-                        fontFamily = PlusJakartaBold,
-                        fontWeight = FontWeight.Bold,
-                        color = AssessmentColors.primaryTextColor(isDark)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = deadlineTime,
-                        onValueChange = { deadlineTime = it },
-                        placeholder = { Text("10:00 AM", fontSize = 12.sp, maxLines = 1) },
-                        singleLine = true,
-                        leadingIcon = {
-                            IconButton(
-                                onClick = { showTimePicker() },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_clock),
-                                    contentDescription = "Pick time",
-                                    tint = if (isDark) Color(0xFF818CF8) else Color(0xFF6366F1),
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = assessmentTextFieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                // Date (identical height/shape/weight)
+                Surface(
+                    onClick = {
+                        val initialCalendar = Calendar.getInstance()
+                        try {
+                            val parsed = LocalDate.parse(deadlineDate)
+                            initialCalendar.set(parsed.year, parsed.monthValue - 1, parsed.dayOfMonth)
+                        } catch (_: Exception) {}
+
+                        val dialogTheme = if (isDark) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+                        DatePickerDialog(
+                            context,
+                            dialogTheme,
+                            { _, y, m, d ->
+                                val chosen = LocalDate.of(y, m + 1, d).toString()
+                                deadlineDate = chosen
+                                selectedCourse?.let { triggerRoutineAutofill(it.courseOfferingId, chosen) }
+                            },
+                            initialCalendar.get(Calendar.YEAR),
+                            initialCalendar.get(Calendar.MONTH),
+                            initialCalendar.get(Calendar.DAY_OF_MONTH)
+                        ).show()
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    color = fieldBg,
+                    border = BorderStroke(1.dp, if (deadlineDate.isNotBlank()) activeAccent.copy(alpha = 0.55f) else unlockedBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_calendar),
+                            contentDescription = "Select date",
+                            tint = if (isDark) Color(0xFF818CF8) else Color(0xFF4F46E5),
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = formatCompactDate(deadlineDate),
+                            fontSize = 12.5.sp,
+                            fontFamily = PlusJakartaBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (deadlineDate.isNotBlank()) primaryFg else mutedFg
+                        )
+                    }
                 }
 
-                // Room
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Room / Venue",
-                        fontSize = 13.sp,
-                        fontFamily = PlusJakartaBold,
-                        fontWeight = FontWeight.Bold,
-                        color = AssessmentColors.primaryTextColor(isDark)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = room,
-                        onValueChange = { room = it },
-                        placeholder = { Text("338 / Online", fontSize = 12.sp, maxLines = 1) },
-                        singleLine = true,
-                        leadingIcon = {
+                // Time (identical 46dp height, shape & weight — locked until Course + Date selected)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (timeAndRoomUnlocked) fieldBg else fieldBg.copy(alpha = 0.6f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (timeAndRoomUnlocked && deadlineTime.isNotBlank()) activeAccent.copy(alpha = 0.55f) else unlockedBorder
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .let { mod ->
+                            if (!timeAndRoomUnlocked) mod.clickable { showLockedHint() } else mod
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (timeAndRoomUnlocked) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_clock),
+                                contentDescription = "Pick time",
+                                tint = if (isDark) Color(0xFF818CF8) else Color(0xFF4F46E5),
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clickable { showTimePicker() }
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = deadlineTime,
+                                onValueChange = { deadlineTime = it },
+                                singleLine = true,
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = 12.sp,
+                                    color = primaryFg,
+                                    fontFamily = PlusJakartaBold
+                                ),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(activeAccent),
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.CenterStart) {
+                                        if (deadlineTime.isBlank()) {
+                                            Text("Time", fontSize = 12.sp, color = mutedFg, maxLines = 1)
+                                        }
+                                        inner()
+                                    }
+                                }
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_clock),
+                                contentDescription = null,
+                                tint = mutedFg.copy(alpha = 0.65f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Time",
+                                fontSize = 12.5.sp,
+                                color = mutedFg.copy(alpha = 0.75f),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                // Room (identical 46dp height, shape & weight — locked until Course + Date selected)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (timeAndRoomUnlocked) fieldBg else fieldBg.copy(alpha = 0.6f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (timeAndRoomUnlocked && room.isNotBlank()) activeAccent.copy(alpha = 0.55f) else unlockedBorder
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .let { mod ->
+                            if (!timeAndRoomUnlocked) mod.clickable { showLockedHint() } else mod
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (timeAndRoomUnlocked) {
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = room,
+                                onValueChange = { room = it },
+                                singleLine = true,
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = 12.sp,
+                                    color = primaryFg,
+                                    fontFamily = PlusJakartaBold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                ),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(activeAccent),
+                                modifier = Modifier.fillMaxWidth(),
+                                decorationBox = { inner ->
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (room.isBlank()) {
+                                            Text("Room", fontSize = 12.sp, color = mutedFg, maxLines = 1)
+                                        }
+                                        inner()
+                                    }
+                                }
+                            )
+                        } else {
                             Icon(
                                 painter = painterResource(R.drawable.ic_location),
                                 contentDescription = null,
-                                tint = if (isDark) Color(0xFF38BDF8) else Color.Gray,
-                                modifier = Modifier.size(16.dp)
+                                tint = mutedFg.copy(alpha = 0.65f),
+                                modifier = Modifier.size(14.dp)
                             )
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = assessmentTextFieldColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Room",
+                                fontSize = 12.5.sp,
+                                color = mutedFg.copy(alpha = 0.75f),
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            if (!timeAndRoomUnlocked) {
+                Spacer(modifier = Modifier.height(5.dp))
+                Text(
+                    text = "Time & Room autofill after selecting course & date (both optional).",
+                    fontSize = 11.sp,
+                    color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+                )
+            } else if (autoFilledFromRoutine) {
+                Spacer(modifier = Modifier.height(5.dp))
+                Text(
+                    text = "Autofilled from routine · tap Time or Room to edit",
+                    fontSize = 11.sp,
+                    color = if (isDark) Color(0xFF818CF8) else Color(0xFF4F46E5)
+                )
+            }
 
-            // 6. Syllabus / Guidelines Text
-            Text(
-                text = "Syllabus Topics & Instructions",
-                fontSize = 13.sp,
-                fontFamily = PlusJakartaBold,
-                fontWeight = FontWeight.Bold,
-                color = AssessmentColors.primaryTextColor(isDark)
-            )
+            Spacer(modifier = Modifier.height(10.dp))
 
-            Spacer(modifier = Modifier.height(6.dp))
-
+            // 6. Optional Syllabus / Notes
             OutlinedTextField(
                 value = syllabus,
                 onValueChange = { syllabus = it },
-                placeholder = { Text("Enter topics, chapters, materials allowed, submission format...", fontSize = 12.5.sp) },
-                minLines = 3,
-                maxLines = 6,
+                placeholder = { Text("Syllabus or instructions (optional)", fontSize = 12.5.sp) },
+                minLines = 2,
+                maxLines = 4,
                 shape = RoundedCornerShape(12.dp),
                 colors = assessmentTextFieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // 7. Checkbox: Also post to notice feed
+            // 7. Compact toggle: Also post to Notices
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable { alsoPostNotice = !alsoPostNotice }
-                    .padding(vertical = 4.dp)
+                    .padding(vertical = 2.dp)
             ) {
                 Checkbox(
                     checked = alsoPostNotice,
@@ -623,25 +685,17 @@ fun PostAssessmentBottomSheet(
                         uncheckedColor = if (isDark) Color(0xFF64748B) else Color(0xFF94A3B8)
                     )
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Column {
-                    Text(
-                        text = "Also post to notice feed",
-                        fontSize = 13.5.sp,
-                        fontFamily = PlusJakartaBold,
-                        fontWeight = FontWeight.Bold,
-                        color = AssessmentColors.primaryTextColor(isDark)
-                    )
-                    Text(
-                        text = "Broadcasts notice card with 'View in Upcoming' button",
-                        fontSize = 11.sp,
-                        color = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
-                    )
-                }
+                Text(
+                    text = "Also post to Notices",
+                    fontSize = 13.5.sp,
+                    fontFamily = PlusJakartaBold,
+                    fontWeight = FontWeight.Medium,
+                    color = AssessmentColors.primaryTextColor(isDark)
+                )
             }
 
             errorMessage?.let { msg ->
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = msg,
                     fontSize = 12.sp,
@@ -650,13 +704,13 @@ fun PostAssessmentBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // 8. Submit Button
             Button(
                 onClick = {
                     if (title.isBlank()) {
-                        errorMessage = "Please enter an assessment title."
+                        errorMessage = "Please enter a title."
                         return@Button
                     }
                     val chosenCourse = selectedCourse
@@ -665,7 +719,7 @@ fun PostAssessmentBottomSheet(
                         return@Button
                     }
                     if (deadlineDate.isBlank()) {
-                        errorMessage = "Please select a deadline date."
+                        errorMessage = "Please select a date."
                         return@Button
                     }
                     errorMessage = null
@@ -697,7 +751,7 @@ fun PostAssessmentBottomSheet(
                             onSubmit(itemToSave, alsoPostNotice)
                             onDismiss()
                         } catch (e: Exception) {
-                            errorMessage = e.message ?: "Failed to save assessment"
+                            errorMessage = e.message ?: "Failed to save test"
                         } finally {
                             isSubmitting = false
                         }
@@ -710,18 +764,18 @@ fun PostAssessmentBottomSheet(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(48.dp)
             ) {
                 if (isSubmitting) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                         color = Color.White,
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
                 Text(
-                    text = if (initialAssessment == null) "Post Assessment & Add to Upcoming" else "Save Changes",
+                    text = if (initialAssessment == null) "Post Test" else "Save Changes",
                     fontFamily = PlusJakartaBold,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -729,7 +783,7 @@ fun PostAssessmentBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(modifier = Modifier.height(18.dp))
         }
     }
 }

@@ -311,6 +311,7 @@ object NoticeReactionActionOverlay {
             iconRes: Int,
             label: String,
             isActive: Boolean = false,
+            isDestructive: Boolean = false,
             keepOverlayBriefly: Boolean = false,
             dismissOnClick: Boolean = true,
             onClick: () -> Unit
@@ -318,8 +319,8 @@ object NoticeReactionActionOverlay {
             val itemCol = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(dp(6), dp(4), dp(6), dp(4))
-                layoutParams = LinearLayout.LayoutParams(dp(72), -2)
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                layoutParams = LinearLayout.LayoutParams(dp(66), -2)
                 val out = android.util.TypedValue()
                 context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, out, true)
                 setBackgroundResource(out.resourceId)
@@ -327,34 +328,48 @@ object NoticeReactionActionOverlay {
                 isFocusable = true
             }
 
+            val destructiveBg = if (isDark) Color.argb(46, 239, 68, 68) else Color.argb(26, 220, 38, 38)
+            val circleColor = when {
+                isActive -> accentArgb
+                isDestructive -> destructiveBg
+                else -> iconCircleBg
+            }
+            val iconTint = when {
+                isActive -> com.shuaib.classmate.utils.ThemeColors.contrastTextColor(accentArgb)
+                isDestructive -> dangerColor
+                else -> accentArgb
+            }
+            val labelColor = when {
+                isActive -> accentArgb
+                isDestructive -> dangerColor
+                else -> textSecondary
+            }
+
             val iconCircle = FrameLayout(context).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
                     bottomMargin = dp(6)
                 }
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(if (isActive) accentArgb else iconCircleBg)
+                    setColor(circleColor)
                 }
             }
             val iv = ImageView(context).apply {
                 setImageResource(iconRes)
-                setColorFilter(
-                    if (isActive) Color.WHITE else accentArgb,
-                    PorterDuff.Mode.SRC_IN
-                )
+                setColorFilter(iconTint, PorterDuff.Mode.SRC_IN)
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
-                layoutParams = FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER)
+                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
             }
             iconCircle.addView(iv)
 
             val tv = TextView(context).apply {
                 text = label
-                textSize = 11.5f
+                textSize = 11f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 gravity = Gravity.CENTER
                 includeFontPadding = false
-                setTextColor(if (isActive) accentArgb else textSecondary)
+                setTextColor(labelColor)
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }
 
@@ -369,12 +384,7 @@ object NoticeReactionActionOverlay {
             actionsRow.addView(itemCol)
         }
 
-        // Messenger-style bottom sheet actions
-        addSheetAction(R.drawable.ic_wa_share, "Share", keepOverlayBriefly = true) {
-            callbacks.onShareClick(model)
-        }
-
-        addSheetAction(R.drawable.ic_wa_copy, "Copy") {
+        val copyAction = {
             val copyText = if (model.isPoll || model.poll != null) {
                 NoticePollFormatter.resolveQuestion(model)
             } else {
@@ -385,29 +395,37 @@ object NoticeReactionActionOverlay {
             android.widget.Toast.makeText(context, "Copied notice", android.widget.Toast.LENGTH_SHORT).show()
         }
 
-        addSheetAction(
-            iconRes = R.drawable.ic_translate_small,
-            label = if (model.isTranslated) "Original" else "Translate",
-            isActive = model.isTranslated
-        ) {
-            if (!model.isTranslating) callbacks.onTranslateClick(model)
-        }
-
-        addSheetAction(
-            iconRes = R.drawable.ic_wa_pin,
-            label = if (model.isPinned) "Unpin" else "Pin",
-            isActive = model.isPinned
-        ) {
-            callbacks.onPinClick(model)
-        }
-
-        addSheetAction(R.drawable.ic_wa_reminder, "Remind") {
-            callbacks.onReminderClick(model, anchorView)
+        val translateLabel = when {
+            model.isTranslating -> "Working…"
+            model.isTranslated -> "Original"
+            else -> "Translate"
         }
 
         if (isAdmin) {
-            addSheetAction(R.drawable.ic_wa_eye, "Viewers") {
-                callbacks.onReadReceiptsClick(model)
+            // Admin / CR / Author: prioritized quick actions (Edit, Delete, Translate, Pin, More)
+            // Viewers removed (accessible directly by tapping the eye counter on the notice bubble).
+            addSheetAction(R.drawable.ic_wa_edit, "Edit") {
+                callbacks.onEditClick(model)
+            }
+
+            addSheetAction(R.drawable.ic_wa_delete, "Delete", isDestructive = true) {
+                callbacks.onDeleteClick(model)
+            }
+
+            addSheetAction(
+                iconRes = R.drawable.ic_translate_small,
+                label = translateLabel,
+                isActive = model.isTranslated || model.isTranslating
+            ) {
+                if (!model.isTranslating) callbacks.onTranslateClick(model)
+            }
+
+            addSheetAction(
+                iconRes = R.drawable.ic_wa_pin,
+                label = if (model.isPinned) "Unpin" else "Pin",
+                isActive = model.isPinned
+            ) {
+                callbacks.onPinClick(model)
             }
 
             addSheetAction(
@@ -424,7 +442,7 @@ object NoticeReactionActionOverlay {
                 layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(8) }
             })
 
-            fun addAdminMenuRow(iconRes: Int, title: String, isDestructive: Boolean = false, onClick: () -> Unit) {
+            fun addOverflowMenuRow(iconRes: Int, title: String, keepOverlayBriefly: Boolean = false, onClick: () -> Unit) {
                 val row = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -436,30 +454,59 @@ object NoticeReactionActionOverlay {
                     isFocusable = true
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
                 }
-                val tint = if (isDestructive) dangerColor else textPrimary
                 row.addView(ImageView(context).apply {
                     setImageResource(iconRes)
-                    setColorFilter(tint, PorterDuff.Mode.SRC_IN)
+                    setColorFilter(textPrimary, PorterDuff.Mode.SRC_IN)
                     layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(14) }
                 })
                 row.addView(TextView(context).apply {
                     text = title
                     textSize = 14.5f
-                    setTextColor(tint)
+                    setTextColor(textPrimary)
                     typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 })
                 row.setOnClickListener {
-                    animateDismiss(keepSelectionBriefly = false)
+                    animateDismiss(keepSelectionBriefly = keepOverlayBriefly)
                     onClick()
                 }
                 adminMenuContainer.addView(row)
             }
 
-            addAdminMenuRow(R.drawable.ic_wa_edit, "Edit notice") {
-                callbacks.onEditClick(model)
+            addOverflowMenuRow(R.drawable.ic_wa_copy, "Copy notice") { copyAction() }
+            addOverflowMenuRow(R.drawable.ic_wa_share, "Share notice", keepOverlayBriefly = true) {
+                callbacks.onShareClick(model)
             }
-            addAdminMenuRow(R.drawable.ic_wa_delete, "Delete notice", isDestructive = true) {
-                callbacks.onDeleteClick(model)
+            addOverflowMenuRow(R.drawable.ic_wa_reminder, "Set reminder") {
+                callbacks.onReminderClick(model, anchorView)
+            }
+        } else {
+            // Students: crisp 5-action balanced row (Viewers removed)
+            addSheetAction(
+                iconRes = R.drawable.ic_translate_small,
+                label = translateLabel,
+                isActive = model.isTranslated || model.isTranslating
+            ) {
+                if (!model.isTranslating) callbacks.onTranslateClick(model)
+            }
+
+            addSheetAction(R.drawable.ic_wa_copy, "Copy") {
+                copyAction()
+            }
+
+            addSheetAction(R.drawable.ic_wa_share, "Share", keepOverlayBriefly = true) {
+                callbacks.onShareClick(model)
+            }
+
+            addSheetAction(
+                iconRes = R.drawable.ic_wa_pin,
+                label = if (model.isPinned) "Unpin" else "Pin",
+                isActive = model.isPinned
+            ) {
+                callbacks.onPinClick(model)
+            }
+
+            addSheetAction(R.drawable.ic_wa_reminder, "Remind") {
+                callbacks.onReminderClick(model, anchorView)
             }
         }
 

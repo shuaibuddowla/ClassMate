@@ -737,9 +737,7 @@ class ClassMatePublishActivity : AppCompatActivity() {
             val cachedCourses = getCachedCourses(batch)
             courses = cachedCourses
             composeCourseOptions = cachedCourses.map { CourseFileOption(it.offeringId, it.code, it.title) }
-            if (composeSelectedCourseId == null) {
-                composeSelectedCourseId = cachedCourses.firstOrNull()?.offeringId
-            }
+            // Do not auto-select the first course so the user explicitly picks the target course
             val cachedSem = getSharedPreferences("cm_publish_cache", Context.MODE_PRIVATE).getString("sem_$batch", null)
             if (!cachedSem.isNullOrBlank()) {
                 composeSemesterLabel = cachedSem

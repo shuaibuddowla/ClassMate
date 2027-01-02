@@ -634,8 +634,20 @@ export function Notices({
               onOpenAssessment={setNoticeAssessmentId}
               onReaders={(triggerRef) => setReaders({ notice: n, triggerRef })}
               onComments={() => setComments(n)}
+              onReact={(emoji) => {
+                const st = details.engagement?.find((x: Row) => x.notice_id === n.id) || {};
+                const currentEmoji = String(st.my_reaction || (st.is_liked ? "❤️" : "") || "");
+                const nextEmoji = currentEmoji === emoji ? null : emoji;
+                return reaction(n, {
+                  liked: nextEmoji !== null,
+                  reaction_emoji: nextEmoji,
+                }).catch((e) => {
+                  setError(e);
+                  throw e;
+                });
+              }}
               onLike={(liked) =>
-                reaction(n, { liked }).catch((e) => {
+                reaction(n, { liked, reaction_emoji: liked ? "❤️" : null }).catch((e) => {
                   setError(e);
                   throw e;
                 })
@@ -2280,6 +2292,187 @@ export function NoticeAttachmentsView({
   );
 }
 
+const WA_REACTION_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🎉"] as const;
+
+function EmbeddedTestCard({
+  title,
+  rawBody,
+  onOpen,
+}: {
+  title: string;
+  rawBody: string;
+  onOpen: () => void;
+}) {
+  const rxTopic = rawBody.match(/\*Topic:\*\s*(.+)/i);
+  const rxCourse = rawBody.match(/\*Course:\*\s*(.+)/i);
+  const rxSchedule = rawBody.match(/\*Schedule:\*\s*(.+)/i);
+  const rxDate = rawBody.match(/\*Date:\*\s*(.+)/i);
+  const rxTime = rawBody.match(/\*Time:\*\s*(.+)/i);
+  const rxRoom = rawBody.match(/\*Room:\*\s*(.+)/i);
+
+  const scheduleLine = (rxSchedule?.[1] || "").trim();
+  const scheduleParts = scheduleLine.split(/[•|]/).map((s) => s.trim()).filter(Boolean);
+  const dayMonMatch = scheduleLine.match(/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/i);
+  const timeTokenMatch = scheduleLine.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i);
+
+  const typeLabel = /assignment/i.test(title)
+    ? "ASGN"
+    : /quiz/i.test(title)
+    ? "QUIZ"
+    : /lab/i.test(title)
+    ? "LAB"
+    : /presentation/i.test(title)
+    ? "PRES"
+    : "CT";
+
+  const topic = (rxTopic?.[1] || "").trim() || title.trim() || "Upcoming Test";
+  const course = (rxCourse?.[1] || "").trim() || (title.includes("•") ? title.split("•").slice(1).join("•").trim() : "");
+  const dateText = (rxDate?.[1] || "").trim() || dayMonMatch?.[0] || "";
+  const timeText = (rxTime?.[1] || "").trim() || timeTokenMatch?.[1] || "";
+  const roomText = (rxRoom?.[1] || "").trim() || scheduleParts[1] || "";
+
+  const dateTimeLine = [dateText, timeText].filter(Boolean).join(" · ") || scheduleParts[0] || "Date TBA";
+
+  const countdown = (() => {
+    const rawDate = (rxDate?.[1] || "").trim() || dayMonMatch?.[0] || "";
+    if (!rawDate) return "Upcoming";
+    const year = new Date().getFullYear();
+    const candidate = new Date(`${rawDate} ${year} ${timeText || "23:59"}`);
+    if (Number.isNaN(candidate.getTime())) return "Upcoming";
+    const diffMs = candidate.getTime() - Date.now();
+    if (diffMs < -6 * 30 * 86400_000) candidate.setFullYear(year + 1);
+    const finalDiffMin = Math.round((candidate.getTime() - Date.now()) / 60_000);
+    if (finalDiffMin <= 0) return "Due now";
+    if (finalDiffMin < 60) return `In ${finalDiffMin}m`;
+    if (finalDiffMin < 1440) return `In ${Math.floor(finalDiffMin / 60)}h`;
+    const days = Math.floor(finalDiffMin / 1440);
+    const hrs = Math.floor((finalDiffMin % 1440) / 60);
+    return hrs > 0 ? `In ${days}d ${hrs}h` : `In ${days}d`;
+  })();
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      style={{
+        marginTop: 4,
+        marginBottom: 4,
+        borderRadius: 16,
+        border: "1px solid color-mix(in srgb, #6366f1 34%, var(--border, #e2e8f0))",
+        background: "color-mix(in srgb, #6366f1 6%, var(--surface, #ffffff))",
+        padding: 13,
+        cursor: "pointer",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "3px 9px",
+            borderRadius: 999,
+            background: "color-mix(in srgb, #6366f1 14%, transparent)",
+            color: "#4f46e5",
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: "0.04em",
+          }}
+        >
+          <span style={{ width: 6, height: 6, borderRadius: 999, background: "#6366f1" }} />
+          UPCOMING
+        </span>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            padding: "3px 9px",
+            borderRadius: 999,
+            border: "1px solid color-mix(in srgb, #6366f1 30%, transparent)",
+            background: "color-mix(in srgb, #6366f1 10%, transparent)",
+            color: "#6366f1",
+            fontSize: 10.5,
+            fontWeight: 700,
+          }}
+        >
+          {typeLabel}
+        </span>
+      </div>
+
+      <div>
+        {course && (
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#4338ca", marginBottom: 2 }}>
+            {course}
+          </div>
+        )}
+        <div style={{ fontSize: 18, fontWeight: 800, color: "var(--text, #0f172a)", lineHeight: 1.2 }}>
+          {topic}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600 }}>
+          <CalendarClock size={14} style={{ color: "#6366f1", flexShrink: 0 }} />
+          <span>{dateTimeLine}</span>
+        </div>
+        {roomText && (
+          <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.78, paddingLeft: 20 }}>
+            {/^room\b|^online\b/i.test(roomText) ? roomText : `Room ${roomText}`}
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 2 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            padding: "4px 9px",
+            borderRadius: 999,
+            border: "1px solid var(--border, #cbd5e1)",
+            fontSize: 11,
+            fontWeight: 700,
+            opacity: 0.85,
+          }}
+        >
+          {countdown}
+        </span>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            padding: "5px 12px",
+            borderRadius: 999,
+            background: "color-mix(in srgb, #6366f1 14%, transparent)",
+            border: "1px solid color-mix(in srgb, #6366f1 28%, transparent)",
+            color: "#4f46e5",
+            fontSize: 11.5,
+            fontWeight: 700,
+          }}
+        >
+          View Syllabus →
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function NoticeCard({
   notice: n,
   ctx,
@@ -2295,6 +2488,7 @@ function NoticeCard({
   editable,
   search,
   onLike,
+  onReact,
   onReminder,
   onComments,
   onReaders,
@@ -2318,6 +2512,7 @@ function NoticeCard({
   editable: boolean;
   search: string;
   onLike: (liked: boolean) => Promise<void>;
+  onReact?: (emoji: string) => Promise<void>;
   onReminder: () => void;
   onComments: () => void;
   onReaders: (triggerRef?: React.RefObject<HTMLElement | null>) => void;
@@ -2335,6 +2530,10 @@ function NoticeCard({
   const [expanded, setExpanded] = useState(false),
     [menu, setMenu] = useState(false),
     [liked, setLiked] = useState(!!state.is_liked),
+    [myReaction, setMyReaction] = useState<string | null>(
+      state.my_reaction ? String(state.my_reaction) : state.is_liked ? "❤️" : null,
+    ),
+    [reactionPickerOpen, setReactionPickerOpen] = useState(false),
     [pending, setPending] = useState(false),
     [reminderDue, setReminderDue] = useState(false);
   const [translated, setTranslated] = useState<Row | null>(null),
@@ -2352,7 +2551,56 @@ function NoticeCard({
   const seenBtnRef = useRef<HTMLButtonElement>(null);
   const canViewReaders = canViewNoticeReaders(n, ctx);
   const seen = useRef(false);
-  useEffect(() => setLiked(!!state.is_liked), [state.is_liked]);
+  useEffect(() => {
+    setLiked(!!state.is_liked);
+    setMyReaction(state.my_reaction ? String(state.my_reaction) : state.is_liked ? "❤️" : null);
+  }, [state.is_liked, state.my_reaction]);
+
+  const reactionPills = (() => {
+    const serverSummary: Array<{ emoji: string; count: number }> = Array.isArray(state.reaction_summary)
+      ? state.reaction_summary
+          .map((r: Row) => ({ emoji: String(r.emoji || "❤️"), count: Number(r.count || 0) }))
+          .filter((r: { emoji: string; count: number }) => r.count > 0)
+      : [];
+    const serverMine = state.my_reaction ? String(state.my_reaction) : state.is_liked ? "❤️" : null;
+    if (serverMine === myReaction) return serverSummary;
+    const map = new Map<string, number>();
+    for (const item of serverSummary) map.set(item.emoji, item.count);
+    if (serverMine) {
+      const prev = (map.get(serverMine) || 0) - 1;
+      if (prev > 0) map.set(serverMine, prev);
+      else map.delete(serverMine);
+    }
+    if (myReaction) {
+      map.set(myReaction, (map.get(myReaction) || 0) + 1);
+    }
+    return Array.from(map.entries())
+      .map(([emoji, count]) => ({ emoji, count }))
+      .sort((a, b) => b.count - a.count);
+  })();
+
+  const triggerEmojiReact = async (emoji: string) => {
+    if (pending) return;
+    setPending(true);
+    setReactionPickerOpen(false);
+    const prevReaction = myReaction;
+    const prevLiked = liked;
+    const nextReaction = prevReaction === emoji ? null : emoji;
+    setMyReaction(nextReaction);
+    setLiked(nextReaction !== null);
+    try {
+      if (onReact) {
+        await onReact(emoji);
+      } else {
+        await onLike(nextReaction !== null);
+      }
+    } catch {
+      setMyReaction(prevReaction);
+      setLiked(prevLiked);
+    } finally {
+      setPending(false);
+    }
+  };
   useEffect(() => {
     if (!ref.current || read.read_by_me || n.author_id === ctx.user) return;
     let timer: ReturnType<typeof setTimeout>;
@@ -2432,39 +2680,88 @@ function NoticeCard({
   return (
     <article ref={ref} className={`notice-card ${kind}`}>
       <span className="notice-accent" />
-      {editable && (
-        <div className="notice-menu">
-          <button
-            className="icon"
-            aria-label="Manage notice"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-          >
-            <MoreVertical size={20} />
-          </button>
-          {menu && (
-            <div className="dropdown">
-              <button
-                onClick={() => {
-                  setMenu(false);
-                  onEdit();
-                }}
-              >
-                Edit
-              </button>
-              <button
-                className="danger"
-                onClick={() => {
-                  setMenu(false);
-                  onDelete();
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="notice-menu">
+        <button
+          className="icon"
+          aria-label="Notice options"
+          aria-expanded={menu}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenu(!menu);
+          }}
+        >
+          <MoreVertical size={18} />
+        </button>
+        {menu && (
+          <div className="dropdown" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={async () => {
+                setMenu(false);
+                const bodySlugMatch = n.body ? /https:\/\/classmatebd\.vercel\.app\/r\/([a-zA-Z0-9_\-]+)/.exec(n.body) : null;
+                const slug = resource?.slug || (bodySlugMatch ? bodySlugMatch[1] : n.resource_id);
+                const shareUrl = n.resource_id
+                  ? `https://classmatebd.vercel.app/r/${slug}`
+                  : `https://classmatebd.vercel.app/n/${n.id}`;
+                const shareTitle = (n.resource_id && resource?.title) ? resource.title : (n.title || "Notice");
+                let shareText = n.resource_id ? `${shareTitle}\n${shareUrl}` : (n.title || "Notice");
+
+                if (assessmentId) {
+                  try {
+                    const { data: a } = await supabase()
+                      .schema("classmate")
+                      .from("assessments")
+                      .select("*")
+                      .eq("id", assessmentId)
+                      .maybeSingle();
+                    if (a) {
+                      shareText = `📝 ${n.title || "Upcoming Test"}\n\nTitle: ${a.title}\n📅 Date: ${a.deadline_date}${a.deadline_time ? ` at ${a.deadline_time}` : ""}${a.room ? `\n📍 Venue: ${/^\d+$/.test(a.room.trim()) ? `Room ${a.room.trim()}` : a.room.trim()}` : ""}${a.syllabus ? `\n\n📖 Syllabus:\n${a.syllabus.trim()}` : ""}\n\n🔗 View Notice: ${shareUrl}`;
+                    }
+                  } catch {
+                    // ignore
+                  }
+                }
+
+                if (typeof navigator !== "undefined" && navigator.share) {
+                  try {
+                    await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+                    return;
+                  } catch (err: unknown) {
+                    if (err instanceof Error && err.name === "AbortError") return;
+                  }
+                }
+                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                  await navigator.clipboard.writeText(shareUrl);
+                  setCopiedShare(true);
+                  setTimeout(() => setCopiedShare(false), 1800);
+                }
+              }}
+            >
+              Share
+            </button>
+            {editable && (
+              <>
+                <button
+                  onClick={() => {
+                    setMenu(false);
+                    onEdit();
+                  }}
+                >
+                  Edit
+                </button>
+                <button
+                  className="danger"
+                  onClick={() => {
+                    setMenu(false);
+                    onDelete();
+                  }}
+                >
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
       <div className="notice-content">
         <h2
           className={`${isOverflow ? "clickable" : ""} ${
@@ -2486,40 +2783,34 @@ function NoticeCard({
             search={search}
           />
         </h2>
-        <div
-          className={`notice-body ${expanded ? "expanded" : ""} ${isOverflow ? "clickable" : ""}`}
-          onClick={handleBodyClick}
-        >
-          <WhatsAppText text={text} search={search} />
-          {isOverflow && (
-            <button
-              type="button"
-              className="inline accent notice-inline-toggle"
-              onClick={(e) => {
-                e.stopPropagation();
-                setExpanded(!expanded);
-              }}
-            >
-              {expanded ? "  see less" : " … see more"}
-            </button>
-          )}
-        </div>
-        {assessmentId && (
-          <button
-            type="button"
-            className="quick-file assessment-single-link"
-            onClick={(e) => {
-              e.stopPropagation();
+        {assessmentId && !showTranslation ? (
+          <EmbeddedTestCard
+            title={String(n.title || "")}
+            rawBody={body}
+            onOpen={() => {
               onOpenAssessment ? onOpenAssessment(assessmentId) : (window.location.hash = `#upcoming?id=${assessmentId}`);
             }}
+          />
+        ) : body.trim().length > 0 ? (
+          <div
+            className={`notice-body ${expanded ? "expanded" : ""} ${isOverflow ? "clickable" : ""}`}
+            onClick={handleBodyClick}
           >
-            <CalendarClock size={16} style={{ flexShrink: 0, color: "var(--primary)" }} />
-            <span style={{ fontWeight: 600, fontSize: "0.82rem", flex: 1 }}>
-              View syllabus &amp; deadline
-            </span>
-            <ExternalLink size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
-          </button>
-        )}
+            <WhatsAppText text={text} search={search} />
+            {isOverflow && (
+              <button
+                type="button"
+                className="inline accent notice-inline-toggle"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExpanded(!expanded);
+                }}
+              >
+                {expanded ? "  see less" : " … see more"}
+              </button>
+            )}
+          </div>
+        ) : null}
         {poll && (
           <M3PollView
             poll={poll}
@@ -2550,49 +2841,13 @@ function NoticeCard({
             onClose={() => setLightboxState(null)}
           />
         )}
-        <div className="timestamp">
-          <CalendarClock size={14} />
-          {formatStamp(n.published_at)}
-          <button
-            className="notice-translate"
-            disabled={translating}
-            onClick={async () => {
-              if (translated) {
-                setShowTranslation(!showTranslation);
-                return;
-              }
-              translationRequest.current ??= crypto.randomUUID();
-              setTranslating(true);
-              setTranslationError(null);
-              try {
-                const r = await edge("classmate-ai", {
-                  mode: "translate",
-                  request_id: translationRequest.current,
-                  batch_id: batch,
-                  notice_id: n.id,
-                });
-                setTranslated(r.result);
-                setShowTranslation(true);
-              } catch (e) {
-                setTranslationError(e);
-              } finally {
-                setTranslating(false);
-              }
-            }}
-          >
-            {translating ? (
-              <LoaderCircle className="spin" size={13} />
-            ) : (
-              <Languages size={13} />
-            )}{" "}
-            {translating
-              ? "Translating…"
-              : showTranslation
-                ? "Show original"
-                : "Translate"}
-          </button>
+        <div className="timestamp" style={{ marginTop: 6, fontSize: "0.75rem", opacity: 0.72, display: "flex", alignItems: "center", gap: 6 }}>
+          <CalendarClock size={12} />
+          <span>{formatStamp(n.published_at)}</span>
+          {copiedShare && (
+            <span style={{ marginLeft: "auto", color: "#10b981", fontWeight: 600 }}>Link copied</span>
+          )}
         </div>
-        <ErrorBox error={translationError} />
         {n.resource_id && (() => {
           const isLink = resource?.file_type === "link" || Boolean(resource?.link_url);
           const isDrive = Boolean(resource?.link_url && /drive\.google\.com|docs\.google\.com/i.test(resource.link_url));
@@ -2627,182 +2882,6 @@ function NoticeCard({
           />
         )}
       </div>
-      {reminderDue && <p className="reminder-due">Reminder due</p>}
-      <footer>
-        <button
-          className={`icon ${state.reminder_at ? "accent" : ""}`}
-          aria-label={state.reminder_at ? "Change reminder" : "Set reminder"}
-          onClick={onReminder}
-        >
-          <span className="notice-mobile-label">
-            {state.reminder_at ? <BellRing size={20} /> : <Bell size={20} />}
-          </span>
-          <span className="notice-desktop-label">
-            {state.reminder_at ? <BellRing size={20} /> : <Bell size={20} />}
-          </span>
-        </button>
-        {(() => {
-          const authorRead =
-            (previews || []).some(
-              (x: Row) => x.notice_id === n.id && x.profile_id === n.author_id,
-            ) || (read.read_by_me && n.author_id === ctx.user);
-          const effectiveSeenCount = Math.max(0, (read.read_count || 0) - (authorRead ? 1 : 0));
-          const avatarPreviews = previews.filter((x: Row) => x.profile_id !== n.author_id);
-          const shownAvatars = avatarPreviews.slice(0, 3);
-          const remainingCount = Math.max(0, effectiveSeenCount - shownAvatars.length);
-
-          if (effectiveSeenCount === 0 && avatarPreviews.length === 0) {
-            return null;
-          }
-
-          return canViewReaders ? (
-            <button
-              ref={seenBtnRef}
-              type="button"
-              className="seen"
-              aria-label={`View ${effectiveSeenCount} readers`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onReaders(seenBtnRef);
-              }}
-            >
-              <span className="avatars">
-                {shownAvatars.map((p) => (
-                  <Avatar
-                    small
-                    key={p.profile_id}
-                    name={p.reader_name}
-                    url={p.avatar_url}
-                  />
-                ))}
-                {remainingCount > 0 && (
-                  <span className="avatar small seen-more-count">+{remainingCount}</span>
-                )}
-              </span>
-              <small className="seen-text-label">{effectiveSeenCount} seen</small>
-            </button>
-          ) : (
-            <div className="seen not-clickable" aria-label={`${effectiveSeenCount} seen`}>
-              <span className="avatars">
-                {shownAvatars.map((p) => (
-                  <Avatar
-                    small
-                    key={p.profile_id}
-                    name={p.reader_name}
-                    url={p.avatar_url}
-                  />
-                ))}
-                {remainingCount > 0 && (
-                  <span className="avatar small seen-more-count">+{remainingCount}</span>
-                )}
-              </span>
-              <small className="seen-text-label">{effectiveSeenCount} seen</small>
-            </div>
-          );
-        })()}
-        <div className="reactions">
-          <button
-            aria-label={liked ? "Unlike" : "Like"}
-            disabled={pending}
-            className={liked ? "liked" : ""}
-            onClick={async () => {
-              setPending(true);
-              const before = liked;
-              setLiked(!before);
-              try {
-                await onLike(!before);
-              } catch {
-                setLiked(before);
-              } finally {
-                setPending(false);
-              }
-            }}
-          >
-            <Heart size={19} fill={liked ? "currentColor" : "none"} />
-            {(() => {
-              const count = Math.max(
-                0,
-                Number(state.like_count || 0) +
-                  (liked !== !!state.is_liked ? (liked ? 1 : -1) : 0),
-              );
-              return count > 0 ? <span>{count}</span> : null;
-            })()}
-          </button>
-          <button aria-label="View comments" onClick={onComments}>
-            <MessageCircle className="notice-desktop-label" size={19} />
-            <MessageSquare className="notice-mobile-label" size={19} />
-            {Number(state.comment_count || 0) > 0 && (
-              <span>{state.comment_count}</span>
-            )}
-          </button>
-          <button
-            aria-label="Share notice"
-            title="Share notice"
-            onClick={async (e) => {
-              e.stopPropagation();
-              const bodySlugMatch = n.body ? /https:\/\/classmatebd\.vercel\.app\/r\/([a-zA-Z0-9_\-]+)/.exec(n.body) : null;
-              const slug = resource?.slug || (bodySlugMatch ? bodySlugMatch[1] : n.resource_id);
-              const shareUrl = n.resource_id
-                ? `https://classmatebd.vercel.app/r/${slug}`
-                : `https://classmatebd.vercel.app/n/${n.id}`;
-              const shareTitle = (n.resource_id && resource?.title) ? resource.title : (n.title || "Notice");
-              let shareText = n.resource_id
-                ? `${shareTitle}\n${shareUrl}`
-                : (n.title || "Notice");
-
-              if (assessmentId) {
-                try {
-                  const { data: a } = await supabase()
-                    .schema("classmate")
-                    .from("assessments")
-                    .select("*")
-                    .eq("id", assessmentId)
-                    .maybeSingle();
-                  if (a) {
-                    shareText = `📝 ${n.title || "Upcoming Assessment"}\n\nTitle: ${a.title}\n📅 Deadline: ${a.deadline_date}${a.deadline_time ? ` at ${a.deadline_time}` : ""}${a.room ? `\n📍 Venue: ${/^\d+$/.test(a.room.trim()) ? `Room ${a.room.trim()}` : a.room.trim()}` : ""}${a.syllabus ? `\n\n📖 Syllabus:\n${a.syllabus.trim()}` : ""}\n\n🔗 View Notice: ${shareUrl}`;
-                  }
-                } catch {
-                  // ignore
-                }
-              }
-
-              if (typeof navigator !== "undefined" && navigator.share) {
-                try {
-                  await navigator.share({
-                    title: shareTitle,
-                    text: shareText,
-                    url: shareUrl,
-                  });
-                  return;
-                } catch (err: unknown) {
-                  if (err instanceof Error && err.name === "AbortError") {
-                    return;
-                  }
-                  // Fallback to clipboard
-                }
-              }
-              if (typeof navigator !== "undefined" && navigator.clipboard) {
-                await navigator.clipboard.writeText(shareUrl);
-                setCopiedShare(true);
-                setTimeout(() => setCopiedShare(false), 2000);
-              }
-            }}
-          >
-            {copiedShare ? (
-              <Check size={18} color="#10b981" />
-            ) : (
-              <Share2 size={18} />
-            )}
-            <span className="notice-desktop-label">{copiedShare ? "Copied" : "Share"}</span>
-          </button>
-        </div>
-        {copiedShare && (
-          <div className="notice-copy-toast" role="status">
-            <Check size={14} /> Notice link copied!
-          </div>
-        )}
-      </footer>
     </article>
   );
 }

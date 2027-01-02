@@ -171,8 +171,8 @@ class NoticeHeaderFogView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         if (width <= 0 || height <= 0) return
         val dark = isDarkMode()
-        val themeStyle = NoticeThemeSelectionPalette.resolve(ClassMateColorThemeManager.currentTheme, dark)
-        val base = themeStyle.headerFogBase
+        // Neutral cool fog matching the floating bottom navigation bar (zero warm beige tint)
+        val base = if (dark) Color.parseColor("#0B0F17") else Color.parseColor("#F4F6FA")
 
         if (cachedHeight != height || cachedBaseColor != base) {
             cachedHeight = height

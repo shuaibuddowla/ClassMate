@@ -229,7 +229,7 @@ fun UpcomingAssessmentsScreen(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_arrow_back),
-                                        contentDescription = "Back to Assessments",
+                                        contentDescription = "Back to Tests",
                                         tint = AssessmentColors.primaryTextColor(isDark),
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -252,7 +252,7 @@ fun UpcomingAssessmentsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
 
                             Text(
-                                text = if (isHistoryOpen) "Assessment History" else "Assessments",
+                                text = if (isHistoryOpen) "Test History" else "Tests",
                                 fontSize = 24.sp,
                                 fontFamily = PlusJakartaBold,
                                 fontWeight = FontWeight.ExtraBold,
@@ -413,7 +413,7 @@ fun UpcomingAssessmentsScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "View Assessment History (${pastItems.size})",
+                                            text = "View Test History (${pastItems.size})",
                                             fontSize = 12.sp,
                                             fontFamily = PlusJakartaBold,
                                             fontWeight = FontWeight.SemiBold,

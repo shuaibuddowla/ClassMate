@@ -1,9 +1,12 @@
 package com.shuaib.classmate.ui.notice
 
 import android.net.Uri
+import android.content.Context
 import android.widget.ImageView
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,13 +32,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -56,7 +62,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,9 +72,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -134,6 +152,13 @@ fun NoticeIntegratedComposer(
     onVoiceClick: () -> Unit,
     onAttachPhoto: () -> Unit,
     onAttachFile: () -> Unit,
+    onAddCourseMaterial: () -> Unit = {},
+    onPostAssessment: () -> Unit = {},
+    triggerQuickPollSheet: Boolean = false,
+    onQuickPollSheetOpened: () -> Unit = {},
+    triggerCancelClassSheet: Boolean = false,
+    onCancelClassSheetOpened: () -> Unit = {},
+    onPanelOpenChange: (Boolean) -> Unit = {},
     onSubmitQuickPoll: (question: String, options: List<String>, isMulti: Boolean, isAnon: Boolean, durationHours: Int?) -> Unit,
     onSubmitCancellation: (courseOfferingId: String, dateOption: String) -> Unit,
     isDark: Boolean = isSystemInDarkTheme(),
@@ -150,10 +175,56 @@ fun NoticeIntegratedComposer(
     val isRecording = voiceState == VoiceRecordingState.RECORDING
     val isTranscribing = voiceState == VoiceRecordingState.TRANSCRIBING
     val imeOpen = WindowInsets.isImeVisible
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val config = LocalConfiguration.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val localView = LocalView.current
+    val prefs = remember(context) { context.getSharedPreferences("classmate_composer_prefs", Context.MODE_PRIVATE) }
 
+    // Static per-device keyboard height cached once (zero frame-by-frame recomposition!)
+    val fallbackKbDp = remember(config.screenHeightDp) { (config.screenHeightDp * 0.34f).coerceIn(240f, 340f) }
+    var savedKeyboardHeightDp by remember {
+        mutableFloatStateOf(prefs.getFloat("keyboard_height_dp", fallbackKbDp).coerceIn(220f, 440f))
+    }
     var showAttachSheet by remember { mutableStateOf(false) }
     var showQuickPollSheet by remember { mutableStateOf(false) }
     var showCancelClassSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(triggerQuickPollSheet) {
+        if (triggerQuickPollSheet) {
+            showAttachSheet = false
+            onPanelOpenChange(false)
+            showQuickPollSheet = true
+            onQuickPollSheetOpened()
+        }
+    }
+    LaunchedEffect(triggerCancelClassSheet) {
+        if (triggerCancelClassSheet) {
+            showAttachSheet = false
+            onPanelOpenChange(false)
+            onLoadCoursesRequested()
+            showCancelClassSheet = true
+            onCancelClassSheetOpened()
+        }
+    }
+    val plusRotation by animateFloatAsState(
+        targetValue = if (showAttachSheet) 45f else 0f,
+        animationSpec = tween(180, easing = TelegramMotionTokens.EaseOutQuint),
+        label = "composerPlusRotate"
+    )
+
+    val inputScrollState = rememberScrollState()
+    LaunchedEffect(messageText, isRecording, isTranscribing) {
+        if ((isRecording || isTranscribing) && inputScrollState.maxValue > 0) {
+            inputScrollState.animateScrollTo(inputScrollState.maxValue)
+        }
+    }
+
+    BackHandler(enabled = visible && showAttachSheet) {
+        showAttachSheet = false
+        onPanelOpenChange(false)
+    }
 
     val inputStyle = remember(isDark, isTranscribing) {
         TextStyle(
@@ -187,12 +258,16 @@ fun NoticeIntegratedComposer(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding()
-                .then(if (imeOpen) Modifier else Modifier.navigationBarsPadding())
-                .padding(start = 10.dp, end = 10.dp, bottom = if (imeOpen) 8.dp else 78.dp, top = 4.dp)
+                .then(if (imeOpen && !showAttachSheet) Modifier else Modifier.navigationBarsPadding())
+                .padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    bottom = if (showAttachSheet) 0.dp else if (imeOpen) 6.dp else 72.dp,
+                    top = 4.dp
+                )
         ) {
-            // Optional upload status chip
-            if (isSubmitting && uploadStatusText.isNotBlank()) {
+            // Optional upload status chip (visible even while composer stays unlocked for next notice)
+            if (uploadStatusText.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = surfaceColor,
@@ -278,199 +353,231 @@ fun NoticeIntegratedComposer(
                 }
             }
 
-            // Main input row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom
+            // Main unified full-width composer card (text spans 100% width above toolbar row — zero narrow wrapping)
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = surfaceColor,
+                border = BorderStroke(
+                    width = if (isRecording || hasContent) 1.2.dp else 0.8.dp,
+                    color = when {
+                        isRecording -> accentRed.copy(alpha = 0.7f)
+                        isTranscribing -> accent.copy(alpha = 0.65f)
+                        hasContent -> accent.copy(alpha = 0.45f)
+                        else -> borderColor
+                    }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = if (isDark) 8.dp else 5.dp,
+                        shape = RoundedCornerShape(24.dp),
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.4f else 0.1f),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.12f)
+                    )
             ) {
-                Surface(
-                    shape = RoundedCornerShape(if (imageAttachments.isNotEmpty()) 20.dp else 24.dp),
-                    color = surfaceColor,
-                    border = BorderStroke(
-                        width = if (isRecording || hasContent) 1.2.dp else 0.8.dp,
-                        color = when {
-                            isRecording -> accentRed.copy(alpha = 0.7f)
-                            isTranscribing -> accent.copy(alpha = 0.65f)
-                            hasContent -> accent.copy(alpha = 0.45f)
-                            else -> borderColor
-                        }
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .shadow(
-                            elevation = if (isDark) 8.dp else 5.dp,
-                            shape = RoundedCornerShape(if (imageAttachments.isNotEmpty()) 20.dp else 24.dp),
-                            ambientColor = Color.Black.copy(alpha = if (isDark) 0.4f else 0.1f),
-                            spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.12f)
-                        )
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        // Selected IMAGES appear INSIDE the message box, expanding it cleanly
-                        if (imageAttachments.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                imageAttachments.forEach { att ->
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Selected IMAGES appear INSIDE the top of the message box
+                    if (imageAttachments.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            imageAttachments.forEach { att ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .border(0.7.dp, borderColor, RoundedCornerShape(12.dp))
+                                ) {
+                                    AndroidView(
+                                        factory = { ctx ->
+                                            ImageView(ctx).apply {
+                                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                            }
+                                        },
+                                        update = { iv ->
+                                            Glide.with(iv.context).load(att.uri).into(iv)
+                                        },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
                                     Box(
                                         modifier = Modifier
-                                            .size(64.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .border(0.7.dp, borderColor, RoundedCornerShape(12.dp))
+                                            .align(Alignment.TopEnd)
+                                            .padding(3.dp)
+                                            .size(18.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.Black.copy(alpha = 0.65f))
+                                            .clickable { onRemoveAttachment(att.id) },
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        AndroidView(
-                                            factory = { ctx ->
-                                                ImageView(ctx).apply {
-                                                    scaleType = ImageView.ScaleType.CENTER_CROP
-                                                }
-                                            },
-                                            update = { iv ->
-                                                Glide.with(iv.context).load(att.uri).into(iv)
-                                            },
-                                            modifier = Modifier.fillMaxSize()
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_close),
+                                            contentDescription = "Remove photo",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(11.dp)
                                         )
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .padding(3.dp)
-                                                .size(18.dp)
-                                                .clip(CircleShape)
-                                                .background(Color.Black.copy(alpha = 0.65f))
-                                                .clickable { onRemoveAttachment(att.id) },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_close),
-                                                contentDescription = "Remove photo",
-                                                tint = Color.White,
-                                                modifier = Modifier.size(11.dp)
-                                            )
-                                        }
                                     }
                                 }
                             }
                         }
+                    }
 
-                        val isMultiLine = messageText.contains('\n')
-                        Row(
+                    // Row 1: FULL-WIDTH input field (ALWAYS stays visible so live voice transcription streams right inside!)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 38.dp)
+                            .padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = if (imageAttachments.isNotEmpty()) 8.dp else 13.dp,
+                                bottom = 4.dp
+                            ),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        BasicTextField(
+                            value = messageText,
+                            onValueChange = onMessageChange,
+                            textStyle = inputStyle,
+                            cursorBrush = SolidColor(accent),
+                            enabled = !isSubmitting && !isRecording && !isTranscribing,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 6.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-                            verticalAlignment = if (isMultiLine || imageAttachments.isNotEmpty()) Alignment.Bottom else Alignment.CenterVertically
-                        ) {
-                        // Left '+' More Actions shortcut (Poll & Cancel Class)
+                                .heightIn(min = 24.dp, max = 180.dp)
+                                .verticalScroll(inputScrollState)
+                                .onFocusChanged { state ->
+                                    if (state.isFocused && showAttachSheet) {
+                                        showAttachSheet = false
+                                        onPanelOpenChange(false)
+                                    }
+                                },
+                            decorationBox = { innerTextField ->
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (messageText.isEmpty()) {
+                                        Text(
+                                            text = when {
+                                                isRecording -> "Listening… speak now"
+                                                isTranscribing -> "Polishing with ClassMate AI…"
+                                                attachments.isNotEmpty() -> "Add a caption…"
+                                                else -> "Post a notice…"
+                                            },
+                                            color = if (isRecording) accentRed.copy(alpha = 0.85f)
+                                            else if (isTranscribing) accent
+                                            else textMuted,
+                                            fontSize = 15.sp,
+                                            lineHeight = 21.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            }
+                        )
+                    }
+
+                    // Row 2: Dedicated bottom toolbar (+ on left, Photo / File / Mic / Send on right)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Left '+' More Actions toggle (replaces keyboard area inline — rotates to '×' when open)
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(38.dp)
                                 .clip(CircleShape)
+                                .background(
+                                    if (showAttachSheet) accent.copy(alpha = if (isDark) 0.22f else 0.12f)
+                                    else Color.Transparent
+                                )
                                 .clickable(enabled = !isSubmitting && !isRecording) {
-                                    onLoadCoursesRequested()
-                                    showAttachSheet = true
+                                    if (showAttachSheet) {
+                                        showAttachSheet = false
+                                        onPanelOpenChange(false)
+                                    } else {
+                                        val rootInsets = ViewCompat.getRootWindowInsets(localView)
+                                        val imePx = rootInsets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0
+                                        val navPx = rootInsets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+                                        val kbDp = with(density) { (imePx - navPx).coerceAtLeast(0).toDp().value }
+                                        if (kbDp >= 140f) {
+                                            val clamped = kbDp.coerceIn(220f, 440f)
+                                            savedKeyboardHeightDp = clamped
+                                            prefs.edit().putFloat("keyboard_height_dp", clamped).apply()
+                                        }
+                                        onLoadCoursesRequested()
+                                        showAttachSheet = true
+                                        onPanelOpenChange(true)
+                                        keyboardController?.hide()
+                                        focusManager.clearFocus()
+                                    }
                                 },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_composer_plus),
-                                contentDescription = "More actions",
-                                tint = textMuted,
-                                modifier = Modifier.size(21.dp)
+                                contentDescription = if (showAttachSheet) "Close actions" else "More actions",
+                                tint = if (showAttachSheet) accent else textMuted,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .rotate(plusRotation)
                             )
                         }
 
-                        // Input field OR Live voice transcription bar
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 36.dp)
-                                .padding(horizontal = 4.dp, vertical = if (isMultiLine) 6.dp else 0.dp),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            if (isRecording) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    GlowingRecordingDot(dotColor = accentRed)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = voiceTimerText,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = accentRed
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    PremiumVoiceRecordingWaveform(
-                                        amplitude = voiceAmplitude,
-                                        barCount = 9,
-                                        accentColor = accentRed
-                                    )
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    Text(
-                                        text = "Dictating…",
-                                        fontSize = 11.5.sp,
-                                        color = accentRed.copy(alpha = 0.85f)
-                                    )
-                                }
-                            } else if (isTranscribing) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        color = accent,
-                                        strokeWidth = 2.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Transcribing voice…",
-                                        fontSize = 12.5.sp,
-                                        color = accent,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            } else {
-                                BasicTextField(
-                                    value = messageText,
-                                    onValueChange = onMessageChange,
-                                    textStyle = inputStyle,
-                                    cursorBrush = SolidColor(accent),
-                                    enabled = !isSubmitting,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 24.dp, max = 132.dp),
-                                    decorationBox = { innerTextField ->
-                                        Box(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            contentAlignment = Alignment.CenterStart
-                                        ) {
-                                            if (messageText.isEmpty()) {
-                                                Text(
-                                                    text = if (attachments.isNotEmpty()) "Add a caption…" else "Post a notice…",
-                                                    color = textMuted,
-                                                    fontSize = 15.sp,
-                                                    lineHeight = 21.sp,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                            innerTextField()
-                                        }
-                                    }
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        if (isRecording) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(end = 6.dp)
+                            ) {
+                                GlowingRecordingDot(dotColor = accentRed)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = voiceTimerText,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accentRed
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                PremiumVoiceRecordingWaveform(
+                                    amplitude = voiceAmplitude,
+                                    barCount = 12,
+                                    accentColor = accentRed
+                                )
+                            }
+                        } else if (isTranscribing) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(end = 8.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(13.dp),
+                                    color = accent,
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Polishing…",
+                                    fontSize = 12.sp,
+                                    color = accent,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
 
-                        // Right-side inline Photo & File (angled paperclip) shortcuts inside the message box
                         if (!isRecording && !isTranscribing) {
                             Box(
                                 modifier = Modifier
-                                    .size(35.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .clickable(enabled = !isSubmitting) { onAttachPhoto() },
                                 contentAlignment = Alignment.Center
@@ -479,12 +586,12 @@ fun NoticeIntegratedComposer(
                                     painter = painterResource(R.drawable.ic_composer_image),
                                     contentDescription = "Attach photos",
                                     tint = textMuted,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(20.5.dp)
                                 )
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(35.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .clickable(enabled = !isSubmitting) { onAttachFile() },
                                 contentAlignment = Alignment.Center
@@ -493,15 +600,14 @@ fun NoticeIntegratedComposer(
                                     painter = painterResource(R.drawable.ic_composer_paperclip),
                                     contentDescription = "Attach files",
                                     tint = textMuted,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(20.5.dp)
                                 )
                             }
                         }
-                        // Voice dictation shortcut ONLY when text/attachments already exist
                         if (hasContent && !isRecording && !isTranscribing) {
                             Box(
                                 modifier = Modifier
-                                    .size(35.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .clickable(enabled = !isSubmitting) { onVoiceClick() },
                                 contentAlignment = Alignment.Center
@@ -510,174 +616,179 @@ fun NoticeIntegratedComposer(
                                     painter = painterResource(R.drawable.ic_composer_mic),
                                     contentDescription = "Voice dictate",
                                     tint = accent,
-                                    modifier = Modifier.size(19.5.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
-                        }
-                    }
-                }
 
-                Spacer(modifier = Modifier.width(7.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
 
-                // Morphing circular Mic <-> Send button
-                Surface(
-                    onClick = {
-                        when {
-                            isSubmitting || isTranscribing -> Unit
-                            isRecording -> onVoiceClick()
-                            hasContent -> onSendNotice()
-                            else -> onVoiceClick()
+                        // Morphing circular Mic <-> Send button neatly inside the unified container
+                        val sendBg = if (isRecording) accentRed else accent
+                        val sendFg = if (isRecording) Color.White else {
+                            val lum = 0.299f * sendBg.red + 0.587f * sendBg.green + 0.114f * sendBg.blue
+                            if (lum > 0.58f) Color(0xFF09090B) else Color.White
                         }
-                    },
-                    shape = CircleShape,
-                    color = if (isRecording) accentRed else accent,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .shadow(
-                            elevation = 6.dp,
+                        Surface(
+                            onClick = {
+                                when {
+                                    isSubmitting || isTranscribing -> Unit
+                                    isRecording -> onVoiceClick()
+                                    hasContent -> onSendNotice()
+                                    else -> onVoiceClick()
+                                }
+                            },
                             shape = CircleShape,
-                            ambientColor = accent.copy(alpha = 0.35f),
-                            spotColor = accent.copy(alpha = 0.4f)
-                        )
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (isSubmitting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            AnimatedContent(
-                                targetState = when {
-                                    isRecording -> 2
-                                    hasContent -> 1
-                                    else -> 0
-                                },
-                                transitionSpec = {
-                                    (scaleIn(
-                                        tween(180, easing = TelegramMotionTokens.EaseOutQuint),
-                                        initialScale = 0.25f
-                                    ) + fadeIn(tween(150))) togetherWith
-                                        (scaleOut(
-                                            tween(140, easing = TelegramMotionTokens.EaseOutQuart),
-                                            targetScale = 0.25f
-                                        ) + fadeOut(tween(120)))
-                                },
-                                label = "tgMicSendMorph"
-                            ) { mode ->
-                                when (mode) {
-                                    2 -> Icon(
-                                        painter = painterResource(R.drawable.ic_composer_stop),
-                                        contentDescription = "Stop recording",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
+                            color = sendBg,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (isSubmitting) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        color = sendFg,
+                                        strokeWidth = 2.dp
                                     )
-                                    1 -> Icon(
-                                        painter = painterResource(R.drawable.ic_composer_send),
-                                        contentDescription = "Send notice",
-                                        tint = Color.White,
-                                        modifier = Modifier
-                                            .padding(end = 1.5.dp, top = 0.5.dp)
-                                            .size(21.dp)
-                                    )
-                                    else -> Icon(
-                                        painter = painterResource(R.drawable.ic_composer_mic),
-                                        contentDescription = "Voice to text",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(21.5.dp)
-                                    )
+                                } else {
+                                    AnimatedContent(
+                                        targetState = when {
+                                            isRecording -> 2
+                                            hasContent -> 1
+                                            else -> 0
+                                        },
+                                        transitionSpec = {
+                                            (scaleIn(
+                                                tween(180, easing = TelegramMotionTokens.EaseOutQuint),
+                                                initialScale = 0.25f
+                                            ) + fadeIn(tween(150))) togetherWith
+                                                (scaleOut(
+                                                    tween(140, easing = TelegramMotionTokens.EaseOutQuart),
+                                                    targetScale = 0.25f
+                                                ) + fadeOut(tween(120)))
+                                        },
+                                        label = "tgMicSendMorph"
+                                    ) { mode ->
+                                        when (mode) {
+                                            2 -> Icon(
+                                                painter = painterResource(R.drawable.ic_composer_stop),
+                                                contentDescription = "Stop recording",
+                                                tint = sendFg,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            1 -> Icon(
+                                                painter = painterResource(R.drawable.ic_composer_send),
+                                                contentDescription = "Send notice",
+                                                tint = sendFg,
+                                                modifier = Modifier
+                                                    .padding(end = 1.dp, top = 0.5.dp)
+                                                    .size(19.dp)
+                                            )
+                                            else -> Icon(
+                                                painter = painterResource(R.drawable.ic_composer_mic),
+                                                contentDescription = "Voice to text",
+                                                tint = sendFg,
+                                                modifier = Modifier.size(19.5.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
-    }
 
-    // Independent Attach Bottom Sheet (Poll & Post Class Cancellation only — Photo & File live inline in the box)
-    if (showAttachSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showAttachSheet = false },
-            sheetState = sheetState,
-            containerColor = surfaceColor,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 28.dp)
-            ) {
-                Text(
-                    text = "More Actions",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textPrimary,
-                    modifier = Modifier.padding(start = 6.dp, bottom = 14.dp)
-                )
-
+            // Inline Messenger-style action panel (reuses static measured keyboard height — zero lag)
+            if (showAttachSheet) {
+                Spacer(modifier = Modifier.height(6.dp))
                 Surface(
-                    onClick = {
-                        showAttachSheet = false
-                        showQuickPollSheet = true
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF059669).copy(alpha = if (isDark) 0.16f else 0.09f),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                    color = surfaceColor,
+                    border = BorderStroke(0.8.dp, borderColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(savedKeyboardHeightDp.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_poll_circle_selected),
-                            contentDescription = null,
-                            tint = Color(0xFF059669),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Create Poll",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF059669)
-                        )
-                    }
-                }
+                        // Row 1: 3 evenly spaced tiles
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                ComposerActionTile(
+                                    label = "Create Poll",
+                                    iconRes = R.drawable.ic_composer_poll,
+                                    tint = Color(0xFF059669),
+                                    containerColor = Color(0xFF059669).copy(alpha = if (isDark) 0.20f else 0.11f),
+                                    textColor = textPrimary,
+                                    onClick = {
+                                        showAttachSheet = false
+                                        onPanelOpenChange(false)
+                                        showQuickPollSheet = true
+                                    }
+                                )
+                            }
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                ComposerActionTile(
+                                    label = "Cancel Class",
+                                    iconRes = R.drawable.ic_notice,
+                                    tint = Color(0xFFDC2626),
+                                    containerColor = Color(0xFFDC2626).copy(alpha = if (isDark) 0.20f else 0.11f),
+                                    textColor = textPrimary,
+                                    onClick = {
+                                        showAttachSheet = false
+                                        onPanelOpenChange(false)
+                                        onLoadCoursesRequested()
+                                        showCancelClassSheet = true
+                                    }
+                                )
+                            }
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                ComposerActionTile(
+                                    label = "Course\nMaterials",
+                                    iconRes = R.drawable.ic_composer_material,
+                                    tint = Color(0xFF4F46E5),
+                                    containerColor = Color(0xFF4F46E5).copy(alpha = if (isDark) 0.22f else 0.11f),
+                                    textColor = textPrimary,
+                                    onClick = {
+                                        showAttachSheet = false
+                                        onPanelOpenChange(false)
+                                        onAddCourseMaterial()
+                                    }
+                                )
+                            }
+                        }
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Surface(
-                    onClick = {
-                        showAttachSheet = false
-                        onLoadCoursesRequested()
-                        showCancelClassSheet = true
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFDC2626).copy(alpha = if (isDark) 0.16f else 0.09f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_notice),
-                            contentDescription = null,
-                            tint = Color(0xFFDC2626),
-                            modifier = Modifier.size(19.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Post Class Cancellation",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFDC2626)
-                        )
+                        // Row 2: Tests cleanly aligned in column 1 (same 3-column grid width)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                ComposerActionTile(
+                                    label = "Tests",
+                                    iconRes = R.drawable.ic_upcoming,
+                                    tint = Color(0xFFD97706),
+                                    containerColor = Color(0xFFD97706).copy(alpha = if (isDark) 0.22f else 0.11f),
+                                    textColor = textPrimary,
+                                    onClick = {
+                                        showAttachSheet = false
+                                        onPanelOpenChange(false)
+                                        onPostAssessment()
+                                    }
+                                )
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -998,6 +1109,51 @@ private fun AttachGridItem(
             fontSize = 12.sp,
             color = labelColor,
             fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun ComposerActionTile(
+    label: String,
+    iconRes: Int,
+    tint: Color,
+    containerColor: Color,
+    textColor: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = containerColor,
+            modifier = Modifier
+                .width(68.dp)
+                .height(48.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = label,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = textColor,
+            maxLines = 2,
             textAlign = TextAlign.Center
         )
     }

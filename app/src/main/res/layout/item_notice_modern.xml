@@ -212,7 +212,7 @@
                             android:textSize="10.5sp" />
                     </FrameLayout>
 
-                    <!-- Compact File Attachment Pill (aligned cleanly inside chat bubble like images) -->
+                    <!-- Compact File Attachment Pill / WhatsApp-style PDF Preview Card (aligned cleanly inside chat bubble) -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/fileAttachmentContainer"
                         android:layout_width="match_parent"
@@ -229,63 +229,88 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="7dp">
-                            <TextView
-                                android:id="@+id/tvFileExtension"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
-                                android:background="@drawable/bg_notice_premium_resource"
-                                android:gravity="center"
-                                android:textColor="@color/cm_notice_premium_resource"
-                                android:textSize="9sp"
-                                android:textStyle="bold" />
+                            android:orientation="vertical">
+
+                            <!-- WhatsApp-style Page-1 PDF Preview Thumbnail (shown when PDF is downloaded locally) -->
+                            <ImageView
+                                android:id="@+id/ivPdfPreviewThumb"
+                                android:layout_width="match_parent"
+                                android:layout_height="136dp"
+                                android:background="#FFFFFF"
+                                android:importantForAccessibility="no"
+                                android:scaleType="matrix"
+                                android:visibility="gone" />
+
+                            <View
+                                android:id="@+id/pdfPreviewDivider"
+                                android:layout_width="match_parent"
+                                android:layout_height="0.75dp"
+                                android:background="@color/cm_notice_premium_stroke"
+                                android:visibility="gone" />
+
                             <LinearLayout
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="8dp">
                                 <TextView
-                                    android:id="@+id/tvFileName"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:ellipsize="middle"
-                                    android:maxLines="1"
-                                    android:textColor="?attr/cmTextPrimary"
-                                    android:textSize="12.5sp"
+                                    android:id="@+id/tvFileExtension"
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
+                                    android:background="@drawable/bg_notice_premium_resource"
+                                    android:gravity="center"
+                                    android:textColor="@color/cm_notice_premium_resource"
+                                    android:textSize="9sp"
                                     android:textStyle="bold" />
-                                <TextView
-                                    android:id="@+id/tvFileSize"
-                                    android:layout_width="match_parent"
+                                <LinearLayout
+                                    android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:textColor="?attr/cmTextMuted"
-                                    android:textSize="10.5sp" />
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+                                    <TextView
+                                        android:id="@+id/tvFileName"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:maxLines="2"
+                                        android:lineSpacingExtra="1dp"
+                                        android:textColor="?attr/cmTextPrimary"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+                                    <TextView
+                                        android:id="@+id/tvFileSize"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="1dp"
+                                        android:textColor="?attr/cmTextMuted"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+                                <FrameLayout
+                                    android:layout_width="30dp"
+                                    android:layout_height="30dp">
+
+                                    <ImageView
+                                        android:id="@+id/btnOpenFile"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:contentDescription="Download and open file"
+                                        android:padding="5dp"
+                                        android:src="@drawable/ic_download_outline"
+                                        app:tint="@color/cm_notice_premium_resource" />
+
+                                    <ProgressBar
+                                        android:id="@+id/pbFileDownload"
+                                        style="?android:attr/progressBarStyleSmall"
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_gravity="center"
+                                        android:indeterminate="true"
+                                        android:indeterminateTint="@color/cm_notice_premium_resource"
+                                        android:visibility="gone" />
+                                </FrameLayout>
                             </LinearLayout>
-                            <FrameLayout
-                                android:layout_width="30dp"
-                                android:layout_height="30dp">
-
-                                <ImageView
-                                    android:id="@+id/btnOpenFile"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:contentDescription="Download and open file"
-                                    android:padding="5dp"
-                                    android:src="@drawable/ic_download_outline"
-                                    app:tint="@color/cm_notice_premium_resource" />
-
-                                <ProgressBar
-                                    android:id="@+id/pbFileDownload"
-                                    style="?android:attr/progressBarStyleSmall"
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:layout_gravity="center"
-                                    android:indeterminate="true"
-                                    android:indeterminateTint="@color/cm_notice_premium_resource"
-                                    android:visibility="gone" />
-                            </FrameLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
@@ -298,65 +323,223 @@
                         android:orientation="vertical"
                         android:visibility="gone" />
 
-                    <!-- Compact Assessment Pill (SHOWN ABOVE message body) -->
+                    <!-- Tests-tab Hero Card inside Notice Bubble (matches exact Tests tab design) -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/assessmentAttachmentContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:layout_marginBottom="5dp"
-                        android:minWidth="220dp"
+                        android:layout_marginBottom="4dp"
+                        android:minWidth="248dp"
                         android:visibility="gone"
-                        app:cardBackgroundColor="@color/cm_notice_attachment"
-                        app:cardCornerRadius="10dp"
+                        app:cardBackgroundColor="#F5F5FF"
+                        app:cardCornerRadius="16dp"
                         app:cardElevation="0dp"
-                        app:strokeColor="@color/cm_notice_premium_stroke"
-                        app:strokeWidth="0.75dp">
+                        app:strokeColor="#C7D2FE"
+                        app:strokeWidth="1dp">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="7dp">
-                            <TextView
-                                android:id="@+id/tvAssessmentBadge"
-                                android:layout_width="30dp"
-                                android:layout_height="30dp"
-                                android:background="@drawable/bg_badge_purple"
-                                android:gravity="center"
-                                android:textColor="?attr/cmPrimary"
-                                android:textSize="9sp"
-                                android:textStyle="bold" />
+                            android:orientation="vertical"
+                            android:padding="13dp">
+
+                            <!-- Row 1: ● NEXT UP pill (left) | Type pill e.g. CT (right) -->
                             <LinearLayout
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-                                <TextView
-                                    android:id="@+id/tvAssessmentName"
-                                    android:layout_width="match_parent"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+                                <LinearLayout
+                                    android:id="@+id/assessmentStatusPill"
+                                    android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="middle"
+                                    android:background="@drawable/bg_badge_purple"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="9dp"
+                                    android:paddingVertical="4dp">
+                                    <View
+                                        android:id="@+id/assessmentStatusDot"
+                                        android:layout_width="6dp"
+                                        android:layout_height="6dp"
+                                        android:background="@drawable/bg_circle_avatar_placeholder" />
+                                    <TextView
+                                        android:id="@+id/tvAssessmentMonth"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="5dp"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:text="NEXT UP"
+                                        android:textColor="#4F46E5"
+                                        android:textSize="10sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <Space
+                                    android:layout_width="0dp"
+                                    android:layout_height="1dp"
+                                    android:layout_weight="1" />
+
+                                <TextView
+                                    android:id="@+id/tvAssessmentBadge"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_badge_purple"
+                                    android:includeFontPadding="false"
+                                    android:paddingHorizontal="9dp"
+                                    android:paddingVertical="4dp"
+                                    android:text="CT"
+                                    android:textColor="#6366F1"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <!-- Course Code · Course Title -->
+                            <TextView
+                                android:id="@+id/tvAssessmentCourse"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:textColor="#4338CA"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+
+                            <!-- Main Test Title -->
+                            <TextView
+                                android:id="@+id/tvAssessmentName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:ellipsize="end"
+                                android:includeFontPadding="false"
+                                android:maxLines="2"
+                                android:textColor="?attr/cmTextPrimary"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <!-- Date · Time Row -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="9dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+                                <ImageView
+                                    android:id="@+id/ivAssessmentDateIcon"
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_calendar"
+                                    app:tint="#6366F1" />
+                                <TextView
+                                    android:id="@+id/tvAssessmentSubtext"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:includeFontPadding="false"
                                     android:maxLines="1"
                                     android:textColor="?attr/cmTextPrimary"
                                     android:textSize="12.5sp"
                                     android:textStyle="bold" />
-                                <TextView
-                                    android:id="@+id/tvAssessmentSubtext"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:textColor="?attr/cmTextMuted"
-                                    android:textSize="10.5sp" />
                             </LinearLayout>
+
+                            <!-- Room Row -->
+                            <LinearLayout
+                                android:id="@+id/assessmentRoomRow"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:visibility="gone">
+                                <ImageView
+                                    android:id="@+id/ivAssessmentRoomIcon"
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_location"
+                                    app:tint="#64748B" />
+                                <TextView
+                                    android:id="@+id/tvAssessmentRoom"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="?attr/cmTextMuted"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <!-- Bottom Row: Countdown pill (left) | View Syllabus → pill button (right) -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="11dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+                                <LinearLayout
+                                    android:id="@+id/assessmentCountdownPill"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_badge_purple"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="9dp"
+                                    android:paddingVertical="5dp">
+                                    <ImageView
+                                        android:layout_width="12dp"
+                                        android:layout_height="12dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_clock"
+                                        app:tint="#64748B" />
+                                    <TextView
+                                        android:id="@+id/tvAssessmentDay"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="4dp"
+                                        android:includeFontPadding="false"
+                                        android:text="Upcoming"
+                                        android:textColor="?attr/cmTextSecondary"
+                                        android:textSize="11sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <Space
+                                    android:layout_width="0dp"
+                                    android:layout_height="1dp"
+                                    android:layout_weight="1" />
+
+                                <TextView
+                                    android:id="@+id/tvAssessmentCta"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_badge_purple"
+                                    android:includeFontPadding="false"
+                                    android:paddingHorizontal="12dp"
+                                    android:paddingVertical="6dp"
+                                    android:text="View Syllabus →"
+                                    android:textColor="#4F46E5"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <!-- Legacy hidden stub -->
+                            <LinearLayout
+                                android:id="@+id/assessmentDateBox"
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone" />
                             <ImageView
                                 android:id="@+id/btnOpenAssessment"
-                                android:layout_width="26dp"
-                                android:layout_height="26dp"
-                                android:contentDescription="Open assessment"
-                                android:padding="5dp"
-                                android:src="@drawable/ic_open_external"
-                                app:tint="?attr/cmPrimary" />
+                                android:layout_width="0dp"
+                                android:layout_height="0dp"
+                                android:visibility="gone" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 

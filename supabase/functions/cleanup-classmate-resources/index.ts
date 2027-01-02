@@ -107,5 +107,58 @@ Deno.serve(async (request) => {
     }
   } catch {}
 
-  return Response.json({ removed, stagedRemoved });
+  // Sweep orphaned R2 notice attachments older than 24h not referenced in public.notice_attachments
+  let r2OrphansRemoved = 0;
+  if (credsNotice && Date.now() < deadline - 10_000) {
+    try {
+      const listRes = await signedR2Fetch({
+        creds: credsNotice,
+        method: "GET",
+        bucket: noticeBucket,
+        queryParams: { "list-type": "2", prefix: "notices/", "max-keys": "60" },
+        timeoutMs: 8_000,
+      });
+      if (listRes.ok) {
+        const xml = await listRes.text();
+        const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+        const contentsRegex = /<Contents>([\s\S]*?)<\/Contents>/g;
+        const candidates: string[] = [];
+        let m: RegExpExecArray | null;
+        while ((m = contentsRegex.exec(xml)) !== null) {
+          const block = m[1];
+          const keyMatch = /<Key>(.*?)<\/Key>/.exec(block);
+          const dateMatch = /<LastModified>(.*?)<\/LastModified>/.exec(block);
+          if (!keyMatch || !dateMatch) continue;
+          const modifiedMs = Date.parse(dateMatch[1]);
+          if (Number.isFinite(modifiedMs) && modifiedMs < cutoffMs) {
+            candidates.push(keyMatch[1]);
+          }
+        }
+        if (candidates.length > 0) {
+          const storedKeys = candidates.map((k) => `${NOTICE_PREFIX}${k}`);
+          const { data: activeAtts } = await adminClient
+            .schema("public")
+            .from("notice_attachments")
+            .select("storage_key")
+            .in("storage_key", storedKeys);
+          const activeSet = new Set((activeAtts ?? []).map((r: any) => String(r.storage_key)));
+          for (const rawKey of candidates) {
+            if (!activeSet.has(`${NOTICE_PREFIX}${rawKey}`)) {
+              const delRes = await signedR2Fetch({
+                creds: credsNotice,
+                method: "DELETE",
+                bucket: noticeBucket,
+                key: rawKey,
+                timeoutMs: 6_000,
+              });
+              await delRes.text().catch(() => "");
+              if (delRes.ok || delRes.status === 404) r2OrphansRemoved++;
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  return Response.json({ removed, stagedRemoved, r2OrphansRemoved });
 });

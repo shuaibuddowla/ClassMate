@@ -99,6 +99,112 @@ object NoticeFileDownloader {
     }
 
     private val downloadedCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private const val PREFS_NAME = "classmate_downloaded_files"
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun recordDownloadedFile(
+        context: Context,
+        logicalKey: String?,
+        suggestedFileName: String,
+        actualFileName: String
+    ) {
+        val cleanSuggested = safeFileName(suggestedFileName)
+        val cleanActual = safeFileName(actualFileName)
+        downloadedCache[cleanSuggested] = true
+        downloadedCache[cleanActual] = true
+        val editor = prefs(context).edit()
+            .putString(cleanSuggested, cleanActual)
+            .putString(cleanActual, cleanActual)
+        if (!logicalKey.isNullOrBlank()) {
+            downloadedCache["key:$logicalKey"] = true
+            editor.putString("key:$logicalKey", cleanActual)
+        }
+        editor.apply()
+    }
+
+    private fun resolveRecordedName(context: Context, suggestedFileName: String, declaredMime: String? = null, logicalKey: String? = null): String {
+        val cleanSuggested = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
+        val p = prefs(context)
+        if (!logicalKey.isNullOrBlank()) {
+            p.getString("key:$logicalKey", null)?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        return p.getString(cleanSuggested, null)?.takeIf { it.isNotBlank() } ?: cleanSuggested
+    }
+
+    private fun forgetRecordedFile(context: Context, suggestedFileName: String, actualFileName: String, logicalKey: String? = null) {
+        downloadedCache[suggestedFileName] = false
+        downloadedCache[actualFileName] = false
+        val editor = prefs(context).edit()
+            .remove(suggestedFileName)
+            .remove(actualFileName)
+        if (!logicalKey.isNullOrBlank()) {
+            downloadedCache["key:$logicalKey"] = false
+            editor.remove("key:$logicalKey")
+        }
+        editor.apply()
+    }
+
+    /** Returns the cached local file if present and non-empty (does not touch MediaStore). */
+    fun findExistingLocalCacheFile(
+        context: Context,
+        suggestedFileName: String,
+        declaredMime: String? = null,
+        logicalKey: String? = null
+    ): File? {
+        val cleanSuggested = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
+        val targetName = resolveRecordedName(context, cleanSuggested, declaredMime, logicalKey)
+        val cached = File(File(context.cacheDir, "notice_files"), targetName)
+        return if (cached.exists() && cached.length() > 0L) cached else null
+    }
+
+    /** Returns the MediaStore / Downloads content Uri if present and non-empty. */
+    fun findExistingPublicDownloadUri(
+        context: Context,
+        suggestedFileName: String,
+        declaredMime: String? = null,
+        logicalKey: String? = null
+    ): Uri? {
+        val cleanSuggested = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
+        val targetName = resolveRecordedName(context, cleanSuggested, declaredMime, logicalKey)
+        return findPublicDownloadUri(context, targetName)
+            ?: if (targetName != cleanSuggested) findPublicDownloadUri(context, cleanSuggested) else null
+    }
+
+    /** Tries to open an already-downloaded copy from cache or Downloads/ClassMate/ with zero network calls. */
+    suspend fun tryOpenExistingLocal(
+        context: Context,
+        suggestedFileName: String,
+        declaredMime: String? = null,
+        logicalKey: String? = null
+    ): Boolean {
+        val cleanSuggested = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
+        val targetName = resolveRecordedName(context, cleanSuggested, declaredMime, logicalKey)
+        val cached = File(File(context.cacheDir, "notice_files"), targetName)
+        if (cached.exists() && cached.length() > 0L) {
+            recordDownloadedFile(context, logicalKey, cleanSuggested, cached.name)
+            val mime = resolveMimeType(cached.name, declaredMime, cached)
+            withContext(Dispatchers.Main) {
+                openLocalFileWithPicker(context, cached, mime)
+            }
+            return true
+        }
+        val publicUri = withContext(Dispatchers.IO) {
+            findPublicDownloadUri(context, targetName)
+                ?: if (targetName != cleanSuggested) findPublicDownloadUri(context, cleanSuggested) else null
+        }
+        if (publicUri != null) {
+            recordDownloadedFile(context, logicalKey, cleanSuggested, targetName)
+            val mime = resolveMimeType(targetName, declaredMime)
+            withContext(Dispatchers.Main) {
+                openContentUriWithPicker(context, publicUri, targetName, mime)
+            }
+            return true
+        }
+        forgetRecordedFile(context, cleanSuggested, targetName, logicalKey)
+        return false
+    }
 
     fun fallbackExtFor(suggestedFileName: String, declaredMime: String? = null): String {
         return suggestedFileName.substringAfterLast('.', "").lowercase().takeIf { it in EXT_MIME_MAP }
@@ -147,28 +253,49 @@ object NoticeFileDownloader {
         }.getOrNull()
     }
 
-    /** Fast check for UI binding (checks cache dir & in-memory verified state). */
-    fun isDownloadedFast(context: Context, suggestedFileName: String, declaredMime: String? = null): Boolean {
-        val cleanName = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
-        val cached = File(File(context.cacheDir, "notice_files"), cleanName)
+    /** Fast check for UI binding (checks cache dir & persistent verified state). */
+    fun isDownloadedFast(
+        context: Context,
+        suggestedFileName: String,
+        declaredMime: String? = null,
+        logicalKey: String? = null
+    ): Boolean {
+        val cleanSuggested = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
+        val targetName = resolveRecordedName(context, cleanSuggested, declaredMime, logicalKey)
+        val cached = File(File(context.cacheDir, "notice_files"), targetName)
         if (cached.exists() && cached.length() > 0L) {
-            downloadedCache[cleanName] = true
+            downloadedCache[cleanSuggested] = true
+            downloadedCache[targetName] = true
             return true
         }
-        return downloadedCache[cleanName] == true
+        if (!logicalKey.isNullOrBlank() && downloadedCache["key:$logicalKey"] == true) return true
+        if (downloadedCache[targetName] == true) return true
+        if (downloadedCache[cleanSuggested] == true) return true
+        return prefs(context).contains(cleanSuggested) || (!logicalKey.isNullOrBlank() && prefs(context).contains("key:$logicalKey"))
     }
 
     /** Thorough check including public `Downloads/ClassMate/` (safe for IO threads). */
-    fun isDownloadedOnStorage(context: Context, suggestedFileName: String, declaredMime: String? = null): Boolean {
-        val cleanName = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
-        val cached = File(File(context.cacheDir, "notice_files"), cleanName)
+    fun isDownloadedOnStorage(
+        context: Context,
+        suggestedFileName: String,
+        declaredMime: String? = null,
+        logicalKey: String? = null
+    ): Boolean {
+        val cleanSuggested = safeFileName(suggestedFileName, fallbackExtFor(suggestedFileName, declaredMime))
+        val targetName = resolveRecordedName(context, cleanSuggested, declaredMime, logicalKey)
+        val cached = File(File(context.cacheDir, "notice_files"), targetName)
         if (cached.exists() && cached.length() > 0L) {
-            downloadedCache[cleanName] = true
+            recordDownloadedFile(context, logicalKey, cleanSuggested, cached.name)
             return true
         }
-        val existsInDownloads = findPublicDownloadUri(context, cleanName) != null
-        downloadedCache[cleanName] = existsInDownloads
-        return existsInDownloads
+        val existsInDownloads = findPublicDownloadUri(context, targetName) != null ||
+            (targetName != cleanSuggested && findPublicDownloadUri(context, cleanSuggested) != null)
+        if (existsInDownloads) {
+            recordDownloadedFile(context, logicalKey, cleanSuggested, targetName)
+            return true
+        }
+        forgetRecordedFile(context, cleanSuggested, targetName, logicalKey)
+        return false
     }
 
     private fun openContentUriWithPicker(context: Context, contentUri: Uri, fileName: String, mimeType: String) {
@@ -198,35 +325,15 @@ object NoticeFileDownloader {
         context: Context,
         downloadUrl: String,
         suggestedFileName: String,
-        declaredMime: String? = null
+        declaredMime: String? = null,
+        logicalKey: String? = null
     ) {
+        if (tryOpenExistingLocal(context, suggestedFileName, declaredMime, logicalKey)) {
+            return
+        }
         val fallbackExt = fallbackExtFor(suggestedFileName, declaredMime)
         val initialCleanName = safeFileName(suggestedFileName, fallbackExt)
         val targetDir = File(context.cacheDir, "notice_files").apply { mkdirs() }
-        val preCachedFile = File(targetDir, initialCleanName)
-        val wasCached = preCachedFile.exists() && preCachedFile.length() > 0L
-
-        if (wasCached) {
-            downloadedCache[initialCleanName] = true
-            val resolvedMime = resolveMimeType(preCachedFile.name, declaredMime, preCachedFile)
-            withContext(Dispatchers.Main) {
-                openLocalFileWithPicker(context, preCachedFile, resolvedMime)
-            }
-            return
-        }
-
-        // Also check public Downloads/ClassMate/ so files stay instant even if cache was cleared later
-        val existingPublicUri = withContext(Dispatchers.IO) {
-            findPublicDownloadUri(context, initialCleanName)
-        }
-        if (existingPublicUri != null) {
-            downloadedCache[initialCleanName] = true
-            val resolvedMime = resolveMimeType(initialCleanName, declaredMime)
-            withContext(Dispatchers.Main) {
-                openContentUriWithPicker(context, existingPublicUri, initialCleanName, resolvedMime)
-            }
-            return
-        }
 
         withContext(Dispatchers.Main) {
             Toast.makeText(context, "Downloading $initialCleanName…", Toast.LENGTH_SHORT).show()
@@ -277,8 +384,7 @@ object NoticeFileDownloader {
         }
 
         val resolvedMime = resolveMimeType(downloadedFile.name, serverMime, downloadedFile)
-        downloadedCache[initialCleanName] = true
-        downloadedCache[downloadedFile.name] = true
+        recordDownloadedFile(context, logicalKey, initialCleanName, downloadedFile.name)
 
         // Save to user's visible phone storage (Downloads/ClassMate/)
         val savedToDownloads = withContext(Dispatchers.IO) {

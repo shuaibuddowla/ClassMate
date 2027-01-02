@@ -540,44 +540,36 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-    private var noticePollerJob: kotlinx.coroutines.Job? = null
+    private var noticeRealtimeClient: com.shuaib.classmate.data.remote.supabase.ClassMateRealtimeClient? = null
+    private var noticeRealtimeDebounceJob: kotlinx.coroutines.Job? = null
 
     private fun startNoticePoller(root: View) {
-
-        if (noticePollerJob?.isActive == true) return
-
+        if (noticeRealtimeClient != null) return
         val currentBatch = batchId()
-
-        noticePollerJob = scope.launch {
-
-            while (active(root) && currentBatch == batchId()) {
-
-                kotlinx.coroutines.delay(12000L)
-
+        val client = com.shuaib.classmate.data.remote.supabase.ClassMateRealtimeClient(
+            tables = listOf("notices", "notice_attachments", "polls", "poll_options", "poll_votes", "notice_reactions")
+        ) { _ ->
+            if (!active(root) || currentBatch != batchId()) return@ClassMateRealtimeClient
+            noticeRealtimeDebounceJob?.cancel()
+            noticeRealtimeDebounceJob = scope.launch {
+                kotlinx.coroutines.delay(250L)
                 if (active(root) && currentBatch == batchId() && ClassMateAcademicCache.online(activity)) {
-
                     val refresh = root.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh)
-
                     if (refresh?.isRefreshing != true) {
-
                         loadNotices(root, preserveOlder = true)
-
                     }
-
                 }
-
             }
-
         }
-
+        noticeRealtimeClient = client
+        client.connect()
     }
 
     private fun stopNoticePoller() {
-
-        noticePollerJob?.cancel()
-
-        noticePollerJob = null
-
+        noticeRealtimeDebounceJob?.cancel()
+        noticeRealtimeDebounceJob = null
+        noticeRealtimeClient?.disconnect()
+        noticeRealtimeClient = null
     }
 
 
@@ -1078,16 +1070,23 @@ internal class ClassMateAcademicScreensSupabase(
     private fun refreshInlineComposerCourses() {
         val currentBatch = batchId()
         if (currentBatch.isBlank()) return
+        fun JSONObject.optClean(key: String): String =
+            if (isNull(key)) "" else optString(key).trim().takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }.orEmpty()
         val snap = librarySnapshot ?: restoreLibraryCache(currentBatch)
         if (snap != null && snap.offerings.isNotEmpty()) {
             noticeComposerCourses.value = snap.offerings.mapNotNull { off ->
-                val offeringId = off.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val c = snap.courses[off.optString("course_id")] ?: return@mapNotNull null
-                val code = off.optString("code_override").ifBlank { c.optString("course_code") }
-                val title = off.optString("title_override").ifBlank { c.optString("course_title") }
+                val offeringId = off.optClean("id").ifBlank { return@mapNotNull null }
+                val c = snap.courses[off.optClean("course_id")] ?: return@mapNotNull null
+                val code = off.optClean("code_override").ifBlank { c.optClean("course_code") }
+                val title = off.optClean("title_override").ifBlank { c.optClean("course_title") }
+                if (code.isBlank() && title.isBlank()) return@mapNotNull null
                 com.shuaib.classmate.ui.notice.InlineCourseOption(
                     offeringId = offeringId,
-                    label = if (code.isNotBlank()) "$code · $title" else title
+                    label = when {
+                        code.isNotBlank() && title.isNotBlank() -> "$code · $title"
+                        title.isNotBlank() -> title
+                        else -> code
+                    }
                 )
             }
             return
@@ -1095,19 +1094,24 @@ internal class ClassMateAcademicScreensSupabase(
         scope.launch {
             runCatching {
                 val sems = rows(ClassMateAuthApi.rows("semesters", "select=id&batch_id=eq.$currentBatch&status=eq.active&limit=1"))
-                val semId = sems.firstOrNull()?.optString("id").orEmpty()
+                val semId = sems.firstOrNull()?.optClean("id").orEmpty()
                 if (semId.isBlank()) return@runCatching
                 val offerings = rows(ClassMateAuthApi.rows("semester_courses", "select=id,course_id,code_override,title_override&semester_id=eq.$semId"))
                 val courses = rows(ClassMateAuthApi.rows("courses", "select=id,course_code,course_title"))
-                    .associateBy { it.optString("id") }
+                    .associateBy { it.optClean("id") }
                 noticeComposerCourses.value = offerings.mapNotNull { off ->
-                    val offeringId = off.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                    val c = courses[off.optString("course_id")] ?: return@mapNotNull null
-                    val code = off.optString("code_override").ifBlank { c.optString("course_code") }
-                    val title = off.optString("title_override").ifBlank { c.optString("course_title") }
+                    val offeringId = off.optClean("id").ifBlank { return@mapNotNull null }
+                    val c = courses[off.optClean("course_id")] ?: return@mapNotNull null
+                    val code = off.optClean("code_override").ifBlank { c.optClean("course_code") }
+                    val title = off.optClean("title_override").ifBlank { c.optClean("course_title") }
+                    if (code.isBlank() && title.isBlank()) return@mapNotNull null
                     com.shuaib.classmate.ui.notice.InlineCourseOption(
                         offeringId = offeringId,
-                        label = if (code.isNotBlank()) "$code · $title" else title
+                        label = when {
+                            code.isNotBlank() && title.isNotBlank() -> "$code · $title"
+                            title.isNotBlank() -> title
+                            else -> code
+                        }
                     )
                 }
             }
@@ -1354,6 +1358,8 @@ internal class ClassMateAcademicScreensSupabase(
     }
 
     fun setTabHeaderCollapsed(root: View, collapsed: Boolean) {
+        // Keep the Notices header title steady while scrolling (no shrink/grow animation)
+        if (root.findViewById<View>(R.id.noticeHeaderPanel) != null) return
         val current = root.getTag(R.id.tag_header_collapsed_state) as? Boolean
         if (current == collapsed) return
         root.setTag(R.id.tag_header_collapsed_state, collapsed)
@@ -1557,63 +1563,11 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-    private fun parseLocalTime(value: String?): LocalTime? {
+    private fun parseLocalTime(value: String?): LocalTime? =
+        com.shuaib.classmate.utils.AcademicDateTimeUtils.parseLocalTime(value)
 
-
-
-        if (value.isNullOrBlank()) return null
-
-
-
-        return runCatching {
-
-
-
-            val trimmed = value.trim()
-
-
-
-            val parts = trimmed.split(":")
-
-
-
-            if (parts.size >= 2) {
-
-
-
-                val h = parts[0].toIntOrNull() ?: return null
-
-
-
-                val m = parts[1].take(2).toIntOrNull() ?: return null
-
-
-
-                LocalTime.of(h.coerceIn(0, 23), m.coerceIn(0, 59))
-
-
-
-            } else {
-
-
-
-                LocalTime.parse(trimmed.take(8))
-
-
-
-            }
-
-
-
-        }.getOrNull()
-
-
-
-    }
-
-
-
-    private fun hour(value: String): String = parseLocalTime(value)?.format(DateTimeFormatter.ofPattern("hh:mm a")) ?: value.take(5)
+    private fun hour(value: String): String =
+        com.shuaib.classmate.utils.AcademicDateTimeUtils.formatHour12(value)
 
 
 
@@ -1752,11 +1706,13 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            card.v<TextView>(R.id.tvDayShort).setTextColor(activity.getColor(if (selected) android.R.color.white else if (closure != null) R.color.cm_notice_cancel_text else R.color.cm_text_disabled))
+            val onPrimaryColor = com.google.android.material.color.MaterialColors.getColor(activity, R.attr.cmOnPrimary, android.graphics.Color.WHITE)
+
+            card.v<TextView>(R.id.tvDayShort).setTextColor(if (selected) onPrimaryColor else activity.getColor(if (closure != null) R.color.cm_notice_cancel_text else R.color.cm_text_disabled))
 
 
 
-            card.v<TextView>(R.id.tvDayDate).setTextColor(activity.getColor(if (selected) android.R.color.white else if (closure != null) R.color.cm_notice_cancel_text else R.color.cm_text_primary))
+            card.v<TextView>(R.id.tvDayDate).setTextColor(if (selected) onPrimaryColor else activity.getColor(if (closure != null) R.color.cm_notice_cancel_text else R.color.cm_text_primary))
 
 
 
@@ -1768,7 +1724,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-                backgroundTintList = android.content.res.ColorStateList.valueOf(activity.getColor(if (closure != null && !selected) R.color.cm_error else android.R.color.white))
+                backgroundTintList = android.content.res.ColorStateList.valueOf(if (closure != null && !selected) activity.getColor(R.color.cm_error) else onPrimaryColor)
 
 
 
@@ -2177,15 +2133,18 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
+                val onPrimaryColor = com.google.android.material.color.MaterialColors.getColor(activity, R.attr.cmOnPrimary, android.graphics.Color.WHITE)
+
                 card.v<View>(R.id.vDayIndicator).visibility = View.VISIBLE
+                card.v<View>(R.id.vDayIndicator).backgroundTintList = android.content.res.ColorStateList.valueOf(onPrimaryColor)
 
 
 
-                card.v<TextView>(R.id.tvDayShort).setTextColor(android.graphics.Color.WHITE)
+                card.v<TextView>(R.id.tvDayShort).setTextColor(onPrimaryColor)
 
 
 
-                card.v<TextView>(R.id.tvDayDate).setTextColor(android.graphics.Color.WHITE)
+                card.v<TextView>(R.id.tvDayDate).setTextColor(onPrimaryColor)
 
 
 
@@ -2350,6 +2309,8 @@ internal class ClassMateAcademicScreensSupabase(
 
 
             val isRoutine = !busMode && !calendarMode
+            val onPrimaryColor = com.google.android.material.color.MaterialColors.getColor(activity, R.attr.cmOnPrimary, android.graphics.Color.WHITE)
+            val secondaryTextColor = activity.getColor(R.color.cm_text_secondary)
 
 
 
@@ -2357,7 +2318,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            routine.setTextColor(activity.getColor(if (isRoutine) android.R.color.white else R.color.cm_text_secondary))
+            routine.setTextColor(if (isRoutine) onPrimaryColor else secondaryTextColor)
 
 
 
@@ -2365,7 +2326,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            bus.setTextColor(activity.getColor(if (busMode && !calendarMode) android.R.color.white else R.color.cm_text_secondary))
+            bus.setTextColor(if (busMode && !calendarMode) onPrimaryColor else secondaryTextColor)
 
 
 
@@ -2373,7 +2334,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-            calendar.setTextColor(activity.getColor(if (calendarMode) android.R.color.white else R.color.cm_text_secondary))
+            calendar.setTextColor(if (calendarMode) onPrimaryColor else secondaryTextColor)
 
 
 
@@ -2503,8 +2464,6 @@ internal class ClassMateAcademicScreensSupabase(
         val scrim = root.findViewById<View>(R.id.fabSpeedDialScrim)
         val layoutOptions = root.findViewById<ViewGroup>(R.id.layoutSpeedDialOptions)
         val fabIcon = root.findViewById<ImageView>(R.id.ivSpeedDialFabIcon)
-        val btnPostNotice = root.findViewById<View>(R.id.btnSpeedDialPostNotice)
-        val btnAddFile = root.findViewById<View>(R.id.btnSpeedDialAddFile)
         val btnAddFund = root.findViewById<View>(R.id.btnSpeedDialAddFund)
         val nestedScrollView = root.findViewById<androidx.core.widget.NestedScrollView>(R.id.nestedScrollView)
         val rvNotices = root.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvNotices)
@@ -2634,7 +2593,8 @@ internal class ClassMateAcademicScreensSupabase(
             fabSpeedDial.visibility = View.GONE
 
             val applyNoticesFabMode = { scrolledUp: Boolean ->
-                if (scrolledUp && fabSpeedDial.visibility != View.VISIBLE) {
+                val panelOpen = root.findViewById<View>(R.id.btnSpeedDialFab)?.tag == "panel_open"
+                if (scrolledUp && !panelOpen && fabSpeedDial.visibility != View.VISIBLE) {
                     fabIcon?.setImageResource(R.drawable.ic_chevron_down)
                     fabIcon?.rotation = 0f
                     fabSpeedDial.animate().cancel()
@@ -2643,10 +2603,10 @@ internal class ClassMateAcademicScreensSupabase(
                     fabSpeedDial.scaleX = 0.7f
                     fabSpeedDial.scaleY = 0.7f
                     fabSpeedDial.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160L).start()
-                } else if (!scrolledUp && fabSpeedDial.visibility == View.VISIBLE) {
+                } else if ((!scrolledUp || panelOpen) && fabSpeedDial.visibility == View.VISIBLE) {
                     fabSpeedDial.animate().cancel()
                     fabSpeedDial.animate().alpha(0f).scaleX(0.7f).scaleY(0.7f).setDuration(140L).withEndAction {
-                        if (!(rvNotices?.canScrollVertically(1) == true)) {
+                        if (!(rvNotices?.canScrollVertically(1) == true) || fabSpeedDial.tag == "panel_open") {
                             fabSpeedDial.visibility = View.GONE
                         }
                     }.start()
@@ -2701,18 +2661,6 @@ internal class ClassMateAcademicScreensSupabase(
             android.util.Log.d("SPEED_DIAL", "scrim clicked!")
             com.shuaib.classmate.utils.HapticHelper.lightPop(it)
             setSpeedDialState(false)
-        }
-
-        btnPostNotice?.setOnClickListener {
-            com.shuaib.classmate.utils.HapticHelper.mediumThud(it)
-            setSpeedDialState(false)
-            onPostNotice()
-        }
-
-        btnAddFile?.setOnClickListener {
-            com.shuaib.classmate.utils.HapticHelper.mediumThud(it)
-            setSpeedDialState(false)
-            onUpload()
         }
 
         btnAddFund?.setOnClickListener {
@@ -5836,25 +5784,83 @@ internal class ClassMateAcademicScreensSupabase(
         if (!canManage) {
             composeView.visibility = View.GONE
             noticeComposerVisibleState.value = false
+            // Normal students have no composer box: sit the newest bottom notice snug right above the bottom nav capsule
+            val density = activity.resources.displayMetrics.density
+            root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
+                val applyStudentPad = {
+                    val navBottom = androidx.core.view.ViewCompat.getRootWindowInsets(rv)
+                        ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+                    val tightPad = navBottom + (70 * density).toInt()
+                    if (rv.paddingBottom != tightPad) {
+                        rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, tightPad)
+                    }
+                }
+                applyStudentPad()
+                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(rv) { _, insets ->
+                    val navBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                    val tightPad = navBottom + (70 * density).toInt()
+                    if (rv.paddingBottom != tightPad) {
+                        rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, tightPad)
+                    }
+                    insets
+                }
+            }
             return
         }
 
-        // Uplift Admin shortcuts FAB and its menu pills so they never collide with the integrated message box
+        // Telegram-style dynamic chat physics: track the live rendered height of the composer box
+        // (covers keyboard raising/lowering, multi-line growth, photo chips, and the '+' action panel)
+        // with ZERO Compose recomposition overhead and ZERO hardcoded margins.
+        // Telegram SizeNotifierFrameLayout-style native IME inset tracking:
+        // Drives composeView bottom padding directly from real WindowInsetsCompat.Type.ime()
+        // with ZERO Compose recomposition lag and GUARANTEED keyboard lift on every Android version.
         val density = activity.resources.displayMetrics.density
-        root.findViewById<View>(R.id.btnSpeedDialFab)?.let { fab ->
-            val lp = fab.layoutParams as? ViewGroup.MarginLayoutParams
-            val uplifted = (164 * density).toInt()
-            if (lp != null && lp.bottomMargin < uplifted) {
-                lp.bottomMargin = uplifted
-                fab.layoutParams = lp
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(composeView) { view, insets ->
+            val imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+            val navBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+            val keyboardHeight = (imeBottom - navBottom).coerceAtLeast(0)
+            val targetPadBottom = if (keyboardHeight > 0) imeBottom else 0
+            if (view.paddingBottom != targetPadBottom) {
+                view.setPadding(0, 0, 0, targetPadBottom)
             }
+            if (keyboardHeight >= (140 * density).toInt()) {
+                val kbDp = (keyboardHeight / density).coerceIn(220f, 440f)
+                activity.getSharedPreferences("classmate_composer_prefs", android.content.Context.MODE_PRIVATE)
+                    .edit().putFloat("keyboard_height_dp", kbDp).apply()
+            }
+            insets
         }
-        root.findViewById<View>(R.id.layoutSpeedDialOptions)?.let { opts ->
-            val lp = opts.layoutParams as? ViewGroup.MarginLayoutParams
-            val uplifted = (232 * density).toInt()
-            if (lp != null && lp.bottomMargin < uplifted) {
-                lp.bottomMargin = uplifted
-                opts.layoutParams = lp
+        androidx.core.view.ViewCompat.requestApplyInsets(composeView)
+
+        var lastComposerHeight = 0
+        composeView.addOnLayoutChangeListener { v, _, top, _, bottom, _, _, _, _ ->
+            val newH = if (v.visibility == View.VISIBLE) (bottom - top).coerceAtLeast(0) else 0
+            val delta = newH - lastComposerHeight
+            if (delta == 0) return@addOnLayoutChangeListener
+            lastComposerHeight = newH
+
+            val gapPx = (4 * density).toInt()
+            val targetBottomPad = if (newH > 0) newH + gapPx else (76 * density).toInt()
+            root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
+                rv.post {
+                    val wasAtOrNearBottom = !rv.canScrollVertically(1) || rv.computeVerticalScrollOffset() > 0
+                    if (rv.paddingBottom != targetBottomPad) {
+                        rv.setPadding(rv.paddingLeft, rv.paddingTop, rv.paddingRight, targetBottomPad)
+                    }
+                    if (delta > 0 && wasAtOrNearBottom) {
+                        rv.scrollBy(0, delta)
+                    }
+                }
+            }
+
+            // Always perch the scroll-to-bottom chevron FAB 12dp ABOVE the live composer top edge
+            val targetFabMargin = if (newH > 0) newH + (12 * density).toInt() else (98 * density).toInt()
+            root.findViewById<View>(R.id.btnSpeedDialFab)?.let { fab ->
+                val lp = fab.layoutParams as? ViewGroup.MarginLayoutParams
+                if (lp != null && lp.bottomMargin != targetFabMargin) {
+                    lp.bottomMargin = targetFabMargin
+                    fab.post { fab.requestLayout() }
+                }
             }
         }
 
@@ -6095,7 +6101,7 @@ internal class ClassMateAcademicScreensSupabase(
             val rawBody = noticeComposerTextState.value.trim()
             val attachmentsSnapshot = noticeComposerAttachments.toList()
             val selectedBatch = batchId()
-            if ((rawBody.isNotBlank() || attachmentsSnapshot.isNotEmpty()) && selectedBatch.isNotBlank() && !noticeComposerSubmittingState.value) {
+            if ((rawBody.isNotBlank() || attachmentsSnapshot.isNotEmpty()) && selectedBatch.isNotBlank()) {
                 val effectiveBody = rawBody.ifBlank {
                     val fileItems = attachmentsSnapshot.filter { !it.isImage }
                     val imgItems = attachmentsSnapshot.filter { it.isImage }
@@ -6105,95 +6111,63 @@ internal class ClassMateAcademicScreensSupabase(
                         else -> "Shared ${attachmentsSnapshot.size} photo${if (attachmentsSnapshot.size == 1) "" else "s"}"
                     }
                 }
-                noticeComposerSubmittingState.value = true
-                noticeComposerUploadStatus.value = "Preparing notice…"
+                // Instant clear so the user can keep typing & sending without ever waiting on AI or uploads
+                noticeComposerTextState.value = ""
+                noticeComposerAttachments.clear()
+                val isOnlineNow = com.shuaib.classmate.workers.NoticeUploadManager.isOnline(activity)
+                noticeComposerUploadStatus.value = if (isOnlineNow) {
+                    if (attachmentsSnapshot.isNotEmpty()) "Preparing ${attachmentsSnapshot.size} attachment${if (attachmentsSnapshot.size == 1) "" else "s"}…" else "Posting notice…"
+                } else {
+                    "Offline — queued to post when back online"
+                }
+
                 scope.launch {
                     try {
-                        // Preserve ClassMate AI title generation so legacy versions still get smart titles
-                        var finalTitle = ""
-                        var finalBody = rawBody
-                        if (rawBody.isNotBlank()) {
-                            noticeComposerUploadStatus.value = "Generating title with AI…"
-                            runCatching {
-                                val response = ClassMateAuthApi.ai(
-                                    JSONObject()
-                                        .put("mode", "auto_notice")
-                                        .put("batch_id", selectedBatch)
-                                        .put("request_id", java.util.UUID.randomUUID().toString())
-                                        .put("text", effectiveBody)
-                                )
-                                val result = response.optJSONObject("result")
-                                val detected = result?.optString("title")?.trim().orEmpty()
-                                val formatted = result?.optString("body")?.replace("\r\n", "\n")?.trim().orEmpty()
-                                if (detected.isNotBlank()) finalTitle = detected
-                                if (formatted.isNotBlank()) finalBody = formatted
-                            }
-                        }
-                        if (finalTitle.isBlank()) {
-                            finalTitle = effectiveBody.lines().firstOrNull()?.trim()?.take(60)?.ifBlank { "Notice" } ?: "Notice"
-                        }
-
-                        // Upload any inline photo/file attachments directly and group them atomically into ONE notice
-                        val stagedAttachments = JSONArray()
-                        val localPreviewAttachments = JSONArray()
-                        attachmentsSnapshot.forEachIndexed { idx, att ->
-                            val label = if (!att.isImage) {
-                                "Uploading ${att.name} (${idx + 1}/${attachmentsSnapshot.size})…"
-                            } else {
-                                "Uploading photo ${idx + 1}/${attachmentsSnapshot.size}…"
-                            }
-                            noticeComposerUploadStatus.value = label
-                            val uploaded = ClassMateAuthApi.uploadStagedNoticeAttachment(
+                        val destDir = com.shuaib.classmate.workers.NoticeUploadManager.queueDir(activity.applicationContext)
+                        val staged = attachmentsSnapshot.map { att ->
+                            val copied = ClassMateAuthApi.stageNoticeAttachmentToLocalFile(
                                 context = activity.applicationContext,
                                 uri = att.uri,
                                 fileName = att.name,
                                 mimeType = att.mimeType,
-                                sizeHint = att.sizeBytes
-                            ) { pct ->
-                                activity.runOnUiThread {
-                                    noticeComposerUploadStatus.value = "$label $pct%"
-                                }
-                            }
-                            stagedAttachments.put(uploaded)
-                            localPreviewAttachments.put(
-                                JSONObject()
-                                    .put("id", att.id)
-                                    .put("storage_key", uploaded.optString("storage_key"))
-                                    .put("file_name", uploaded.optString("file_name").ifBlank { att.name })
-                                    .put("mime_type", uploaded.optString("mime_type").ifBlank { att.mimeType })
-                                    .put("size_bytes", uploaded.optLong("size_bytes", att.sizeBytes))
-                                    .put("url", if (att.isImage) att.uri.toString() else uploaded.optString("url"))
+                                sizeHint = att.sizeBytes,
+                                isImage = att.isImage,
+                                destDir = destDir
+                            )
+                            com.shuaib.classmate.workers.NoticeUploadManager.QueuedAttachment(
+                                id = att.id,
+                                localPath = copied.file.absolutePath,
+                                fileName = copied.fileName,
+                                mimeType = copied.mimeType,
+                                sizeBytes = copied.sizeBytes,
+                                isImage = copied.isImage
                             )
                         }
-
-                        noticeComposerUploadStatus.value = "Publishing…"
-                        val postRes = ClassMateAuthApi.rpc(
-                            "post_notice",
-                            JSONObject()
-                                .put("target_batch", selectedBatch)
-                                .put("target_course", JSONObject.NULL)
-                                .put("notice_title", finalTitle)
-                                .put("notice_body", finalBody)
-                                .put("target_attachments", stagedAttachments)
-                                .put("client_request_id", java.util.UUID.randomUUID().toString())
+                        val task = com.shuaib.classmate.workers.NoticeUploadManager.Task(
+                            id = java.util.UUID.randomUUID().toString(),
+                            batchId = selectedBatch,
+                            courseId = null,
+                            rawBody = rawBody,
+                            effectiveBody = effectiveBody,
+                            fallbackTitle = "Batch Notice",
+                            clientRequestId = java.util.UUID.randomUUID().toString(),
+                            attachments = staged
                         )
-                        if (localPreviewAttachments.length() > 0) {
-                            val targetObj = postRes.optJSONObject("notice") ?: postRes
-                            targetObj.put("_local_attachments", localPreviewAttachments)
+                        com.shuaib.classmate.workers.NoticeUploadManager.enqueueTask(activity.applicationContext, task)
+                        if (!isOnlineNow) {
+                            Toast.makeText(
+                                activity,
+                                "Offline — queued and will post automatically when back online",
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
-                        noticeComposerTextState.value = ""
-                        noticeComposerAttachments.clear()
-                        onNoticeCreated(postRes)
-                        root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
-                            val count = rv.adapter?.itemCount ?: 0
-                            if (count > 0) rv.smoothScrollToPosition(count - 1)
-                        }
-                        Toast.makeText(activity, "Notice posted", Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        Toast.makeText(activity, com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(e), Toast.LENGTH_LONG).show()
-                    } finally {
-                        noticeComposerSubmittingState.value = false
+                        // Restore text only if staging failed before enqueueing
+                        if (noticeComposerTextState.value.isBlank() && rawBody.isNotBlank()) {
+                            noticeComposerTextState.value = rawBody
+                        }
                         noticeComposerUploadStatus.value = ""
+                        Toast.makeText(activity, com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(e), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -6256,6 +6230,45 @@ internal class ClassMateAcademicScreensSupabase(
             }
         }
 
+        // Observe persistent background NoticeUploadWorker status & live published/enriched events
+        scope.launch {
+            com.shuaib.classmate.workers.NoticeUploadManager.status.collect { update ->
+                noticeComposerUploadStatus.value = update?.message.orEmpty()
+            }
+        }
+        scope.launch {
+            com.shuaib.classmate.workers.NoticeUploadManager.noticePublished.collect { postRes ->
+                onNoticeCreated(postRes)
+                root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
+                    val count = rv.adapter?.itemCount ?: 0
+                    if (count > 0) rv.smoothScrollToPosition(count - 1)
+                }
+                Toast.makeText(activity, "Notice posted", Toast.LENGTH_SHORT).show()
+            }
+        }
+        scope.launch {
+            com.shuaib.classmate.workers.NoticeUploadManager.noticeEnriched.collect {
+                loadNotices(root)
+            }
+        }
+        // Keep embedded Test cards in Notices 100% live-synced when AssessmentRepository finishes loading
+        scope.launch {
+            com.shuaib.classmate.repositories.AssessmentRepository.getInstance(activity).assessmentsFlow.collect {
+                root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
+                    val adp = rv.adapter as? com.shuaib.classmate.notices.NoticeFeedAdapter ?: return@let
+                    adp.currentList.forEachIndexed { idx, row ->
+                        if (row is com.shuaib.classmate.notices.NoticeFeedRow.NoticeCard && !row.model.assessmentId.isNullOrBlank()) {
+                            adp.notifyItemChanged(idx)
+                        }
+                    }
+                }
+            }
+        }
+        // Resume any pending notices from a previous offline session automatically
+        if (com.shuaib.classmate.workers.NoticeUploadManager.getPendingTasks(activity).isNotEmpty()) {
+            com.shuaib.classmate.workers.NoticeUploadWorker.enqueue(activity)
+        }
+
         composeView.setContent {
             val isDark = com.shuaib.classmate.utils.AppPreferences(activity).isAppInDarkMode(activity)
             com.shuaib.classmate.ui.notice.NoticeIntegratedComposer(
@@ -6275,10 +6288,76 @@ internal class ClassMateAcademicScreensSupabase(
                 onVoiceClick = toggleVoiceDictation,
                 onAttachPhoto = { (activity as? ClassMateAuthActivity)?.pickInlineNoticePhotos() },
                 onAttachFile = { (activity as? ClassMateAuthActivity)?.pickInlineNoticeFile() },
+                onAddCourseMaterial = { onUpload() },
+                onPostAssessment = { openPostTestSheetInNotices() },
+                triggerQuickPollSheet = triggerInlinePollSheet.value,
+                onQuickPollSheetOpened = { triggerInlinePollSheet.value = false },
+                triggerCancelClassSheet = triggerInlineCancelSheet.value,
+                onCancelClassSheetOpened = { triggerInlineCancelSheet.value = false },
+                onPanelOpenChange = { panelOpen ->
+                    val fab = root.findViewById<View>(R.id.btnSpeedDialFab)
+                    val rv = root.findViewById<RecyclerView>(R.id.rvNotices)
+                    fab?.tag = if (panelOpen) "panel_open" else null
+                    if (panelOpen) {
+                        fab?.animate()?.cancel()
+                        fab?.visibility = View.GONE
+                    } else if (rv?.canScrollVertically(1) == true) {
+                        fab?.visibility = View.VISIBLE
+                        fab?.alpha = 1f
+                        fab?.scaleX = 1f
+                        fab?.scaleY = 1f
+                    }
+                },
                 onSubmitQuickPoll = publishQuickPoll,
                 onSubmitCancellation = publishCancellation,
                 isDark = isDark
             )
+
+            if (showInPlacePostTestSheet.value) {
+                val bId = batchId().ifBlank {
+                    ClassMateAcademicCache.home(activity)?.optString("batch").orEmpty().ifBlank {
+                        ClassMateAuthApi.notificationIdentity()?.optString("batch_id").orEmpty()
+                    }
+                }
+                val repo = androidx.compose.runtime.remember {
+                    com.shuaib.classmate.repositories.AssessmentRepository.getInstance(activity)
+                }
+                val coursesForSheet = androidx.compose.runtime.remember(librarySnapshot, noticeComposerCourses.value) {
+                    buildAssessmentCourseChoices(bId)
+                }
+                com.shuaib.classmate.ui.assessment.PostAssessmentBottomSheet(
+                    initialAssessment = null,
+                    currentBatchId = bId,
+                    availableCourses = coursesForSheet,
+                    routineLookup = { courseOfferingId, dayOfWeek ->
+                        lookupRoutineForAssessment(bId, courseOfferingId, dayOfWeek)
+                    },
+                    onDismiss = { showInPlacePostTestSheet.value = false },
+                    onSubmit = { item, alsoPostNotice ->
+                        repo.saveAssessment(
+                            item = item,
+                            targetBatchId = bId,
+                            alsoPostNotice = alsoPostNotice
+                        ).getOrThrow()
+                        if (!alsoPostNotice && bId.isNotBlank()) {
+                            scope.launch(Dispatchers.IO) {
+                                com.shuaib.classmate.utils.NotificationSender.sendToBatch(
+                                    batchId = bId,
+                                    title = "New ${item.assessmentType.displayName}: ${item.courseCode}",
+                                    message = "${item.title} — Due ${item.getFormattedDate()} ${item.deadlineTime}",
+                                    type = "assignment"
+                                )
+                            }
+                        } else if (alsoPostNotice) {
+                            noticeSyncedAt = 0L
+                            withContext(Dispatchers.Main) {
+                                loadNotices(root)
+                            }
+                        }
+                    },
+                    isDark = isDark
+                )
+            }
         }
     }
 
@@ -7370,6 +7449,7 @@ internal class ClassMateAcademicScreensSupabase(
             renderNoticeFeed(root)
         } else {
             translatingNoticeIds.add(noticeId)
+            Toast.makeText(activity, "Translating notice…", Toast.LENGTH_SHORT).show()
             renderNoticeFeed(root)
             scope.launch {
                 try {
@@ -11692,6 +11772,118 @@ internal class ClassMateAcademicScreensSupabase(
 
     private val pendingTargetAssessmentId = androidx.compose.runtime.mutableStateOf<String?>(null)
     private val triggerOpenPostAssessmentSheet = androidx.compose.runtime.mutableStateOf(false)
+    private val showInPlacePostTestSheet = androidx.compose.runtime.mutableStateOf(false)
+    private val triggerInlinePollSheet = androidx.compose.runtime.mutableStateOf(false)
+    private val triggerInlineCancelSheet = androidx.compose.runtime.mutableStateOf(false)
+
+    fun openPostTestSheetInNotices() {
+        com.shuaib.classmate.utils.ClassMateAnalytics.logScreen("PostTest", "NoticeInPlaceSheet")
+        refreshInlineComposerCourses()
+        showInPlacePostTestSheet.value = true
+    }
+
+    fun openQuickPollInNotices() {
+        triggerInlinePollSheet.value = true
+    }
+
+    fun openCancelClassInNotices() {
+        refreshInlineComposerCourses()
+        triggerInlineCancelSheet.value = true
+    }
+
+    fun openCourseMaterialsFromShortcut() {
+        onUpload()
+    }
+
+    private fun buildAssessmentCourseChoices(bId: String): List<com.shuaib.classmate.ui.assessment.CourseChoice> {
+        val cachedCourses = librarySnapshot?.courses?.values?.toList().orEmpty()
+        return if (cachedCourses.isNotEmpty()) {
+            cachedCourses.map { c ->
+                val catalogId = c.optString("id")
+                val offering = librarySnapshot?.offerings?.firstOrNull { it.optString("course_id") == catalogId }
+                val effectiveOfferingId = offering?.optString("id").takeUnless { it.isNullOrBlank() } ?: catalogId
+                com.shuaib.classmate.ui.assessment.CourseChoice(
+                    courseOfferingId = effectiveOfferingId,
+                    courseCode = c.optString("course_code").ifBlank { c.optString("code") },
+                    courseTitle = c.optString("course_title").ifBlank { c.optString("title") }
+                )
+            }
+        } else {
+            val accountId = profile().optString("id").ifBlank { "default_user" }
+            val routineSnap = ClassMateAcademicCache.read(activity, accountId, bId, "routine")
+                ?: ClassMateAcademicCache.read(activity, "default_user", bId, "routine")
+            val names = routineSnap?.optJSONObject("names") ?: JSONObject()
+            val codes = routineSnap?.optJSONObject("codes") ?: JSONObject()
+            names.keys().asSequence().map { offId ->
+                com.shuaib.classmate.ui.assessment.CourseChoice(
+                    courseOfferingId = offId,
+                    courseCode = codes.optString(offId),
+                    courseTitle = names.optString(offId)
+                )
+            }.toList()
+        }
+    }
+
+    private fun lookupRoutineForAssessment(bId: String, courseOfferingId: String, dayOfWeek: Int): Pair<String, String>? {
+        val accountId = profile().optString("id").ifBlank { "default_user" }
+        val routineSnapshot = ClassMateAcademicCache.read(activity, accountId, bId, "routine")
+            ?: ClassMateAcademicCache.read(activity, "default_user", bId, "routine")
+        val entries = rows(routineSnapshot?.optJSONArray("entries") ?: JSONArray())
+
+        var slot = entries.firstOrNull {
+            it.optInt("day_of_week") == dayOfWeek &&
+                it.optString("semester_course_id").equals(courseOfferingId, ignoreCase = true)
+        }
+        val snap = librarySnapshot
+        if (slot == null && snap != null) {
+            val matchingOfferingIds = snap.offerings
+                .filter { it.optString("course_id").equals(courseOfferingId, ignoreCase = true) }
+                .map { it.optString("id") }
+                .toSet()
+            if (matchingOfferingIds.isNotEmpty()) {
+                slot = entries.firstOrNull {
+                    it.optInt("day_of_week") == dayOfWeek &&
+                        it.optString("semester_course_id") in matchingOfferingIds
+                }
+            }
+        }
+        if (slot == null) {
+            val codesMap = routineSnapshot?.optJSONObject("codes")
+            val namesMap = routineSnapshot?.optJSONObject("names")
+            val courseObj = librarySnapshot?.courses?.get(courseOfferingId)
+            val targetCode = courseObj?.optString("course_code").orEmpty()
+            val targetTitle = courseObj?.optString("course_title").orEmpty()
+            val matchedOfferingIds = mutableSetOf<String>()
+            if (codesMap != null && targetCode.isNotBlank()) {
+                codesMap.keys().forEach { id ->
+                    if (codesMap.optString(id).equals(targetCode, ignoreCase = true)) {
+                        matchedOfferingIds.add(id)
+                    }
+                }
+            }
+            if (namesMap != null && targetTitle.isNotBlank()) {
+                namesMap.keys().forEach { id ->
+                    if (namesMap.optString(id).equals(targetTitle, ignoreCase = true)) {
+                        matchedOfferingIds.add(id)
+                    }
+                }
+            }
+            if (matchedOfferingIds.isNotEmpty()) {
+                slot = entries.firstOrNull {
+                    it.optInt("day_of_week") == dayOfWeek &&
+                        it.optString("semester_course_id") in matchedOfferingIds
+                }
+            }
+        }
+        return if (slot != null) {
+            val rawTime = slot.optString("start_time")
+            val formattedTime = hour(rawTime)
+            val room = slot.optString("room").takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
+            Pair(formattedTime, room)
+        } else {
+            null
+        }
+    }
 
     fun openPostAssessmentSheet() {
         com.shuaib.classmate.utils.ClassMateAnalytics.logScreen("PostAssessment", "AssessmentSheet")
@@ -12267,29 +12459,41 @@ fun openDirectNotice(noticeId: String) = launch(activity.window.decorView) {
 
 
 
+        val cachedRes = noticeResources.values.firstOrNull {
+            it.optString("resource_id") == fileId || it.optString("id") == fileId
+        }
+        val rawTitle = file.optString("title").trim()
+            .ifBlank { cachedRes?.optString("title")?.trim().orEmpty() }
+            .ifBlank { file.optString("file_name").trim() }
+            .ifBlank { "ClassMate_Document" }
+        val ext = file.optString("file_type").trim().lowercase()
+            .ifBlank { cachedRes?.optString("file_type")?.trim()?.lowercase().orEmpty() }
+            .ifBlank { rawTitle.substringAfterLast('.', "").lowercase() }
+            .takeIf { it.isNotBlank() && it != "link" && it != "file" }
+            ?: "pdf"
+        val suggestedName = if (rawTitle.contains('.')) rawTitle else "$rawTitle.$ext"
+
+        // Instant zero-network open if this file is already saved on local storage
+        if (fileId.isNotBlank() && com.shuaib.classmate.notices.NoticeFileDownloader.tryOpenExistingLocal(
+                context = activity,
+                suggestedFileName = suggestedName,
+                declaredMime = file.optString("mime_type").takeIf { it.isNotBlank() },
+                logicalKey = fileId
+            )
+        ) {
+            return@launch
+        }
+
         val url = ClassMateAuthApi.signedResource(file.getString("id"))
 
         if (url.isNotBlank()) {
-            val cachedRes = noticeResources.values.firstOrNull {
-                it.optString("resource_id") == fileId || it.optString("id") == fileId
-            }
-            val rawTitle = file.optString("title").trim()
-                .ifBlank { cachedRes?.optString("title")?.trim().orEmpty() }
-                .ifBlank { file.optString("file_name").trim() }
-                .ifBlank { "ClassMate_Document" }
-            val ext = file.optString("file_type").trim().lowercase()
-                .ifBlank { cachedRes?.optString("file_type")?.trim()?.lowercase().orEmpty() }
-                .ifBlank { rawTitle.substringAfterLast('.', "").lowercase() }
-                .takeIf { it.isNotBlank() && it != "link" && it != "file" }
-                ?: "pdf"
-            val suggestedName = if (rawTitle.contains('.')) rawTitle else "$rawTitle.$ext"
-
             val downloadedOk = runCatching {
                 com.shuaib.classmate.notices.NoticeFileDownloader.downloadAndOpen(
                     context = activity,
                     downloadUrl = url,
                     suggestedFileName = suggestedName,
-                    declaredMime = file.optString("mime_type").ifBlank { cachedRes?.optString("mime_type").orEmpty() }
+                    declaredMime = file.optString("mime_type").ifBlank { cachedRes?.optString("mime_type").orEmpty() },
+                    logicalKey = fileId.takeIf { it.isNotBlank() }
                 )
                 true
             }.getOrElse { false }

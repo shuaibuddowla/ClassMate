@@ -2784,13 +2784,7 @@ function Home({
 
     .map((a: Row) => String(a.id));
 
-  const unseenClassworkCount =
-
-    tab === "upcoming" || profile.role === "teacher"
-
-      ? 0
-
-      : upcomingAssessmentIds.filter((id) => !seenClassworkIds.includes(id)).length;
+  const unseenClassworkCount = upcomingAssessmentIds.length;
 
   useEffect(() => {
 

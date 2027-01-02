@@ -76,8 +76,45 @@ object ClassMateUnifiedSearchOverlay {
         val textSecondary = ContextCompat.getColor(context, R.color.cm_text_secondary)
         val textMuted = ContextCompat.getColor(context, R.color.cm_text_muted)
         val primaryColor = ContextCompat.getColor(context, R.color.cm_primary)
-        val incomingBubbleColor = ContextCompat.getColor(context, R.color.wa_incoming_bubble_bg)
-        val outgoingBubbleColor = ContextCompat.getColor(context, R.color.wa_bubble_bg)
+        val themeBubbles = com.shuaib.classmate.utils.ThemeColors.noticeBubbleColors(context)
+        val incomingBubbleColor = themeBubbles.incomingFill
+        val outgoingBubbleColor = themeBubbles.outgoingFill
+        val highlightBg = if (isDark) Color.argb(120, 251, 191, 36) else Color.argb(145, 253, 224, 71)
+        val highlightFg = if (isDark) Color.parseColor("#FEF08A") else Color.parseColor("#111827")
+
+        fun highlightMatches(source: String, rawQuery: String): CharSequence {
+            if (source.isEmpty() || rawQuery.isBlank()) return source
+            val terms = rawQuery.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.distinct()
+            if (terms.isEmpty()) return source
+            val ssb = android.text.SpannableStringBuilder(source)
+            val lower = source.lowercase()
+            for (term in terms) {
+                val needle = term.lowercase()
+                var start = 0
+                while (start < lower.length) {
+                    val idx = lower.indexOf(needle, start)
+                    if (idx < 0) break
+                    val end = (idx + needle.length).coerceAtMost(ssb.length)
+                    ssb.setSpan(
+                        android.text.style.BackgroundColorSpan(highlightBg),
+                        idx, end,
+                        android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    ssb.setSpan(
+                        android.text.style.ForegroundColorSpan(highlightFg),
+                        idx, end,
+                        android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    ssb.setSpan(
+                        android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                        idx, end,
+                        android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    start = end
+                }
+            }
+            return ssb
+        }
         val strokeColor = if (isDark) Color.argb(38, 255, 255, 255) else Color.argb(24, 15, 23, 42)
 
         val insets = ViewCompat.getRootWindowInsets(decorRoot)
@@ -281,7 +318,7 @@ object ClassMateUnifiedSearchOverlay {
                         orientation = LinearLayout.VERTICAL
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                         addView(TextView(context).apply {
-                            text = if (course.code.isNotBlank()) "${course.code} · ${course.title}" else course.title
+                            text = highlightMatches(if (course.code.isNotBlank()) "${course.code} · ${course.title}" else course.title, q)
                             textSize = 14f
                             setTextColor(textPrimary)
                             maxLines = 1
@@ -290,7 +327,7 @@ object ClassMateUnifiedSearchOverlay {
                         })
                         if (course.subtitle.isNotBlank()) {
                             addView(TextView(context).apply {
-                                text = course.subtitle
+                                text = highlightMatches(course.subtitle, q)
                                 textSize = 12f
                                 setTextColor(textMuted)
                                 maxLines = 1
@@ -338,7 +375,7 @@ object ClassMateUnifiedSearchOverlay {
                     }
                     if (notice.title.isNotBlank()) {
                         bubble.addView(TextView(context).apply {
-                            text = notice.title
+                            text = highlightMatches(notice.title, q)
                             textSize = 13f
                             setTextColor(textPrimary)
                             maxLines = 1
@@ -349,7 +386,7 @@ object ClassMateUnifiedSearchOverlay {
                     val bodyPreview = notice.body.replace('\n', ' ').trim()
                     if (bodyPreview.isNotBlank()) {
                         bubble.addView(TextView(context).apply {
-                            text = bodyPreview
+                            text = highlightMatches(bodyPreview, q)
                             textSize = 13.5f
                             setTextColor(textSecondary)
                             maxLines = 3

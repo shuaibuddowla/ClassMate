@@ -22,6 +22,7 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.imageview.ShapeableImageView
 import com.shuaib.classmate.R
 import com.shuaib.classmate.adapters.NoticeImageCarouselAdapter
+import kotlinx.coroutines.launch
 
 interface NoticeCardCallbacks {
     fun onCardClick(model: NoticePresentationModel)
@@ -125,15 +126,28 @@ class NoticeModernViewHolder(
     val tvCarouselIndicator: TextView = itemView.findViewById(R.id.tvCarouselIndicator)
     val tvTapToView: TextView = itemView.findViewById(R.id.tvTapToView)
 
-    // Assessment Attachment
+    // Assessment Attachment (Tests-tab Hero Card)
     val assessmentAttachmentContainer: MaterialCardView = itemView.findViewById(R.id.assessmentAttachmentContainer)
+    val assessmentStatusPill: LinearLayout? = itemView.findViewById(R.id.assessmentStatusPill)
+    val assessmentStatusDot: View? = itemView.findViewById(R.id.assessmentStatusDot)
+    val assessmentCountdownPill: LinearLayout? = itemView.findViewById(R.id.assessmentCountdownPill)
+    val assessmentRoomRow: LinearLayout? = itemView.findViewById(R.id.assessmentRoomRow)
+    val tvAssessmentRoom: TextView? = itemView.findViewById(R.id.tvAssessmentRoom)
+    val tvAssessmentCta: TextView? = itemView.findViewById(R.id.tvAssessmentCta)
+    val ivAssessmentDateIcon: ImageView? = itemView.findViewById(R.id.ivAssessmentDateIcon)
+    val assessmentDateBox: LinearLayout? = itemView.findViewById(R.id.assessmentDateBox)
+    val tvAssessmentMonth: TextView? = itemView.findViewById(R.id.tvAssessmentMonth)
+    val tvAssessmentDay: TextView? = itemView.findViewById(R.id.tvAssessmentDay)
     val tvAssessmentBadge: TextView = itemView.findViewById(R.id.tvAssessmentBadge)
+    val tvAssessmentCourse: TextView? = itemView.findViewById(R.id.tvAssessmentCourse)
     val tvAssessmentName: TextView = itemView.findViewById(R.id.tvAssessmentName)
     val tvAssessmentSubtext: TextView = itemView.findViewById(R.id.tvAssessmentSubtext)
     val btnOpenAssessment: ImageView = itemView.findViewById(R.id.btnOpenAssessment)
 
     // File Attachment
     val fileAttachmentContainer: MaterialCardView = itemView.findViewById(R.id.fileAttachmentContainer)
+    val ivPdfPreviewThumb: ImageView? = itemView.findViewById(R.id.ivPdfPreviewThumb)
+    val pdfPreviewDivider: View? = itemView.findViewById(R.id.pdfPreviewDivider)
     val extraFilesContainer: LinearLayout? = itemView.findViewById(R.id.extraFilesContainer)
     val tvFileExtension: TextView = itemView.findViewById(R.id.tvFileExtension)
     val tvFileName: TextView = itemView.findViewById(R.id.tvFileName)
@@ -190,6 +204,19 @@ class NoticeModernViewHolder(
             Color.parseColor("#0891B2"),
             Color.parseColor("#EA580C")
         )
+
+        // Shared bounded IO pool avoids spawning raw OS threads during fast RecyclerView flings
+        private val IO_EXECUTOR = java.util.concurrent.Executors.newFixedThreadPool(2)
+
+        // Pre-compiled regexes (zero per-bind allocation)
+        private val RX_TOPIC = Regex("\\*Topic:\\*\\s*(.+)", RegexOption.IGNORE_CASE)
+        private val RX_COURSE = Regex("\\*Course:\\*\\s*(.+)", RegexOption.IGNORE_CASE)
+        private val RX_SCHEDULE = Regex("\\*Schedule:\\*\\s*(.+)", RegexOption.IGNORE_CASE)
+        private val RX_DATE = Regex("\\*Date:\\*\\s*(.+)", RegexOption.IGNORE_CASE)
+        private val RX_TIME = Regex("\\*Time:\\*\\s*(.+)", RegexOption.IGNORE_CASE)
+        private val RX_ROOM = Regex("\\*Room:\\*\\s*(.+)", RegexOption.IGNORE_CASE)
+        private val RX_DAY_MON = Regex("\\b(\\d{1,2})\\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b", RegexOption.IGNORE_CASE)
+        private val RX_TIME_TOKEN = Regex("\\b(\\d{1,2}:\\d{2}\\s*(?:AM|PM))\\b", RegexOption.IGNORE_CASE)
     }
 
     private var isAdminUserFlag: Boolean = false
@@ -324,17 +351,9 @@ class NoticeModernViewHolder(
 
         val tailW = dp(8)
         val tailH = dp(12)
-        val bubbleFill = ContextCompat.getColor(
-            context,
-            if (isOutgoing) R.color.wa_bubble_bg else R.color.wa_incoming_bubble_bg
-        )
-        val bubbleStroke = if (isOutgoing) {
-            Color.TRANSPARENT
-        } else if (com.shuaib.classmate.utils.ThemeColors.isDark(context)) {
-            Color.argb(32, 255, 255, 255)
-        } else {
-            Color.argb(20, 15, 23, 42)
-        }
+        val bubblePalette = com.shuaib.classmate.utils.ThemeColors.noticeBubbleColors(context)
+        val bubbleFill = if (isOutgoing) bubblePalette.outgoingFill else bubblePalette.incomingFill
+        val bubbleStroke = if (isOutgoing) bubblePalette.outgoingStroke else bubblePalette.incomingStroke
         val rowLp = waBubbleRow.layoutParams as FrameLayout.LayoutParams
         // Single-path NoticeBubbleDrawable replaces detached tail ImageViews for zero seams & zero overlap
         ivTailIncoming.visibility = View.GONE
@@ -537,20 +556,182 @@ class NoticeModernViewHolder(
             imagePreviewContainer.visibility = View.GONE
         }
 
-        // Assessment Link Container
-        if (!model.assessmentId.isNullOrBlank()) {
+        // Exact Tests-tab Hero Card rendered inside the Notice Bubble
+        val hasEmbeddedAssessmentCard = !model.assessmentId.isNullOrBlank()
+        if (hasEmbeddedAssessmentCard) {
             assessmentAttachmentContainer.visibility = View.VISIBLE
             assessmentAttachmentContainer.layoutParams = assessmentAttachmentContainer.layoutParams.apply {
                 width = currentRichCardWidth
             }
-            tvAssessmentBadge.text = "TEST"
-            tvAssessmentName.text = "Assessment attached"
-            tvAssessmentSubtext.text = "Tap to view test details, syllabus & schedule"
+            val isDark = com.shuaib.classmate.utils.ThemeColors.isDark(context)
+            val allTests = runCatching {
+                com.shuaib.classmate.repositories.AssessmentRepository.getInstance(context)
+                    .assessmentsFlow.value
+            }.getOrDefault(emptyList())
+            val matchedTest = allTests.firstOrNull { it.id.equals(model.assessmentId, ignoreCase = true) }
+            val nextUpId = allTests.firstOrNull { !it.isPast() }?.id
+
+            val typeObj = matchedTest?.assessmentType
+            val accentColor = if (typeObj != null) typeObj.colorHex.toInt() else Color.parseColor("#6366F1")
+            val pillBg = if (isDark) Color.argb(58, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+                         else Color.argb(30, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+            val pillStroke = Color.argb(if (isDark) 90 else 65, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+
+            assessmentAttachmentContainer.setCardBackgroundColor(
+                if (isDark) Color.parseColor("#131B2E") else Color.parseColor("#F5F5FF")
+            )
+            assessmentAttachmentContainer.strokeColor = if (isDark) Color.argb(95, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+                                                        else Color.argb(85, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+
+            // Status pill (NEXT UP / UPCOMING / PAST)
+            val isPast = matchedTest?.isPast() == true
+            val isNextUp = !isPast && nextUpId != null && nextUpId == matchedTest?.id
+            tvAssessmentMonth?.text = when {
+                isPast -> "COMPLETED"
+                isNextUp -> "NEXT UP"
+                else -> "UPCOMING"
+            }
+            val statusColor = if (isPast) Color.parseColor("#64748B") else accentColor
+            tvAssessmentMonth?.setTextColor(statusColor)
+            assessmentStatusPill?.background = GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(Color.argb(if (isDark) 52 else 28, Color.red(statusColor), Color.green(statusColor), Color.blue(statusColor)))
+            }
+            assessmentStatusDot?.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(statusColor)
+            }
+
+            // Type badge pill (right)
+            tvAssessmentBadge.text = (typeObj?.shortName ?: "CT").uppercase(java.util.Locale.ENGLISH)
+            tvAssessmentBadge.setTextColor(accentColor)
+            tvAssessmentBadge.background = GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(pillBg)
+                setStroke((0.8f * density).toInt().coerceAtLeast(1), pillStroke)
+            }
+
+            // Parse instant fallback fields from server template (`*Topic:*`, `*Course:*`, `*Schedule:* 30 Jan, 11:00 AM • Room 339`)
+            val raw = model.rawBody
+            val scheduleLine = RX_SCHEDULE.find(raw)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            val scheduleParts = scheduleLine.split("•", "|").map { it.trim() }.filter { it.isNotBlank() }
+
+            val courseCode = matchedTest?.courseCode.orEmpty()
+            val courseTitle = matchedTest?.courseTitle.orEmpty()
+                .ifBlank { RX_COURSE.find(raw)?.groupValues?.getOrNull(1)?.trim().orEmpty() }
+            val fullCourseLine = listOfNotNull(
+                courseCode.takeIf { it.isNotBlank() },
+                courseTitle.takeIf { it.isNotBlank() }
+            ).joinToString(" · ")
+            if (fullCourseLine.isNotBlank()) {
+                tvAssessmentCourse?.text = fullCourseLine
+                tvAssessmentCourse?.setTextColor(if (isDark) Color.parseColor("#A5B4FC") else Color.parseColor("#4338CA"))
+                tvAssessmentCourse?.visibility = View.VISIBLE
+            } else {
+                tvAssessmentCourse?.visibility = View.GONE
+            }
+
+            val topicTitle = matchedTest?.title.orEmpty()
+                .ifBlank { RX_TOPIC.find(raw)?.groupValues?.getOrNull(1)?.trim().orEmpty() }
+                .ifBlank { model.title.trim() }
+                .ifBlank { "Upcoming Test" }
+            tvAssessmentName.text = topicTitle
+
+            // Date & Time (instant from live test OR parsed from *Schedule:* line)
+            val dateStr = matchedTest?.deadlineDate.orEmpty()
+                .ifBlank { RX_DATE.find(raw)?.groupValues?.getOrNull(1)?.trim().orEmpty() }
+            val parsedDate = runCatching { java.time.LocalDate.parse(dateStr.trim()) }.getOrNull()
+                ?: run {
+                    val m = RX_DAY_MON.find(scheduleLine)
+                    if (m != null) {
+                        runCatching {
+                            val d = m.groupValues[1].toInt()
+                            val mon = m.groupValues[2].lowercase(java.util.Locale.ENGLISH)
+                                .replaceFirstChar { it.uppercaseChar() }
+                            val yr = java.time.LocalDate.now().year
+                            val candidate = java.time.LocalDate.parse(
+                                "$d $mon $yr",
+                                java.time.format.DateTimeFormatter.ofPattern("d MMM uuuu", java.util.Locale.ENGLISH)
+                            )
+                            if (candidate.isBefore(java.time.LocalDate.now().minusMonths(6))) candidate.plusYears(1) else candidate
+                        }.getOrNull()
+                    } else null
+                }
+            val timeStr = matchedTest?.deadlineTime.orEmpty()
+                .ifBlank { RX_TIME.find(raw)?.groupValues?.getOrNull(1)?.trim().orEmpty() }
+                .ifBlank { RX_TIME_TOKEN.find(scheduleLine)?.groupValues?.getOrNull(1)?.trim().orEmpty() }
+            val prettyDate = parsedDate?.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))
+                ?: RX_DAY_MON.find(scheduleLine)?.value
+                ?: dateStr
+            val dateTimeLine = listOfNotNull(
+                prettyDate.takeIf { it.isNotBlank() },
+                timeStr.takeIf { it.isNotBlank() }
+            ).joinToString(" · ")
+            tvAssessmentSubtext.text = dateTimeLine.ifBlank { scheduleParts.firstOrNull().orEmpty().ifBlank { "Date TBA" } }
+            ivAssessmentDateIcon?.setColorFilter(accentColor, PorterDuff.Mode.SRC_IN)
+
+            // Room row (from live test OR second segment of *Schedule:* line)
+            val roomStr = matchedTest?.room.orEmpty()
+                .ifBlank { RX_ROOM.find(raw)?.groupValues?.getOrNull(1)?.trim().orEmpty() }
+                .ifBlank { scheduleParts.getOrNull(1).orEmpty() }
+            if (roomStr.isNotBlank()) {
+                tvAssessmentRoom?.text = if (roomStr.startsWith("Room", true) || roomStr.equals("Online", true)) roomStr else "Room $roomStr"
+                assessmentRoomRow?.visibility = View.VISIBLE
+            } else {
+                assessmentRoomRow?.visibility = View.GONE
+            }
+
+            // Countdown pill (matches "In 28d 4h")
+            val countdownText = if (isPast) {
+                "Finished"
+            } else if (parsedDate != null) {
+                val nowDt = java.time.LocalDateTime.now()
+                val targetTime = runCatching {
+                    val t = timeStr.trim().uppercase(java.util.Locale.ENGLISH)
+                    val isPm = t.contains("PM"); val isAm = t.contains("AM")
+                    val parts = t.replace("AM", "").replace("PM", "").trim().split(":")
+                    var h = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: 23
+                    val m = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 59
+                    if (isPm && h < 12) h += 12
+                    if (isAm && h == 12) h = 0
+                    java.time.LocalTime.of(h.coerceIn(0, 23), m.coerceIn(0, 59))
+                }.getOrDefault(java.time.LocalTime.of(23, 59))
+                val targetDt = java.time.LocalDateTime.of(parsedDate, targetTime)
+                val dur = java.time.Duration.between(nowDt, targetDt)
+                val totalMin = dur.toMinutes()
+                when {
+                    totalMin <= 0 -> "Due now"
+                    totalMin < 60 -> "In ${totalMin}m"
+                    totalMin < 24 * 60 -> "In ${totalMin / 60}h"
+                    else -> {
+                        val days = totalMin / (24 * 60)
+                        val hrs = (totalMin % (24 * 60)) / 60
+                        if (hrs > 0) "In ${days}d ${hrs}h" else "In ${days}d"
+                    }
+                }
+            } else {
+                "Upcoming"
+            }
+            tvAssessmentDay?.text = countdownText
+            assessmentCountdownPill?.background = GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(Color.TRANSPARENT)
+                setStroke((0.9f * density).toInt().coerceAtLeast(1), if (isDark) Color.argb(60, 255, 255, 255) else Color.argb(38, 15, 23, 42))
+            }
+
+            // View Syllabus → CTA pill
+            tvAssessmentCta?.setTextColor(if (isDark) Color.parseColor("#C7D2FE") else Color.parseColor("#4F46E5"))
+            tvAssessmentCta?.background = GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(pillBg)
+                setStroke((0.8f * density).toInt().coerceAtLeast(1), pillStroke)
+            }
 
             val openAssessment = View.OnClickListener {
                 callbacks.onOpenAssessment(model.assessmentId)
             }
             assessmentAttachmentContainer.setOnClickListener(openAssessment)
+            tvAssessmentCta?.setOnClickListener(openAssessment)
             btnOpenAssessment.setOnClickListener(openAssessment)
         } else {
             assessmentAttachmentContainer.visibility = View.GONE
@@ -577,10 +758,69 @@ class NoticeModernViewHolder(
                     ?: "FILE"
             }
             applyFileBadgeStyle(ext)
-            tvFileSize.text = when {
-                ext == "DRIVE" -> "Google Drive · Tap to open"
-                ext == "LINK" -> "External resource · Tap to open"
-                else -> "$ext Document · Tap to open"
+            val suggestedResName = if (isLink) cleanDocTitle else {
+                if (cleanDocTitle.contains('.')) cleanDocTitle else "$cleanDocTitle.${ext.lowercase()}"
+            }
+            val updateResourceState: (Boolean, PdfPreviewInfo?) -> Unit = { downloaded, preview ->
+                if (!isLink) {
+                    btnOpenFile.setImageResource(
+                        if (downloaded) R.drawable.ic_open_external else R.drawable.ic_download_outline
+                    )
+                    val pagesLabel = preview?.pageCount?.takeIf { it > 0 }?.let { if (it == 1) "1 page" else "$it pages" }
+                    tvFileSize.text = when {
+                        downloaded && pagesLabel != null -> "$pagesLabel · $ext · Open"
+                        downloaded -> "$ext Document · Open"
+                        else -> "$ext Document · Tap to download"
+                    }
+                    if (downloaded && preview != null && ext == "PDF") {
+                        showPdfPreviewThumb(preview)
+                    } else {
+                        hidePdfPreviewThumb()
+                    }
+                } else {
+                    btnOpenFile.setImageResource(R.drawable.ic_open_external)
+                    tvFileSize.text = if (ext == "DRIVE") "Google Drive · Tap to open" else "External resource · Tap to open"
+                    hidePdfPreviewThumb()
+                }
+            }
+            val isResPdf = !isLink && ext == "PDF"
+            val resCacheKey = model.resourceId
+            val resInitialDownloaded = !isLink && NoticeFileDownloader.isDownloadedFast(
+                context,
+                suggestedResName,
+                logicalKey = model.resourceId
+            )
+            val resMemPreview = if (isResPdf && resInitialDownloaded) PdfPreviewRenderer.getCachedMemory(resCacheKey) else null
+            updateResourceState(resInitialDownloaded, resMemPreview)
+            if (!isLink) {
+                val resBindTag = "res:${model.resourceId}"
+                fileAttachmentContainer.tag = resBindTag
+                val appCtx = context.applicationContext
+                if (isResPdf && resInitialDownloaded && resMemPreview == null) {
+                    renderPdfPreviewAsync(appCtx, resBindTag, resCacheKey, suggestedResName, "application/pdf") { info ->
+                        updateResourceState(true, info)
+                    }
+                } else if (!resInitialDownloaded) {
+                    IO_EXECUTOR.execute {
+                        val exists = NoticeFileDownloader.isDownloadedOnStorage(
+                            appCtx,
+                            suggestedResName,
+                            logicalKey = model.resourceId
+                        )
+                        if (exists) {
+                            itemView.post {
+                                if (fileAttachmentContainer.tag == resBindTag) {
+                                    updateResourceState(true, null)
+                                    if (isResPdf) {
+                                        renderPdfPreviewAsync(appCtx, resBindTag, resCacheKey, suggestedResName, "application/pdf") { info ->
+                                            updateResourceState(true, info)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             val setDownloading: (Boolean) -> Unit = { loading ->
@@ -598,7 +838,20 @@ class NoticeModernViewHolder(
                     fallbackTitle = cleanDocTitle,
                     fallbackFileType = ext
                 ) {
-                    itemView.post { setDownloading(false) }
+                    itemView.post {
+                        setDownloading(false)
+                        if (!isLink && NoticeFileDownloader.isDownloadedFast(context, suggestedResName, logicalKey = model.resourceId)) {
+                            val cached = if (isResPdf) PdfPreviewRenderer.getCachedMemory(resCacheKey) else null
+                            updateResourceState(true, cached)
+                            if (isResPdf && cached == null) {
+                                val resBindTag = "res:${model.resourceId}"
+                                fileAttachmentContainer.tag = resBindTag
+                                renderPdfPreviewAsync(context.applicationContext, resBindTag, resCacheKey, suggestedResName, "application/pdf") { info ->
+                                    updateResourceState(true, info)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             fileAttachmentContainer.setOnClickListener(openAction)
@@ -618,31 +871,56 @@ class NoticeModernViewHolder(
             tvFileName.text = cleanName
             applyFileBadgeStyle(ext)
             val sizeLabel = formatFileSize(file.sizeBytes)
-            val updatePrimaryState: (Boolean) -> Unit = { downloaded ->
+            val isPdf = ext == "PDF" || file.fileType.equals("application/pdf", ignoreCase = true)
+            val fileCacheKey = file.url.ifBlank { cleanName }
+            val bindTag = fileCacheKey
+            fileAttachmentContainer.tag = bindTag
+
+            val updatePrimaryState: (Boolean, PdfPreviewInfo?) -> Unit = { downloaded, preview ->
                 btnOpenFile.setImageResource(
                     if (downloaded) R.drawable.ic_open_external else R.drawable.ic_download_outline
                 )
+                val pagesLabel = preview?.pageCount?.takeIf { it > 0 }?.let { if (it == 1) "1 page" else "$it pages" }
                 tvFileSize.text = if (downloaded) {
-                    if (sizeLabel == "Tap to open file") "$ext · Open" else "$ext · $sizeLabel · Open"
+                    val parts = buildList {
+                        if (pagesLabel != null) add(pagesLabel)
+                        if (sizeLabel != "Tap to open file") add(sizeLabel)
+                        add(ext)
+                        add("Open")
+                    }
+                    parts.joinToString(" · ")
                 } else {
                     if (sizeLabel == "Tap to open file") "$ext · Tap to download" else "$ext · $sizeLabel"
                 }
+                if (downloaded && preview != null && isPdf) {
+                    showPdfPreviewThumb(preview)
+                } else {
+                    hidePdfPreviewThumb()
+                }
             }
             val initialDownloaded = NoticeFileDownloader.isDownloadedFast(context, cleanName, file.fileType)
-            updatePrimaryState(initialDownloaded)
-            if (!initialDownloaded) {
-                val bindTag = file.url.ifBlank { cleanName }
-                fileAttachmentContainer.tag = bindTag
-                Thread {
+            val initialPreview = if (isPdf && initialDownloaded) PdfPreviewRenderer.getCachedMemory(fileCacheKey) else null
+            updatePrimaryState(initialDownloaded, initialPreview)
+            if (isPdf && initialDownloaded && initialPreview == null) {
+                renderPdfPreviewAsync(context.applicationContext, bindTag, fileCacheKey, cleanName, file.fileType) { info ->
+                    updatePrimaryState(true, info)
+                }
+            } else if (!initialDownloaded) {
+                IO_EXECUTOR.execute {
                     val exists = NoticeFileDownloader.isDownloadedOnStorage(context.applicationContext, cleanName, file.fileType)
                     if (exists) {
                         itemView.post {
                             if (fileAttachmentContainer.tag == bindTag) {
-                                updatePrimaryState(true)
+                                updatePrimaryState(true, null)
+                                if (isPdf) {
+                                    renderPdfPreviewAsync(context.applicationContext, bindTag, fileCacheKey, cleanName, file.fileType) { info ->
+                                        updatePrimaryState(true, info)
+                                    }
+                                }
                             }
                         }
                     }
-                }.start()
+                }
             }
 
             val setDownloading: (Boolean) -> Unit = { loading ->
@@ -659,7 +937,14 @@ class NoticeModernViewHolder(
                     itemView.post {
                         setDownloading(false)
                         if (NoticeFileDownloader.isDownloadedFast(context, cleanName, file.fileType)) {
-                            updatePrimaryState(true)
+                            val cached = if (isPdf) PdfPreviewRenderer.getCachedMemory(fileCacheKey) else null
+                            updatePrimaryState(true, cached)
+                            if (isPdf && cached == null) {
+                                fileAttachmentContainer.tag = bindTag
+                                renderPdfPreviewAsync(context.applicationContext, bindTag, fileCacheKey, cleanName, file.fileType) { info ->
+                                    updatePrimaryState(true, info)
+                                }
+                            }
                         }
                     }
                 }
@@ -767,7 +1052,7 @@ class NoticeModernViewHolder(
                             val extraTag = extra.url.ifBlank { extraName }
                             card.tag = extraTag
                             val appCtx = itemView.context.applicationContext
-                            Thread {
+                            IO_EXECUTOR.execute {
                                 val exists = NoticeFileDownloader.isDownloadedOnStorage(appCtx, extraName, extra.fileType)
                                 if (exists) {
                                     itemView.post {
@@ -776,7 +1061,7 @@ class NoticeModernViewHolder(
                                         }
                                     }
                                 }
-                            }.start()
+                            }
                         }
                         val spinner = android.widget.ProgressBar(itemView.context, null, android.R.attr.progressBarStyleSmall).apply {
                             layoutParams = FrameLayout.LayoutParams((20 * density).toInt(), (20 * density).toInt()).apply {
@@ -822,6 +1107,7 @@ class NoticeModernViewHolder(
                 }
             }
         } else {
+            hidePdfPreviewThumb()
             fileAttachmentContainer.visibility = View.GONE
             extraFilesContainer?.removeAllViews()
             extraFilesContainer?.visibility = View.GONE
@@ -1113,10 +1399,10 @@ class NoticeModernViewHolder(
             model.fileAttachments.isNotEmpty() ||
             model.resourceId != null ||
             !model.assessmentId.isNullOrBlank()
-        val displayBody = if (isPollNotice && !model.isTranslated) {
-            NoticePollFormatter.resolveOptionalDescription(model)
-        } else {
-            rawCandidate?.toString()?.trim().orEmpty().ifBlank {
+        val displayBody = when {
+            !model.assessmentId.isNullOrBlank() && !model.isTranslated -> ""
+            isPollNotice && !model.isTranslated -> NoticePollFormatter.resolveOptionalDescription(model)
+            else -> rawCandidate?.toString()?.trim().orEmpty().ifBlank {
                 if (!hasRichContentAboveOrBelow) model.title.trim() else ""
             }
         }
@@ -1642,6 +1928,57 @@ class NoticeModernViewHolder(
         }
         iconView.setColorFilter(badgeColor, PorterDuff.Mode.SRC_IN)
         progressView.indeterminateTintList = ColorStateList.valueOf(badgeColor)
+    }
+
+    private fun showPdfPreviewThumb(preview: PdfPreviewInfo) {
+        val iv = ivPdfPreviewThumb ?: return
+        val divider = pdfPreviewDivider
+        iv.visibility = View.VISIBLE
+        divider?.visibility = View.VISIBLE
+        iv.setImageBitmap(preview.thumbnail)
+        val applyMatrix = {
+            val viewW = iv.width.takeIf { it > 0 } ?: currentRichCardWidth
+            val bmpW = preview.thumbnail.width.coerceAtLeast(1)
+            val scale = viewW.toFloat() / bmpW.toFloat()
+            val matrix = android.graphics.Matrix().apply {
+                setScale(scale, scale)
+            }
+            iv.imageMatrix = matrix
+        }
+        if (iv.width > 0) {
+            applyMatrix()
+        } else {
+            iv.post { if (iv.visibility == View.VISIBLE) applyMatrix() }
+        }
+    }
+
+    private fun hidePdfPreviewThumb() {
+        ivPdfPreviewThumb?.setImageDrawable(null)
+        ivPdfPreviewThumb?.visibility = View.GONE
+        pdfPreviewDivider?.visibility = View.GONE
+    }
+
+    private fun renderPdfPreviewAsync(
+        appContext: android.content.Context,
+        expectedTag: String,
+        logicalKey: String,
+        suggestedFileName: String,
+        declaredMime: String?,
+        onReady: (PdfPreviewInfo) -> Unit
+    ) {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val info = PdfPreviewRenderer.loadOrRender(
+                context = appContext,
+                logicalKey = logicalKey,
+                suggestedFileName = suggestedFileName,
+                declaredMime = declaredMime
+            ) ?: return@launch
+            itemView.post {
+                if (fileAttachmentContainer.tag == expectedTag) {
+                    onReady(info)
+                }
+            }
+        }
     }
 
     private fun formatFileSize(sizeBytes: Long): String {

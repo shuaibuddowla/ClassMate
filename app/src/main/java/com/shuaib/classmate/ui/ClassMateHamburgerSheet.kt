@@ -686,8 +686,8 @@ private fun ClassMateHamburgerModalSheet(
 
                 // Footer Credits
                 Text(
-                    text = "ClassMate · Developed by Mohammad Shuaib-Ud-Dowla",
-                    fontSize = 11.sp,
+                    text = "ClassMate\nDeveloped by Mohammad Shoaib-Ud-Dowla",
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp, fontSize = 10.5.sp,
                     color = colorResource(R.color.cm_text_muted),
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)

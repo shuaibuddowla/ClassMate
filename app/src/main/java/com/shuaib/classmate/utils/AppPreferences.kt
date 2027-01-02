@@ -98,6 +98,17 @@ class AppPreferences(context: Context) {
             .apply()
     }
 
+    /** Returns saved bottom nav tab order names (comma-separated ClassMateTab enum names). */
+    fun getBottomNavTabOrderRaw(): String =
+        prefs.getString("bottom_nav_tab_order", "TIMETABLE,NOTICES,COURSES,UPCOMING,SETTINGS")
+            ?: "TIMETABLE,NOTICES,COURSES,UPCOMING,SETTINGS"
+
+    fun setBottomNavTabOrderRaw(orderCsv: String) {
+        prefs.edit()
+            .putString("bottom_nav_tab_order", orderCsv)
+            .apply()
+    }
+
     fun getColorTheme(): String =
         prefs.getString("color_theme", "classic") ?: "classic"
 

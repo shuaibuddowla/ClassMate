@@ -34,7 +34,7 @@
                     android:clipToPadding="false"
                     android:paddingHorizontal="0dp"
                     android:paddingTop="6dp"
-                    android:paddingBottom="124dp"
+                    android:paddingBottom="76dp"
                     android:scrollbars="vertical"
                     android:overScrollMode="never"
                     tools:listitem="@layout/item_notice_modern" />
@@ -491,7 +491,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:elevation="18dp"
+        android:elevation="24dp"
         android:visibility="gone" />
 
     <androidx.compose.ui.platform.ComposeView

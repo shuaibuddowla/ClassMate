@@ -323,6 +323,163 @@ object ClassMateAuthApi {
         return notificationIdentity()?.optString("id")?.takeIf { it.isNotBlank() }
     }
 
+    data class StagedLocalAttachment(
+        val file: java.io.File,
+        val fileName: String,
+        val mimeType: String,
+        val sizeBytes: Long,
+        val isImage: Boolean
+    )
+
+    /** Copies (and compresses if image) a content:// URI to an app-private file so WorkManager retries survive app restarts. */
+    suspend fun stageNoticeAttachmentToLocalFile(
+        context: Context,
+        uri: Uri,
+        fileName: String,
+        mimeType: String,
+        sizeHint: Long = 0L,
+        isImage: Boolean,
+        destDir: java.io.File = java.io.File(context.filesDir, "pending_notice_uploads").apply { mkdirs() }
+    ): StagedLocalAttachment = withContext(Dispatchers.IO) {
+        if (!destDir.exists()) destDir.mkdirs()
+        val safeName = fileName.ifBlank { "attachment" }
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .take(160)
+        var uploadMimeType = com.shuaib.classmate.notices.NoticeFileDownloader
+            .resolveMimeType(safeName, mimeType)
+            .ifBlank { "application/octet-stream" }
+        var uploadFileName = if (uploadMimeType == "application/pdf" && !safeName.endsWith(".pdf", ignoreCase = true)) {
+            "$safeName.pdf"
+        } else {
+            safeName
+        }
+
+        var localFile: java.io.File? = null
+        if (uploadMimeType.startsWith("image/") && uploadMimeType != "image/gif") {
+            val compressed = compressNoticeImageToTempFile(context, uri, uploadMimeType)
+            if (compressed != null && compressed.file.length() > 0L && (sizeHint <= 0L || compressed.file.length() < sizeHint)) {
+                val target = java.io.File(destDir, "${java.util.UUID.randomUUID()}.jpg")
+                if (compressed.file.renameTo(target)) {
+                    localFile = target
+                } else {
+                    compressed.file.copyTo(target, overwrite = true)
+                    compressed.file.delete()
+                    localFile = target
+                }
+                uploadMimeType = compressed.mimeType
+                if (!uploadFileName.endsWith(".jpg", ignoreCase = true) && !uploadFileName.endsWith(".jpeg", ignoreCase = true)) {
+                    uploadFileName = uploadFileName.substringBeforeLast('.') + ".jpg"
+                }
+            } else {
+                compressed?.file?.delete()
+            }
+        }
+
+        if (localFile == null) {
+            val ext = uploadFileName.substringAfterLast('.', "bin").take(10)
+            val target = java.io.File(destDir, "${java.util.UUID.randomUUID()}.$ext")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output, bufferSize = 64 * 1024) }
+            } ?: throw IllegalStateException("Unable to read the selected file.")
+            localFile = target
+        }
+
+        val resolvedSize = localFile.length()
+        require(resolvedSize in 1L..104_857_600L) { "File must be between 1 byte and 100 MB." }
+        uploadMimeType = com.shuaib.classmate.notices.NoticeFileDownloader
+            .resolveMimeType(uploadFileName, uploadMimeType, localFile)
+            .ifBlank { "application/octet-stream" }
+
+        StagedLocalAttachment(
+            file = localFile,
+            fileName = uploadFileName,
+            mimeType = uploadMimeType,
+            sizeBytes = resolvedSize,
+            isImage = isImage || uploadMimeType.startsWith("image/")
+        )
+    }
+
+    /** Calls notice-attachment Edge Function once for up to 15 attachments. */
+    suspend fun prepareNoticeAttachmentsBatch(files: JSONArray): JSONArray = withContext(Dispatchers.IO) {
+        check(configured) { "Supabase URL or public key is missing" }
+        refreshIfNeeded()
+        val token = accessToken ?: throw IOException("Session expired; sign in again")
+        val prepareBody = JSONObject()
+            .put("action", "prepare")
+            .put("files", files)
+        val prepareRequest = Request.Builder()
+            .url("$base/functions/v1/notice-attachment")
+            .header("apikey", key)
+            .header("Authorization", "Bearer $token")
+            .post(prepareBody.toString().toRequestBody(jsonType))
+            .build()
+        http.newCall(prepareRequest).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            val obj = runCatching { JSONObject(text) }.getOrNull()
+            if (!response.isSuccessful || obj == null) {
+                val detail = obj?.optString("error").orEmpty()
+                val msg = detail.ifBlank { "Could not prepare attachment upload (HTTP ${response.code})." }
+                if (response.code in 400..499 && response.code != 408 && response.code != 429) {
+                    throw IllegalStateException(msg)
+                }
+                throw IOException(msg)
+            }
+            obj.optJSONArray("items")
+                ?: throw IllegalStateException("Attachment upload was not prepared.")
+        }
+    }
+
+    /** Uploads a local staged file directly to a presigned R2 URL with throttled progress (>=2% step). */
+    suspend fun uploadPreparedNoticeAttachment(
+        stagedFile: java.io.File,
+        uploadUrl: String,
+        mimeType: String,
+        onProgress: (Int) -> Unit = {}
+    ) = withContext(Dispatchers.IO) {
+        val resolvedSize = stagedFile.length()
+        require(resolvedSize in 1L..104_857_600L) { "File must be between 1 byte and 100 MB." }
+        var lastPct = -1
+        val body = object : okhttp3.RequestBody() {
+            override fun contentType() = runCatching { mimeType.toMediaType() }.getOrElse { "application/octet-stream".toMediaType() }
+            override fun contentLength() = resolvedSize
+            override fun writeTo(sink: BufferedSink) {
+                stagedFile.inputStream().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    var sent = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        sink.write(buffer, 0, count)
+                        sent += count
+                        val pct = ((sent * 100L) / resolvedSize).toInt().coerceIn(0, 100)
+                        if (pct == 100 || pct - lastPct >= 2) {
+                            lastPct = pct
+                            onProgress(pct)
+                        }
+                    }
+                    sink.flush()
+                }
+            }
+        }
+        val request = Request.Builder()
+            .url(uploadUrl)
+            .header("Content-Type", mimeType)
+            .put(body)
+            .build()
+        uploadHttp.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                val errText = response.body?.string().orEmpty()
+                val detail = Regex("<Message>(.*?)</Message>").find(errText)?.groupValues?.getOrNull(1)
+                val msg = detail?.takeIf { it.isNotBlank() }?.let { "Attachment upload failed: $it" }
+                    ?: "Attachment upload failed (HTTP ${response.code})."
+                if (response.code in 400..499 && response.code != 408 && response.code != 429) {
+                    throw IllegalStateException(msg)
+                }
+                throw IOException(msg)
+            }
+        }
+    }
+
     suspend fun uploadStagedNoticeAttachment(
         context: Context,
         uri: Uri,

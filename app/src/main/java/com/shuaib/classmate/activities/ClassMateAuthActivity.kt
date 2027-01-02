@@ -191,6 +191,39 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
     var composeSelectedTab by androidx.compose.runtime.mutableStateOf(com.shuaib.classmate.ui.ClassMateTab.TIMETABLE)
 
+    val defaultBottomNavTabs: List<com.shuaib.classmate.ui.ClassMateTab> = listOf(
+        com.shuaib.classmate.ui.ClassMateTab.TIMETABLE,
+        com.shuaib.classmate.ui.ClassMateTab.NOTICES,
+        com.shuaib.classmate.ui.ClassMateTab.COURSES,
+        com.shuaib.classmate.ui.ClassMateTab.UPCOMING,
+        com.shuaib.classmate.ui.ClassMateTab.SETTINGS
+    )
+
+    val composeTabOrderState = androidx.compose.runtime.mutableStateListOf<com.shuaib.classmate.ui.ClassMateTab>().apply {
+        addAll(defaultBottomNavTabs)
+    }
+
+    private fun loadSavedBottomNavTabs(): List<com.shuaib.classmate.ui.ClassMateTab> {
+        val raw = AppPreferences(this).getBottomNavTabOrderRaw()
+        val parsed = raw.split(",")
+            .mapNotNull { token ->
+                runCatching { com.shuaib.classmate.ui.ClassMateTab.valueOf(token.trim()) }.getOrNull()
+            }
+            .filter { it in defaultBottomNavTabs }
+            .distinct()
+        val missing = defaultBottomNavTabs.filter { it !in parsed }
+        return (parsed + missing).ifEmpty { defaultBottomNavTabs }
+    }
+
+    private fun saveBottomNavTabs(newOrder: List<com.shuaib.classmate.ui.ClassMateTab>) {
+        val clean = (newOrder.filter { it in defaultBottomNavTabs }.distinct() +
+            defaultBottomNavTabs.filter { it !in newOrder }).ifEmpty { defaultBottomNavTabs }
+        composeTabOrderState.clear()
+        composeTabOrderState.addAll(clean)
+        AppPreferences(this).setBottomNavTabOrderRaw(clean.joinToString(",") { it.name })
+        Toast.makeText(this, "Tab order saved. ${clean.first().defaultTitle} opens first.", Toast.LENGTH_SHORT).show()
+    }
+
 
 
     var composeNavVisible by androidx.compose.runtime.mutableStateOf(true)
@@ -360,175 +393,62 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
             com.shuaib.classmate.ui.ClassMateTab.NOTICES -> {
-
-                if (isTeacher) {
-
-                    listOfNotNull(
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Post Class Cancellation",
-
-                            subtitle = "Cancel or reschedule your class",
-
-                            iconRes = R.drawable.ic_edit,
-
-                            onClick = { showClassChangeForm() }
-
-                        ),
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Class Cancellations",
-
-                            subtitle = "View today's cancelled classes",
-
-                            iconRes = R.drawable.ic_notice,
-
-                            onClick = {
-
-                                selectedTab = R.id.nav_notices
-
-                                composeSelectedTab = com.shuaib.classmate.ui.ClassMateTab.NOTICES
-
-                                renderHomeTab(R.id.nav_notices)
-
-                                window.decorView.postDelayed({ academicScreens.openNoticeSearch("cancelled") }, 200)
-
-                            }
-
-                        )
-
-                    )
-
-                } else if (isAdmin || isCr) {
-
-                    listOfNotNull(
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Post a Notice",
-
-                            subtitle = "Share updates with your batch",
-
-                            iconRes = R.drawable.ic_notice,
-
-                            onClick = { showNoticeForm() }
-
-                        ),
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Post Class Change",
-
-                            subtitle = "Cancel, reschedule, or change room",
-
-                            iconRes = R.drawable.ic_edit,
-
-                            onClick = { showClassChangeForm() }
-
-                        ),
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Class Cancellations",
-
-                            subtitle = "View today's cancelled classes",
-
-                            iconRes = R.drawable.ic_notice,
-
-                            onClick = {
-
-                                selectedTab = R.id.nav_notices
-
-                                composeSelectedTab = com.shuaib.classmate.ui.ClassMateTab.NOTICES
-
-                                renderHomeTab(R.id.nav_notices)
-
-                                window.decorView.postDelayed({ academicScreens.openNoticeSearch("cancelled") }, 200)
-
-                            }
-
-                        ),
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Search Notices",
-
-                            subtitle = "Find notices by keyword or teacher",
-
-                            iconRes = R.drawable.ic_search_modern,
-
-                            onClick = {
-
-                                selectedTab = R.id.nav_notices
-
-                                composeSelectedTab = com.shuaib.classmate.ui.ClassMateTab.NOTICES
-
-                                renderHomeTab(R.id.nav_notices)
-
-                                window.decorView.postDelayed({ academicScreens.openNoticeSearch(null) }, 200)
-
-                            }
-
-                        )
-
-                    )
-
-                } else {
-
-                    // Regular Student
-
-                    listOfNotNull(
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Class Cancellations",
-
-                            subtitle = "View today's cancelled classes",
-
-                            iconRes = R.drawable.ic_notice,
-
-                            onClick = {
-
-                                selectedTab = R.id.nav_notices
-
-                                composeSelectedTab = com.shuaib.classmate.ui.ClassMateTab.NOTICES
-
-                                renderHomeTab(R.id.nav_notices)
-
-                                window.decorView.postDelayed({ academicScreens.openNoticeSearch("cancelled") }, 200)
-
-                            }
-
-                        ),
-
-                        com.shuaib.classmate.ui.TabQuickAction(
-
-                            title = "Search Notices",
-
-                            subtitle = "Find notices by keyword or teacher",
-
-                            iconRes = R.drawable.ic_search_modern,
-
-                            onClick = {
-
-                                selectedTab = R.id.nav_notices
-
-                                composeSelectedTab = com.shuaib.classmate.ui.ClassMateTab.NOTICES
-
-                                renderHomeTab(R.id.nav_notices)
-
-                                window.decorView.postDelayed({ academicScreens.openNoticeSearch(null) }, 200)
-
-                            }
-
-                        )
-
-                    )
-
+                fun switchToNoticesThen(action: () -> Unit) {
+                    selectedTab = R.id.nav_notices
+                    composeSelectedTab = com.shuaib.classmate.ui.ClassMateTab.NOTICES
+                    renderHomeTab(R.id.nav_notices)
+                    window.decorView.postDelayed({ action() }, 180)
                 }
 
+                if (isTeacher || isAdmin || isCr) {
+                    listOf(
+                        com.shuaib.classmate.ui.TabQuickAction(
+                            title = "Create Poll",
+                            subtitle = "Start a quick vote in Notices",
+                            iconRes = R.drawable.ic_composer_poll,
+                            onClick = { switchToNoticesThen { academicScreens.openQuickPollInNotices() } }
+                        ),
+                        com.shuaib.classmate.ui.TabQuickAction(
+                            title = "Cancel Class",
+                            subtitle = "Notify batch about a cancelled class",
+                            iconRes = R.drawable.ic_notice,
+                            onClick = { switchToNoticesThen { academicScreens.openCancelClassInNotices() } }
+                        ),
+                        com.shuaib.classmate.ui.TabQuickAction(
+                            title = "Course Materials",
+                            subtitle = "Upload slides, PDFs, or notes",
+                            iconRes = R.drawable.ic_composer_material,
+                            onClick = { switchToNoticesThen { academicScreens.openCourseMaterialsFromShortcut() } }
+                        ),
+                        com.shuaib.classmate.ui.TabQuickAction(
+                            title = "Tests",
+                            subtitle = "Post a CT, quiz, assignment, or lab",
+                            iconRes = R.drawable.ic_upcoming,
+                            onClick = { switchToNoticesThen { academicScreens.openPostTestSheetInNotices() } }
+                        ),
+                        com.shuaib.classmate.ui.TabQuickAction(
+                            title = "Search Notices",
+                            subtitle = "Find notices by keyword or sender",
+                            iconRes = R.drawable.ic_search_modern,
+                            onClick = { switchToNoticesThen { academicScreens.openNoticeSearch(null) } }
+                        )
+                    )
+                } else {
+                    listOf(
+                        com.shuaib.classmate.ui.TabQuickAction(
+                            title = "Class Cancellations",
+                            subtitle = "View cancelled classes",
+                            iconRes = R.drawable.ic_notice,
+                            onClick = { switchToNoticesThen { academicScreens.openNoticeSearch("cancelled") } }
+                        ),
+                        com.shuaib.classmate.ui.TabQuickAction(
+                            title = "Search Notices",
+                            subtitle = "Find notices by keyword or sender",
+                            iconRes = R.drawable.ic_search_modern,
+                            onClick = { switchToNoticesThen { academicScreens.openNoticeSearch(null) } }
+                        )
+                    )
+                }
             }
 
 
@@ -899,8 +819,8 @@ class ClassMateAuthActivity : AppCompatActivity() {
                 if (isAdmin || isCr || isTeacher) {
                     listOfNotNull(
                         com.shuaib.classmate.ui.TabQuickAction(
-                            title = "Post Assessment",
-                            subtitle = "Create CT, assignment or quiz",
+                            title = "Post Test",
+                            subtitle = "Create CT, assignment, quiz or lab",
                             iconRes = R.drawable.ic_upcoming,
                             onClick = {
                                 selectHomeTab(R.id.nav_upcoming)
@@ -1857,7 +1777,11 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
-        selectedTab = savedInstanceState?.getInt("selected_tab") ?: selectedTab
+        val savedOrder = loadSavedBottomNavTabs()
+        composeTabOrderState.clear()
+        composeTabOrderState.addAll(savedOrder)
+        selectedTab = savedInstanceState?.getInt("selected_tab") ?: savedOrder.first().id
+        composeSelectedTab = com.shuaib.classmate.ui.ClassMateTab.fromId(selectedTab) ?: savedOrder.first()
 
 
 
@@ -3932,15 +3856,7 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
             val showBatch = selectedBatchId.isNotBlank() && profile?.optString("verification_status") == "active"
 
-            val visibleTabs = androidx.compose.runtime.remember {
-                listOf(
-                    com.shuaib.classmate.ui.ClassMateTab.TIMETABLE,
-                    com.shuaib.classmate.ui.ClassMateTab.NOTICES,
-                    com.shuaib.classmate.ui.ClassMateTab.COURSES,
-                    com.shuaib.classmate.ui.ClassMateTab.UPCOMING,
-                    com.shuaib.classmate.ui.ClassMateTab.SETTINGS
-                )
-            }
+            val visibleTabs = composeTabOrderState.toList()
 
 
 
@@ -3984,8 +3900,8 @@ class ClassMateAuthActivity : AppCompatActivity() {
                     isVisible = composeNavVisible,
                     userAvatarUrl = userAvatarUrl,
                     userName = userName,
-                    onTabLongClick = { tab ->
-                        showTabQuickActionsDialog(tab)
+                    onTabsReordered = { newOrder ->
+                        saveBottomNavTabs(newOrder)
                     }
                 )
             } else {
@@ -3998,16 +3914,26 @@ class ClassMateAuthActivity : AppCompatActivity() {
                     isVisible = composeNavVisible,
                     userAvatarUrl = userAvatarUrl,
                     userName = userName,
-                    onTabLongClick = { tab ->
-                        showTabQuickActionsDialog(tab)
-                    },
-                    onQuickActionRequest = { tab ->
-                        getQuickActionsForTab(tab)
-                    }
+                    onTabLongClick = { /* Long-press shortcuts disabled; use drag-to-reorder */ },
+                    onQuickActionRequest = { emptyList() }
                 )
             }
 
 
+
+        androidx.compose.runtime.LaunchedEffect(selectedBatchId) {
+            if (selectedBatchId.isNotBlank()) {
+                val repo = com.shuaib.classmate.repositories.AssessmentRepository.getInstance(this@ClassMateAuthActivity)
+                repo.loadAssessments(selectedBatchId)
+                repo.assessmentsFlow.collect { list ->
+                    val pendingCount = list.count { !it.isPast() }
+                    setComposeBadge(
+                        com.shuaib.classmate.ui.ClassMateTab.UPCOMING,
+                        if (pendingCount > 0) com.shuaib.classmate.ui.NavBadge.Count(pendingCount) else null
+                    )
+                }
+            }
+        }
 
         }
 
@@ -4015,15 +3941,8 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         val swipeHost = homeHost as com.shuaib.classmate.ui.ClassMateSwipeTabsHost
 
-        val activeNavTabs = listOf(
-            R.id.nav_timetable,
-            R.id.nav_notices,
-            R.id.nav_pdf,
-            R.id.nav_upcoming,
-            R.id.nav_profile
-        )
-
         fun destination(direction: Int): Int? {
+            val activeNavTabs = composeTabOrderState.map { it.id }
             val currentIndex = activeNavTabs.indexOf(selectedTab)
             if (currentIndex == -1) return null
             return activeNavTabs.getOrNull(currentIndex + direction)
@@ -4031,9 +3950,10 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
         swipeHost.canSwipe = { direction -> !manageOpen && destination(direction) != null }
 
-        // Interactive Telegram-style left-to-right swipe from Timetable tab pulls open the left sidebar!
+        // Interactive Telegram-style left-to-right swipe from the first tab pulls open the left sidebar!
         swipeHost.onLeftDrawerDragStart = {
-            val allow = !manageOpen && selectedTab == R.id.nav_timetable && profile != null
+            val firstTabId = composeTabOrderState.firstOrNull()?.id ?: R.id.nav_timetable
+            val allow = !manageOpen && selectedTab == firstTabId && profile != null
             if (allow) {
                 com.shuaib.classmate.ui.ClassMateHamburgerSheet.beginDragOpen(
                     activity = this@ClassMateAuthActivity,

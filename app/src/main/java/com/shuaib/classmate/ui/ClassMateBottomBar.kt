@@ -52,7 +52,7 @@ enum class ClassMateTab(
 ) {
     TIMETABLE(R.id.nav_timetable, "Timetable", R.drawable.ic_timetable_outline, R.drawable.ic_timetable),
     NOTICES(R.id.nav_notices, "Notices", R.drawable.ic_bell_outline, R.drawable.ic_notice),
-    UPCOMING(R.id.nav_upcoming, "Assessments", R.drawable.ic_upcoming_outline, R.drawable.ic_upcoming),
+    UPCOMING(R.id.nav_upcoming, "Tests", R.drawable.ic_upcoming_outline, R.drawable.ic_upcoming),
     COURSES(R.id.nav_pdf, "Courses", R.drawable.ic_academic_cap_outline, R.drawable.ic_academic_cap_filled),
     TRANSIT(R.id.nav_transit, "Transit", R.drawable.ic_bus_outline, R.drawable.ic_bus_filled),
     BATCH(R.id.nav_friends, "Batch", R.drawable.ic_batch_friends, R.drawable.ic_batch_friends_filled),
@@ -307,7 +307,7 @@ fun ClassMateFloatingNavigationBar(
 
                                     // Telegram-style unread badge: animated count pill for NavBadge.Count, crisp dot for NavBadge.Dot
                                     val badge = badges[tab]
-                                    if (badge != null && !isSelected) {
+                                    if (badge != null && (!isSelected || tab == ClassMateTab.UPCOMING)) {
                                         when (badge) {
                                             is NavBadge.Count -> if (badge.count > 0) {
                                                 com.shuaib.classmate.ui.design.TgBadgeCount(

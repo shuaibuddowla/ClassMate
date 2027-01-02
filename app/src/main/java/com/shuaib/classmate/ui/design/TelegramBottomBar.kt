@@ -7,10 +7,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -36,14 +36,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import com.bumptech.glide.Glide
 import com.shuaib.classmate.R
 import com.shuaib.classmate.ui.ClassMateTab
@@ -69,7 +78,6 @@ import com.shuaib.classmate.ui.NavBadge
  * - Dynamic circular profile avatar with active ring indicator
  * - Animated unread count pill badges (`TgBadgeCount`)
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TelegramFloatingBottomBar(
     selectedTab: ClassMateTab,
@@ -81,12 +89,13 @@ fun TelegramFloatingBottomBar(
     isVisible: Boolean = true,
     userAvatarUrl: String? = null,
     userName: String = "",
-    onTabLongClick: ((ClassMateTab) -> Unit)? = null,
+    onTabsReordered: ((List<ClassMateTab>) -> Unit)? = null,
     isDark: Boolean = isSystemInDarkTheme()
 ) {
     if (visibleTabs.isEmpty()) return
 
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val tgAccent = TgPalette.primary
     // 100% SOLID opaque capsule (exact match to Telegram — adapts to active Color Theme!)
     val capsuleBg = TgPalette.surface
@@ -96,7 +105,20 @@ fun TelegramFloatingBottomBar(
     val badgeColor = tgAccent
     val fadeBase = TgPalette.bg
 
-    val selectedIndex = visibleTabs.indexOf(selectedTab).coerceAtLeast(0)
+    // Local live order list for silky 60/120fps drag swaps without mutating parent every frame
+    val liveTabs = remember { mutableStateListOf<ClassMateTab>().apply { addAll(visibleTabs) } }
+    var draggingTab by remember { mutableStateOf<ClassMateTab?>(null) }
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    val latestOnTabsReordered by rememberUpdatedState(onTabsReordered)
+
+    androidx.compose.runtime.LaunchedEffect(visibleTabs) {
+        if (draggingTab == null && liveTabs.toList() != visibleTabs) {
+            liveTabs.clear()
+            liveTabs.addAll(visibleTabs)
+        }
+    }
+
+    val selectedIndex = liveTabs.indexOf(selectedTab).coerceAtLeast(0)
 
     Box(
         modifier = modifier
@@ -134,21 +156,82 @@ fun TelegramFloatingBottomBar(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 5.dp, vertical = 5.dp)
+                    .pointerInput(liveTabs.size, onTabsReordered != null) {
+                        if (latestOnTabsReordered == null || liveTabs.size <= 1) return@pointerInput
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { startOffset ->
+                                val tabWidthPx = size.width.toFloat() / liveTabs.size.coerceAtLeast(1)
+                                val idx = (startOffset.x / tabWidthPx).toInt().coerceIn(0, liveTabs.lastIndex)
+                                draggingTab = liveTabs[idx]
+                                dragOffsetX = 0f
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDrag = { change, dragAmount ->
+                                val activeTab = draggingTab ?: return@detectDragGesturesAfterLongPress
+                                change.consume()
+                                val tabWidthPx = size.width.toFloat() / liveTabs.size.coerceAtLeast(1)
+                                val currentIdx = liveTabs.indexOf(activeTab)
+                                if (currentIdx == -1) return@detectDragGesturesAfterLongPress
+
+                                val minOffset = -currentIdx * tabWidthPx
+                                val maxOffset = (liveTabs.lastIndex - currentIdx) * tabWidthPx
+                                dragOffsetX = (dragOffsetX + dragAmount.x).coerceIn(minOffset, maxOffset)
+
+                                val halfWidth = tabWidthPx * 0.5f
+                                if (dragOffsetX > halfWidth && currentIdx < liveTabs.lastIndex) {
+                                    liveTabs.removeAt(currentIdx)
+                                    liveTabs.add(currentIdx + 1, activeTab)
+                                    dragOffsetX -= tabWidthPx
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                } else if (dragOffsetX < -halfWidth && currentIdx > 0) {
+                                    liveTabs.removeAt(currentIdx)
+                                    liveTabs.add(currentIdx - 1, activeTab)
+                                    dragOffsetX += tabWidthPx
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            },
+                            onDragEnd = {
+                                val changed = liveTabs.toList() != visibleTabs
+                                draggingTab = null
+                                dragOffsetX = 0f
+                                if (changed) {
+                                    latestOnTabsReordered?.invoke(liveTabs.toList())
+                                }
+                            },
+                            onDragCancel = {
+                                draggingTab = null
+                                dragOffsetX = 0f
+                                liveTabs.clear()
+                                liveTabs.addAll(visibleTabs)
+                            }
+                        )
+                    }
             ) {
-                val tabWidth = maxWidth / visibleTabs.size
+                val tabWidth = maxWidth / liveTabs.size
+                val isAnyDragging = draggingTab != null
+                val draggedSelected = isAnyDragging && draggingTab == selectedTab
+                val baseIndicatorTarget = tabWidth * selectedIndex
                 val indicatorOffset by animateDpAsState(
-                    targetValue = tabWidth * selectedIndex,
+                    targetValue = baseIndicatorTarget,
                     animationSpec = spring(
-                        dampingRatio = 0.78f,
-                        stiffness = Spring.StiffnessMediumLow
+                        dampingRatio = 0.80f,
+                        stiffness = Spring.StiffnessMedium
                     ),
                     label = "tgNavIndicator"
                 )
+                val pillShiftPx = if (draggedSelected) dragOffsetX else 0f
 
-                // Sliding rounded active pill behind the selected tab
+                // Sliding rounded active pill behind the selected tab (glides under finger if selected tab is dragged)
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
+                        .graphicsLayer {
+                            translationX = pillShiftPx
+                            if (draggedSelected) {
+                                scaleX = 1.05f
+                                scaleY = 1.05f
+                            }
+                        }
                         .width(tabWidth)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(26.dp))
@@ -159,26 +242,28 @@ fun TelegramFloatingBottomBar(
                     modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    visibleTabs.forEach { tab ->
+                    liveTabs.forEach { tab ->
                         val isSelected = tab == selectedTab
-                        val interactionSource = remember { MutableInteractionSource() }
+                        val isDraggingThis = draggingTab == tab
+                        val interactionSource = remember(tab) { MutableInteractionSource() }
                         val isPressed by interactionSource.collectIsPressedAsState()
                         val scale by animateFloatAsState(
                             targetValue = when {
+                                isDraggingThis -> 1.12f
                                 isPressed -> 0.88f
                                 isSelected -> 1.03f
                                 else -> 1.0f
                             },
-                            animationSpec = if (isPressed) {
-                                tween(90, easing = TelegramMotionTokens.EaseOutQuart)
+                            animationSpec = if (isPressed || isDraggingThis) {
+                                tween(110, easing = TelegramMotionTokens.EaseOutQuart)
                             } else {
                                 TelegramMotionTokens.bouncySpring()
                             },
                             label = "tgTabScale"
                         )
                         val tint by animateColorAsState(
-                            targetValue = if (isSelected) tgAccent else inactiveTint,
-                            animationSpec = tween(180, easing = TelegramMotionTokens.EaseOutQuart),
+                            targetValue = if (isSelected || isDraggingThis) tgAccent else inactiveTint,
+                            animationSpec = tween(160, easing = TelegramMotionTokens.EaseOutQuart),
                             label = "tgTabTint"
                         )
 
@@ -192,20 +277,23 @@ fun TelegramFloatingBottomBar(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .scale(scale)
+                                .zIndex(if (isDraggingThis) 2f else 0f)
+                                .graphicsLayer {
+                                    translationX = if (isDraggingThis) dragOffsetX else 0f
+                                    scaleX = scale
+                                    scaleY = scale
+                                    alpha = if (isAnyDragging && !isDraggingThis) 0.72f else 1f
+                                }
                                 .clip(RoundedCornerShape(26.dp))
-                                .combinedClickable(
+                                .clickable(
                                     interactionSource = interactionSource,
                                     indication = null,
+                                    enabled = !isAnyDragging,
                                     onClick = {
                                         if (!isSelected) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
                                         onTabSelected(tab)
-                                    },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onTabLongClick?.invoke(tab)
                                     }
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -269,7 +357,7 @@ fun TelegramFloatingBottomBar(
                                 }
 
                                 val badge = badges[tab]
-                                if (badge != null && !isSelected) {
+                                if (badge != null && (!isSelected || tab == ClassMateTab.UPCOMING)) {
                                     when (badge) {
                                         is NavBadge.Count -> if (badge.count > 0) {
                                             TgBadgeCount(
