@@ -243,6 +243,7 @@ object ClassMateAuthApi {
         onCallCreated: ((okhttp3.Call) -> Unit)? = null,
         onResourceStarted: ((resourceId: String) -> Unit)? = null,
         onPhaseChanged: ((phase: String) -> Unit)? = null,
+        onNoticeCreated: ((notice: JSONObject) -> Unit)? = null,
         onProgress: ((uploadedBytes: Long, totalBytes: Long) -> Unit)? = null
     ): String = withContext(Dispatchers.IO) {
         require(size in 1..500_000_000L) { "File must be between 1 byte and 500 MB" }
@@ -288,6 +289,7 @@ object ClassMateAuthApi {
         val finish = JSONObject(request("POST", "/functions/v1/upload-classmate-resource",
             JSONObject().put("action", "finish")
                 .put("resource_id", resourceId)))
+        finish.optJSONObject("notice")?.let { onNoticeCreated?.invoke(it) }
         finish.getString("resource_id")
     }
 

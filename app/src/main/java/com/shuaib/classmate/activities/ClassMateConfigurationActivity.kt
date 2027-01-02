@@ -44,34 +44,98 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
     private var routineSlotCount=0
     private var checklistExpanded=true
     private var openedTarget=false
-    private val pendingCRChanges=mutableSetOf<String>()
+    private var activeFilter = "all"
+    private var currentSearchQuery = ""
+    private var mcStatTotal: TextView? = null
+    private var mcStatTheory: TextView? = null
+    private var mcStatLab: TextView? = null
+    private var mcFilterRow: LinearLayout? = null
+    private var pendingCRChanges=mutableSetOf<String>()
     private fun rows(a: JSONArray)=(0 until a.length()).map { a.getJSONObject(it) }
     private fun clean(item: JSONObject,key: String)=item.optString(key).takeUnless { it=="null" }.orEmpty()
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state); ClassMateAuthApi.attach(applicationContext)
-        page(when(mode) { "people" -> "People & approvals"; "teachers" -> "Teachers"; "overrides" -> "Batch overrides"; else -> "Courses" })
-        save.visibility=View.GONE
-        form.label(when(mode) {
-            "courses" -> intent.getStringExtra("batch_label").orEmpty()
-            "people" -> "All ClassMate accounts"
-            "teachers" -> "Teacher profiles and course assignments"
-            "overrides" -> "Pre-register dropout or re-add students with an effective batch"
-            else -> ""
-        })
-        status=form.status()
-        rowsHost=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
-        if(mode=="people") { setupPeople(); return }
-        if(mode=="overrides") {
-            form.panel.addView(MaterialButton(this).apply {
-                text="＋ Add student override"; isAllCaps=false; cornerRadius=dp(16)
-                setOnClickListener { overrideForm(prefillBatchId = batch.ifBlank { null }) }
-            },LinearLayout.LayoutParams(-1,dp(56)))
+        super.onCreate(state)
+        ClassMateAuthApi.attach(applicationContext)
+        if (mode == "courses" || mode == "catalog") {
+            setContentView(R.layout.activity_manage_courses)
+            val toolbar = findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.mcToolbar)
+            toolbar.title = if (mode == "catalog") "Global Course Catalog" else "Manage Courses"
+            toolbar.setNavigationOnClickListener { finish() }
+            findViewById<TextView>(R.id.mcBatchSubtitle).text =
+                if (mode == "catalog") "Shared curriculum database across batches"
+                else intent.getStringExtra("batch_label").orEmpty().ifBlank { "Active Batch" }
+            mcStatTotal = findViewById(R.id.mcStatTotal)
+            mcStatTheory = findViewById(R.id.mcStatTheory)
+            mcStatLab = findViewById(R.id.mcStatLab)
+            mcFilterRow = findViewById(R.id.mcFilterRow)
+            wizardCard = findViewById(R.id.mcWizardCard)
+            status = findViewById(R.id.mcStatus)
+            rowsHost = findViewById(R.id.mcRowsHost)
+
+            findViewById<MaterialButton>(R.id.mcBtnAddCourse).setOnClickListener {
+                if (semesterAvailable) courseForm(null) else promptSelectRunningSemester { courseForm(null) }
+            }
+            findViewById<MaterialButton>(R.id.mcBtnFromCatalog).setOnClickListener {
+                if (semesterAvailable) quickSelectCatalogCourses() else promptSelectRunningSemester { quickSelectCatalogCourses() }
+            }
+            findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.mcSearchInput).doAfterTextChanged {
+                currentSearchQuery = it?.toString().orEmpty()
+                renderCourseCards(currentSearchQuery)
+            }
+            renderFilterChips()
+            load()
+            return
         }
-        if(mode=="teachers") form.panel.addView(MaterialButton(this).apply {
-            text="＋ Add teacher"; isAllCaps=false; setOnClickListener { addTeacher() }
-        },LinearLayout.LayoutParams(-1,dp(56)))
-        if(mode=="courses") {
-            if (role != "teacher") {
+        page(when (mode) {
+            "people" -> "All Users & Roles"
+            "teachers" -> "Teachers"
+            "overrides" -> "Batch Overrides"
+            "catalog" -> "Global Course Catalog"
+            else -> "Manage Courses"
+        })
+        save.visibility = View.GONE
+        form.panel.setPadding(dp(16), dp(8), dp(16), dp(28))
+        val subtitleText = when (mode) {
+            "courses" -> intent.getStringExtra("batch_label").orEmpty()
+            "people" -> "All ClassMate accounts across batches"
+            "teachers" -> "Teacher profiles and course assignments"
+            "overrides" -> "Retake, repeat & dropout batch overrides"
+            "catalog" -> "Shared curriculum database across batches"
+            else -> ""
+        }
+        if (subtitleText.isNotBlank()) {
+            form.panel.addView(TextView(this).apply {
+                text = subtitleText
+                textSize = 13f
+                setTextColor(getColor(R.color.cm_text_secondary))
+                setPadding(dp(2), 0, dp(2), dp(12))
+            })
+        }
+        status = form.status().apply {
+            setPadding(dp(2), dp(4), dp(2), dp(8))
+        }
+        rowsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (mode == "people") { setupPeople(); return }
+        if (mode == "overrides") {
+            form.panel.addView(MaterialButton(this).apply {
+                text = "+ Add Student Override"
+                isAllCaps = false
+                cornerRadius = dp(14)
+                textSize = 14.5f
+                setOnClickListener { overrideForm(prefillBatchId = batch.ifBlank { null }) }
+            }, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) })
+        }
+        if (mode == "teachers") {
+            form.panel.addView(MaterialButton(this).apply {
+                text = "+ Add Teacher"
+                isAllCaps = false
+                cornerRadius = dp(14)
+                textSize = 14.5f
+                setOnClickListener { addTeacher() }
+            }, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) })
+        }
+        if (mode == "courses" || mode == "catalog") {
+            if (role != "teacher" && mode == "courses") {
                 wizardCard = MaterialCardView(this).apply {
                     radius = dp(16).toFloat()
                     cardElevation = 0f
@@ -82,17 +146,192 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                 }
                 form.panel.addView(wizardCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
             }
-            form.panel.addView(MaterialButton(this).apply { text="＋ Add course"; isAllCaps=false; cornerRadius=dp(16); setOnClickListener {
-                if(semesterAvailable) courseForm(null) else promptSelectRunningSemester { courseForm(null) }
-            } },LinearLayout.LayoutParams(-1,dp(56)))
-            form.panel.addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text="Quick-select from catalog"; isAllCaps=false; setOnClickListener {
-                    if(semesterAvailable) quickSelectCatalogCourses() else promptSelectRunningSemester { quickSelectCatalogCourses() }
+            // Side-by-side compact action bar
+            val actionBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            actionBar.addView(MaterialButton(this).apply {
+                text = "+ Add Course"
+                isAllCaps = false
+                cornerRadius = dp(14)
+                textSize = 14f
+                setOnClickListener {
+                    if (semesterAvailable) courseForm(null) else promptSelectRunningSemester { courseForm(null) }
                 }
+            }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(8) })
+            actionBar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "From Catalog"
+                isAllCaps = false
+                cornerRadius = dp(14)
+                textSize = 13.5f
+                setOnClickListener {
+                    if (semesterAvailable) quickSelectCatalogCourses() else promptSelectRunningSemester { quickSelectCatalogCourses() }
+                }
+            }, LinearLayout.LayoutParams(-2, dp(48)))
+            form.panel.addView(actionBar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
+            // Live search filter box for courses
+            val searchLayout = TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
+                hint = "Search by code, title, or instructor"
+                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+                setBoxCornerRadii(dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat())
+                startIconDrawable = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_search_modern)
+                endIconMode = TextInputLayout.END_ICON_CLEAR_TEXT
+            }
+            val searchEt = com.google.android.material.textfield.TextInputEditText(searchLayout.context).apply {
+                textSize = 14f
+                maxLines = 1
+                setTextColor(getColor(R.color.cm_text_primary))
+            }
+            searchLayout.addView(searchEt)
+            searchEt.doAfterTextChanged { renderCourseCards(it?.toString().orEmpty()) }
+            form.panel.addView(searchLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        form.panel.addView(rowsHost)
+        load()
+    }
+    private fun isLabCourse(c: JSONObject): Boolean {
+        val rawType = c.optString("course_type").lowercase()
+        val titleStr = c.optString("course_title").trim()
+        return rawType in listOf("lab", "practical", "sessional") ||
+            titleStr.endsWith("lab", true) ||
+            titleStr.endsWith("labs", true) ||
+            titleStr.endsWith("practical", true) ||
+            titleStr.endsWith("practicals", true) ||
+            titleStr.endsWith("sessional", true)
+    }
+
+    private fun renderFilterChips() {
+        val row = mcFilterRow ?: return
+        row.removeAllViews()
+        val filters = listOf(
+            "all" to "All",
+            "theory" to "Theory",
+            "lab" to "Lab / Practical",
+            "unassigned" to "No Instructor"
+        )
+        filters.forEachIndexed { idx, (key, label) ->
+            val selected = activeFilter == key
+            val chip = TextView(this).apply {
+                text = label
+                textSize = 12.5f
+                setTypeface(typeface, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                setTextColor(getColor(if (selected) R.color.cm_text_inverse else R.color.cm_text_primary))
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(getColor(if (selected) R.color.cm_primary else R.color.cm_surface))
+                    cornerRadius = dp(20).toFloat()
+                    if (!selected) setStroke(dp(1), getColor(R.color.cm_divider))
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (activeFilter != key) {
+                        activeFilter = key
+                        renderFilterChips()
+                        renderCourseCards(currentSearchQuery)
+                    }
+                }
+            }
+            row.addView(chip, LinearLayout.LayoutParams(-2, -2).apply {
+                if (idx > 0) marginStart = dp(8)
             })
         }
-        form.panel.addView(rowsHost); load()
     }
+
+    private fun renderCourseCards(query: String) {
+        val totalCount = courses.size
+        val labCount = courses.count { isLabCourse(it) }
+        val theoryCount = totalCount - labCount
+        mcStatTotal?.text = totalCount.toString()
+        mcStatTheory?.text = theoryCount.toString()
+        mcStatLab?.text = labCount.toString()
+
+        rowsHost.removeAllViews()
+        val q = query.trim().lowercase()
+        val filtered = courses.filter { c ->
+            val matchesQuery = q.isBlank() ||
+                c.optString("course_code").lowercase().contains(q) ||
+                c.optString("course_title").lowercase().contains(q) ||
+                clean(c, "teacher_name").lowercase().contains(q)
+            val matchesFilter = when (activeFilter) {
+                "theory" -> !isLabCourse(c)
+                "lab" -> isLabCourse(c)
+                "unassigned" -> clean(c, "teacher_name").isBlank()
+                else -> true
+            }
+            matchesQuery && matchesFilter
+        }
+        if (filtered.isEmpty()) {
+            val card = MaterialCardView(this).apply {
+                radius = dp(18).toFloat()
+                cardElevation = 0f
+                strokeWidth = dp(1)
+                strokeColor = getColor(R.color.cm_divider)
+                setCardBackgroundColor(getColor(R.color.cm_surface))
+            }
+            card.addView(TextView(this).apply {
+                text = if (courses.isEmpty()) "No courses added yet.\nTap + Add Course to enter your batch's courses."
+                else "No courses match this filter."
+                textSize = 13.5f
+                gravity = Gravity.CENTER
+                setTextColor(getColor(R.color.cm_text_secondary))
+                setPadding(dp(20), dp(32), dp(20), dp(32))
+            })
+            rowsHost.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            return
+        }
+        filtered.forEach { c ->
+            val card = layoutInflater.inflate(R.layout.item_manage_course_card, rowsHost, false)
+            val codeRaw = c.optString("course_code").uppercase().trim()
+            val match = Regex("^([A-Z]+)\\s*([0-9].*)$").find(codeRaw)
+            val prefix = match?.groupValues?.get(1) ?: codeRaw.take(4)
+            val num = match?.groupValues?.get(2) ?: ""
+            val isLab = isLabCourse(c)
+            val accent = if (isLab) android.graphics.Color.parseColor("#8B5CF6") else android.graphics.Color.parseColor("#2563EB")
+            val accentBg = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 28)
+
+            val codeContainer = card.findViewById<View>(R.id.codeBadgeContainer)
+            codeContainer.backgroundTintList = android.content.res.ColorStateList.valueOf(accentBg)
+            card.findViewById<TextView>(R.id.tvCodePrefix).apply {
+                text = prefix
+                setTextColor(accent)
+            }
+            card.findViewById<TextView>(R.id.tvCodeNumber).apply {
+                text = num
+                visibility = if (num.isBlank()) View.GONE else View.VISIBLE
+                setTextColor(accent)
+            }
+
+            card.findViewById<TextView>(R.id.tvCourseTitle).text = c.optString("course_title")
+            card.findViewById<TextView>(R.id.tvCourseType).apply {
+                text = if (isLab) "LAB / PRAC" else "THEORY"
+                setTextColor(accent)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(accentBg)
+            }
+            val creditStr = c.optString("credit").takeUnless { it.isBlank() || it == "null" }
+            card.findViewById<TextView>(R.id.tvCourseCredit).apply {
+                text = if (creditStr != null) "$creditStr cr" else ""
+                visibility = if (creditStr != null) View.VISIBLE else View.GONE
+            }
+
+            val teacherStr = clean(c, "teacher_name")
+            card.findViewById<TextView>(R.id.tvCourseInstructor).apply {
+                text = if (teacherStr.isNotBlank()) teacherStr else "No instructor assigned"
+                setTextColor(getColor(if (teacherStr.isNotBlank()) R.color.cm_text_secondary else R.color.cm_error))
+            }
+
+            card.setOnClickListener {
+                if (role == "teacher") deleteCourse(c) else courseForm(c)
+            }
+            card.findViewById<View>(R.id.btnDeleteCourse).setOnClickListener {
+                deleteCourse(c)
+            }
+            rowsHost.addView(card)
+        }
+    }
+
     private fun card(title: String, detail: String, onDelete: (() -> Unit)? = null, action: () -> Unit) {
         val c = MaterialCardView(this).apply { radius = dp(18).toFloat(); cardElevation = 0f; strokeWidth = dp(1); strokeColor = getColor(R.color.cm_border); setCardBackgroundColor(getColor(R.color.cm_surface)) }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(14), dp(12), dp(14)) }
@@ -186,15 +425,9 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                             }
                         }
                     }
-                    if(version!=generation) return@launch
+                    if (version != generation) return@launch
                     updateSetupWizardCard()
-                    rowsHost.removeAllViews(); courses.forEach { c -> card("${c.optString("course_code")} · ${c.optString("course_title")}",
-                        listOf(c.optString("course_type").replaceFirstChar { it.uppercase() },clean(c,"teacher_name").ifBlank { "Teacher not added" }).joinToString(" · "),
-                        onDelete = { deleteCourse(c) }
-                    ) {
-                        MaterialAlertDialogBuilder(this@ClassMateConfigurationActivity).setTitle(c.optString("course_title"))
-                            .setItems(if(role=="teacher") arrayOf("Delete from this batch") else arrayOf("Edit course","Delete from this batch")) { _,i -> if(role!="teacher" && i==0) courseForm(c) else deleteCourse(c) }.show()
-                    } }
+                    renderCourseCards(currentSearchQuery)
                     val target=intent.getStringExtra("edit_target")
                     if(!openedTarget && mode=="catalog") { openedTarget=true; catalogPicker() }
                     else if(!openedTarget && !target.isNullOrBlank()) { openedTarget=true; courses.find {it.optString("offering_id")==target}?.let {courseForm(it)} }
@@ -236,7 +469,8 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                 val items = sems.map { s ->
                     val num = s.optInt("semester_number")
                     val st = s.optString("status")
-                    if (st == "active") "Semester $num  •  Currently Active ✓" else "Semester $num"
+                    val lbl = ClassMateSemesterLabel.format(num)
+                    if (st == "active") "$lbl  •  Currently Active ✓" else lbl
                 }.toTypedArray()
 
                 MaterialAlertDialogBuilder(this@ClassMateConfigurationActivity)
@@ -295,102 +529,147 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
         val completedCount = listOf(step1Done, step2Done, step3Done).count { it }
         val allDone = completedCount == 3
 
+        val emerald = android.graphics.Color.parseColor("#10B981")
+        val emeraldSoft = androidx.core.graphics.ColorUtils.setAlphaComponent(emerald, 24)
+        val primary = getColor(R.color.cm_primary)
+        val primarySoft = androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 18)
+
+        card.radius = dp(18).toFloat()
+        card.strokeWidth = dp(1)
+        card.strokeColor = if (allDone) androidx.core.graphics.ColorUtils.setAlphaComponent(emerald, 70) else getColor(R.color.cm_divider)
+        card.setCardBackgroundColor(if (allDone) emeraldSoft else getColor(R.color.cm_surface))
+
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setPadding(dp(16), dp(14), dp(14), dp(14))
         }
 
+        // Compact header row with circular badge
         val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-        }
-        headerRow.addView(TextView(this).apply {
-            text = if (allDone) "✓ Batch Setup Complete" else "Batch Setup Checklist"
-            textSize = 15f
-            setTypeface(null, 1)
-            setTextColor(getColor(if (allDone) R.color.cm_primary else R.color.cm_text_primary))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-
-        headerRow.addView(TextView(this).apply {
-            text = if (allDone && !checklistExpanded) "Show ▾" else "$completedCount/3 Done"
-            textSize = 12f
-            setTypeface(null, 1)
-            setTextColor(getColor(if (allDone) R.color.cm_primary else R.color.cm_text_secondary))
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            setBackgroundResource(if (allDone) R.drawable.bg_badge_green else R.drawable.bg_badge_blue)
-            if (allDone) {
-                setOnClickListener {
-                    checklistExpanded = !checklistExpanded
-                    updateSetupWizardCard()
-                }
+            isClickable = allDone
+            isFocusable = allDone
+            if (allDone) setOnClickListener {
+                checklistExpanded = !checklistExpanded
+                updateSetupWizardCard()
             }
+        }
+
+        val iconCircle = TextView(this).apply {
+            text = if (allDone) "✓" else "$completedCount/3"
+            textSize = if (allDone) 14f else 11.5f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(if (allDone) android.graphics.Color.WHITE else primary)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (allDone) emerald else primarySoft)
+            }
+        }
+        headerRow.addView(iconCircle, LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(12) })
+
+        val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleCol.addView(TextView(this).apply {
+            text = if (allDone) "Setup Complete" else "Setup Checklist"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(if (allDone) android.graphics.Color.parseColor("#065F46") else getColor(R.color.cm_text_primary))
         })
+        titleCol.addView(TextView(this).apply {
+            text = if (allDone) {
+                "${if (activeSemesterNumber > 0) ClassMateSemesterLabel.medium(activeSemesterNumber) else "—"} · ${courses.size} courses · $routineSlotCount periods"
+            } else {
+                "${3 - completedCount} step${if (3 - completedCount == 1) "" else "s"} left to finish batch setup"
+            }
+            textSize = 12f
+            setTextColor(if (allDone) android.graphics.Color.parseColor("#047857") else getColor(R.color.cm_text_secondary))
+        })
+        headerRow.addView(titleCol, LinearLayout.LayoutParams(0, -2, 1f))
+
+        if (allDone) {
+            headerRow.addView(ImageView(this).apply {
+                setImageResource(if (checklistExpanded) R.drawable.ic_chevron_down else R.drawable.ic_chevron_right)
+                imageTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#047857"))
+                rotation = if (checklistExpanded) 180f else 0f
+                setPadding(dp(6), dp(6), dp(6), dp(6))
+            }, LinearLayout.LayoutParams(dp(30), dp(30)))
+        }
         box.addView(headerRow)
 
         if (allDone && !checklistExpanded) {
-            box.addView(TextView(this).apply {
-                text = "Semester ${if (activeSemesterNumber > 0) activeSemesterNumber else ""} · ${courses.size} courses · $routineSlotCount class slots ready"
-                textSize = 12.5f
-                setTextColor(getColor(R.color.cm_text_secondary))
-                setPadding(0, dp(6), 0, 0)
-            })
             card.addView(box)
             return
         }
 
-        box.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 3
-            progress = completedCount
-            progressTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.cm_primary))
-            layoutParams = LinearLayout.LayoutParams(-1, dp(6)).apply {
-                topMargin = dp(10)
-                bottomMargin = dp(6)
-            }
-        })
+        // Subtle divider before step list
+        box.addView(View(this).apply {
+            setBackgroundColor(if (allDone) androidx.core.graphics.ColorUtils.setAlphaComponent(emerald, 45) else getColor(R.color.cm_divider))
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(6) })
 
-        fun stepRow(stepText: String, done: Boolean, actionLabel: String?, onClick: () -> Unit) {
+        fun stepRow(stepTitle: String, done: Boolean, actionLabel: String, onClick: () -> Unit) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(6), 0, dp(2))
+                setPadding(0, dp(8), 0, dp(8))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
             }
+            val dot = TextView(this).apply {
+                text = if (done) "✓" else ""
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTextColor(android.graphics.Color.WHITE)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    if (done) setColor(emerald) else {
+                        setColor(android.graphics.Color.TRANSPARENT)
+                        setStroke(dp(1), getColor(R.color.cm_text_muted))
+                    }
+                }
+            }
+            row.addView(dot, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
             row.addView(TextView(this).apply {
-                text = if (done) "✓  $stepText" else "○  $stepText"
+                text = stepTitle
                 textSize = 13f
-                setTypeface(null, if (done) 1 else 0)
-                setTextColor(getColor(if (done) R.color.cm_primary else R.color.cm_text_secondary))
+                setTypeface(null, if (done) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                setTextColor(getColor(if (done) R.color.cm_text_primary else R.color.cm_text_secondary))
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            if (actionLabel != null) {
-                row.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                    text = actionLabel
-                    isAllCaps = false
-                    textSize = 12f
-                    setOnClickListener { onClick() }
-                }, LinearLayout.LayoutParams(-2, dp(36)))
-            }
+            row.addView(TextView(this).apply {
+                text = actionLabel
+                textSize = 11.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(if (done) android.graphics.Color.parseColor("#047857") else primary)
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (done) androidx.core.graphics.ColorUtils.setAlphaComponent(emerald, 28) else primarySoft)
+                    cornerRadius = dp(10).toFloat()
+                }
+            })
             box.addView(row)
         }
 
         stepRow(
             if (step1Done) {
-                if (activeSemesterNumber > 0) "1. Semester $activeSemesterNumber active" else "1. Running semester active"
-            } else "1. Activate running semester",
+                if (activeSemesterNumber > 0) "${ClassMateSemesterLabel.format(activeSemesterNumber)} active" else "Active semester set"
+            } else "Activate running semester",
             step1Done,
             if (step1Done) "Switch" else "Select"
         ) { promptSelectRunningSemester {} }
 
         stepRow(
-            if (step2Done) "2. ${courses.size} courses added" else "2. Add courses from catalog",
+            if (step2Done) "${courses.size} courses configured" else "Add your batch courses",
             step2Done,
-            if (step2Done) "Add more" else "Quick-select"
+            if (step2Done) "Add more" else "+ Add"
         ) {
-            if (semesterAvailable) quickSelectCatalogCourses() else promptSelectRunningSemester { quickSelectCatalogCourses() }
+            if (semesterAvailable) courseForm(null) else promptSelectRunningSemester { courseForm(null) }
         }
 
         stepRow(
-            if (step3Done) "3. Weekly routine ready ($routineSlotCount slots)" else "3. Add class periods in Schedule",
+            if (step3Done) "Routine ready ($routineSlotCount periods)" else "Add class periods",
             step3Done,
-            if (step3Done) "Collapse" else "Open Schedule"
+            if (step3Done) "Done" else "Schedule"
         ) {
             if (step3Done) {
                 checklistExpanded = false
@@ -436,21 +715,30 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                         status.text = "Adding ${picked.size} courses…"
                         lifecycleScope.launch {
                             var added = 0
+                            var failed = 0
                             picked.forEach { c ->
-                                runCatching {
+                                val rawType = c.optString("course_type").lowercase()
+                                val normalizedType = when (rawType) {
+                                    "lab", "practical", "sessional" -> "lab"
+                                    "theory" -> "theory"
+                                    else -> "other"
+                                }
+                                val ok = runCatching {
                                     ClassMateAuthApi.rpc("add_batch_course", JSONObject()
                                         .put("target_batch", batch)
                                         .put("target_code", c.optString("course_code"))
                                         .put("target_title", c.optString("course_title"))
-                                        .put("target_type", c.optString("course_type").ifBlank { "theory" })
+                                        .put("target_type", normalizedType)
                                         .put("target_credit", if (c.isNull("credit")) JSONObject.NULL else c.optDouble("credit"))
                                     )
-                                    added++
-                                }
+                                }.isSuccess
+                                if (ok) added++ else failed++
                             }
                             busy = false
                             setResult(RESULT_OK)
-                            Toast.makeText(this@ClassMateConfigurationActivity, "Added $added courses! Tap any course to assign its teacher.", Toast.LENGTH_LONG).show()
+                            val msg = if (failed == 0) "Added $added courses! Tap any course to assign its teacher."
+                            else "Added $added courses ($failed failed). Try adding failed ones manually."
+                            Toast.makeText(this@ClassMateConfigurationActivity, msg, Toast.LENGTH_LONG).show()
                             load()
                         }
                     }
@@ -477,7 +765,7 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                         row.addView(MaterialButton(this@ClassMateConfigurationActivity,null,com.google.android.material.R.attr.borderlessButtonStyle).apply {
                             text="${c.optString("course_code")} · ${c.optString("course_title")}"; isAllCaps=false; setOnClickListener { dialog.dismiss(); courseForm(null,c) }
                         },LinearLayout.LayoutParams(0,-2,1f))
-                        if(role=="admin") row.addView(MaterialButton(this@ClassMateConfigurationActivity,null,com.google.android.material.R.attr.borderlessButtonStyle).apply {
+                        if (role == "admin" || isServerOwner) row.addView(MaterialButton(this@ClassMateConfigurationActivity,null,com.google.android.material.R.attr.borderlessButtonStyle).apply {
                             text="⋮"; contentDescription="Manage shared course"; setOnClickListener { dialog.dismiss(); globalCourse(c) }
                         },LinearLayout.LayoutParams(dp(48),dp(48)))
                         list.addView(row)
@@ -702,36 +990,139 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
 
     private fun courseForm(current: JSONObject?, existing: JSONObject? = null) {
         if (editor?.isShowing == true || busy) return
-        val initial = current ?: existing; val f = ClassMateFormUi(this)
-        f.label("Courses can be Theory or Practical/Lab. Names ending in Lab or Practical are recognized automatically.")
-        val code = f.field("Course code *").apply { setText(initial?.optString("course_code")); filters = arrayOf(android.text.InputFilter.LengthFilter(30)) }
-        val name = f.field("Course name *").apply { setText(initial?.optString("course_title")); filters = arrayOf(android.text.InputFilter.LengthFilter(200)) }
+        val initial = current ?: existing
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(24))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.cm_surface))
+                cornerRadii = floatArrayOf(dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), dp(24).toFloat(), 0f, 0f, 0f, 0f)
+            }
+        }
+        // Drag handle
+        container.addView(View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.cm_divider))
+                cornerRadius = dp(2).toFloat()
+            }
+        }, LinearLayout.LayoutParams(dp(40), dp(4)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(14)
+        })
+        // Header
+        container.addView(TextView(this).apply {
+            text = if (current == null) "Add Course" else "Edit Course"
+            textSize = 20f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(R.color.cm_text_primary))
+        })
+        container.addView(TextView(this).apply {
+            text = "Assign code, type, credits, and instructors for this batch"
+            textSize = 12.5f
+            setTextColor(getColor(R.color.cm_text_secondary))
+            setPadding(0, dp(2), 0, dp(14))
+        })
+
+        val scroll = ScrollView(this).apply { isFillViewport = false }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(body)
+
+        // Course type segmented toggle pills
+        var isLabSelected = initial?.optString("course_type") in listOf("lab", "practical", "sessional") ||
+            initial?.optString("course_title").orEmpty().trim().let {
+                it.endsWith("lab", true) || it.endsWith("labs", true) ||
+                    it.endsWith("practical", true) || it.endsWith("practicals", true) ||
+                    it.endsWith("sessional", true)
+            }
+
+        val typeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.cm_card_alt))
+                cornerRadius = dp(14).toFloat()
+            }
+        }
+        val btnTheory = TextView(this).apply {
+            text = "Theory"
+            textSize = 13.5f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(10))
+            isClickable = true
+            isFocusable = true
+        }
+        val btnLab = TextView(this).apply {
+            text = "Lab / Practical"
+            textSize = 13.5f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, dp(10))
+            isClickable = true
+            isFocusable = true
+        }
+        fun styleTypeToggle() {
+            btnTheory.setTypeface(null, if (!isLabSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            btnTheory.setTextColor(getColor(if (!isLabSelected) R.color.cm_text_primary else R.color.cm_text_secondary))
+            btnTheory.background = if (!isLabSelected) android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.cm_surface))
+                cornerRadius = dp(10).toFloat()
+            } else null
+
+            btnLab.setTypeface(null, if (isLabSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            btnLab.setTextColor(getColor(if (isLabSelected) R.color.cm_text_primary else R.color.cm_text_secondary))
+            btnLab.background = if (isLabSelected) android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.cm_surface))
+                cornerRadius = dp(10).toFloat()
+            } else null
+        }
+        btnTheory.setOnClickListener { isLabSelected = false; styleTypeToggle() }
+        btnLab.setOnClickListener { isLabSelected = true; styleTypeToggle() }
+        styleTypeToggle()
+        typeRow.addView(btnTheory, LinearLayout.LayoutParams(0, -2, 1f))
+        typeRow.addView(btnLab, LinearLayout.LayoutParams(0, -2, 1f))
+        body.addView(typeRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+
+        fun makeOutlined(hintText: String, value: String, maxLen: Int = 200, inputTypeVal: Int = android.text.InputType.TYPE_CLASS_TEXT): Pair<TextInputLayout, com.google.android.material.textfield.TextInputEditText> {
+            val til = TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedStyle).apply {
+                hint = hintText
+                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+                setBoxCornerRadii(dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat(), dp(14).toFloat())
+            }
+            val et = com.google.android.material.textfield.TextInputEditText(til.context).apply {
+                setText(value)
+                inputType = inputTypeVal
+                setTextColor(getColor(R.color.cm_text_primary))
+                filters = arrayOf(android.text.InputFilter.LengthFilter(maxLen))
+                maxLines = 1
+            }
+            til.addView(et)
+            return til to et
+        }
+
+        val (codeBox, code) = makeOutlined("Course code *", initial?.optString("course_code").orEmpty(), 30)
+        val (creditBox, credit) = makeOutlined(
+            "Credit",
+            initial?.optString("credit")?.takeUnless { it == "null" }.orEmpty(),
+            6,
+            android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        val codeCreditRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        codeCreditRow.addView(codeBox, LinearLayout.LayoutParams(0, -2, 1.5f).apply { marginEnd = dp(8) })
+        codeCreditRow.addView(creditBox, LinearLayout.LayoutParams(0, -2, 1f))
+        body.addView(codeCreditRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+
         val autoSuggestHint = TextView(this).apply {
             textSize = 12f
             setTextColor(getColor(R.color.cm_primary))
             visibility = View.GONE
-            setPadding(0, dp(2), 0, dp(4))
+            setPadding(dp(2), 0, 0, dp(8))
         }
-        f.panel.addView(autoSuggestHint)
+        body.addView(autoSuggestHint)
 
-        val categories = arrayOf("Theory Course", "Practical / Lab Course")
-        val categoryBox = TextInputLayout(this, null, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle).apply {
-            hint = "Course type"
-            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
-        }
-        val categoryDropdown = MaterialAutoCompleteTextView(categoryBox.context).apply {
-            inputType = android.text.InputType.TYPE_NULL
-            setTextColor(getColor(R.color.cm_text_primary))
-            setAdapter(ArrayAdapter(this@ClassMateConfigurationActivity, android.R.layout.simple_dropdown_item_1line, categories))
-        }
-        val initialType = initial?.optString("course_type")
-        val initialTitle = initial?.optString("course_title").orEmpty()
-        val isInitiallyLab = initialType in listOf("lab", "practical", "sessional") || initialTitle.trim().endsWith("lab", ignoreCase = true) || initialTitle.trim().endsWith("labs", ignoreCase = true) || initialTitle.trim().endsWith("practical", ignoreCase = true) || initialTitle.trim().endsWith("practicals", ignoreCase = true) || initialTitle.trim().endsWith("sessional", ignoreCase = true)
-        categoryDropdown.setText(if (isInitiallyLab) "Practical / Lab Course" else "Theory Course", false)
-        categoryBox.addView(categoryDropdown)
-        f.panel.addView(categoryBox)
+        val (nameBox, name) = makeOutlined("Course title *", initial?.optString("course_title").orEmpty(), 200)
+        body.addView(nameBox, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
+        // Assigned Instructors
         val assignedTeachers = mutableListOf<Pair<String, String>>()
         val existingArr = current?.optJSONArray("assigned_teachers")
         if (existingArr != null) {
@@ -748,52 +1139,46 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
             if (recId.isNotBlank()) assignedTeachers.add(recId to recName)
         }
 
-        val teachersHeader = TextView(this).apply {
-            text = "Assigned Instructors *"
-            textSize = 14f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.cm_text_primary))
-            setPadding(0, dp(12), 0, dp(4))
-        }
-        f.panel.addView(teachersHeader)
+        body.addView(TextView(this).apply {
+            text = "INSTRUCTORS (optional — assign now or later)"
+            textSize = 10.5f
+            letterSpacing = 0.06f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(R.color.cm_text_secondary))
+        }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(6) })
 
-        val teachersContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        f.panel.addView(teachersContainer)
+        val teachersContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(teachersContainer)
 
-        val addTeacherBtn = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-            text = "+ Add instructor from directory"
+        val addTeacherBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "+ Select Instructor from Directory"
             isAllCaps = false
+            cornerRadius = dp(12)
+            textSize = 13f
         }
 
         fun renderTeacherChips() {
             teachersContainer.removeAllViews()
             if (assignedTeachers.isEmpty()) {
-                teachersContainer.addView(TextView(this@ClassMateConfigurationActivity).apply {
-                    text = "No teachers assigned yet. Tap below to select from directory."
-                    textSize = 13f
-                    setTextColor(getColor(R.color.cm_text_secondary))
-                    setPadding(dp(4), dp(4), dp(4), dp(4))
-                })
-                addTeacherBtn.text = "Select instructor from directory"
+                addTeacherBtn.text = "+ Select Instructor from Directory"
             } else {
                 assignedTeachers.forEachIndexed { idx, pair ->
                     val chipRow = LinearLayout(this@ClassMateConfigurationActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(12), dp(8), dp(8), dp(8))
-                        setBackgroundResource(R.drawable.bg_day_card_unselected)
-                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(4) }
+                        setPadding(dp(12), dp(10), dp(8), dp(10))
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(getColor(R.color.cm_card_alt))
+                            cornerRadius = dp(12).toFloat()
+                        }
                     }
-                    val label = TextView(this@ClassMateConfigurationActivity).apply {
-                        text = "${if (idx == 0) "Primary: " else "Co-Teacher: "}${pair.second}"
+                    chipRow.addView(TextView(this@ClassMateConfigurationActivity).apply {
+                        text = "${if (idx == 0) "Primary · " else "Co-Teacher · "}${pair.second}"
                         textSize = 13f
                         setTypeface(null, if (idx == 0) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                         setTextColor(getColor(R.color.cm_text_primary))
-                    }
-                    chipRow.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
-                    val removeBtn = ImageView(this@ClassMateConfigurationActivity).apply {
+                    }, LinearLayout.LayoutParams(0, -2, 1f))
+                    chipRow.addView(ImageView(this@ClassMateConfigurationActivity).apply {
                         setImageResource(R.drawable.ic_close)
                         setColorFilter(getColor(R.color.cm_text_secondary))
                         setPadding(dp(6), dp(6), dp(6), dp(6))
@@ -801,14 +1186,12 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                             assignedTeachers.removeAt(idx)
                             renderTeacherChips()
                         }
-                    }
-                    chipRow.addView(removeBtn)
-                    teachersContainer.addView(chipRow)
+                    })
+                    teachersContainer.addView(chipRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
                 }
-                addTeacherBtn.text = "+ Add another instructor / co-teacher"
+                addTeacherBtn.text = "+ Add Co-Teacher"
             }
         }
-
         addTeacherBtn.setOnClickListener {
             showTeacherSearchBottomSheet { chosen ->
                 val recordId = clean(chosen, "teacher_record_id")
@@ -819,93 +1202,117 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                 }
             }
         }
-
         renderTeacherChips()
-        f.panel.addView(addTeacherBtn)
+        body.addView(addTeacherBtn, LinearLayout.LayoutParams(-1, dp(44)).apply { bottomMargin = dp(10) })
 
-        val credit = f.field("Credit (optional)").apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL; setText(initial?.optString("credit")?.takeUnless { it == "null" }) }
-        if (current == null && existing == null) {
-            var lastAutoTitle = ""
-            code.doAfterTextChanged { s ->
-                val norm = s?.toString().orEmpty().replace(Regex("\\s+"), "").uppercase()
-                if (norm.length < 4) {
-                    autoSuggestHint.visibility = View.GONE
-                    return@doAfterTextChanged
-                }
-                val match = departmentCatalog.firstOrNull {
-                    it.optString("course_code").replace(Regex("\\s+"), "").uppercase() == norm
-                }
-                if (match != null) {
-                    val mTitle = match.optString("course_title")
-                    val mType = match.optString("course_type")
-                    val mCredit = match.optString("credit").takeUnless { it == "null" || it.isBlank() }
-                    val curTitle = name.text?.toString().orEmpty().trim()
-                    if (curTitle.isBlank() || curTitle == lastAutoTitle) {
-                        name.setText(mTitle)
-                        lastAutoTitle = mTitle
-                    }
-                    val isLab = mType in listOf("lab", "practical", "sessional") ||
-                        mTitle.trim().endsWith("lab", ignoreCase = true) ||
-                        mTitle.trim().endsWith("sessional", ignoreCase = true)
-                    categoryDropdown.setText(if (isLab) "Practical / Lab Course" else "Theory Course", false)
-                    if (mCredit != null && credit.text.isNullOrBlank()) {
-                        credit.setText(mCredit)
-                    }
-                    autoSuggestHint.text = "✓ Auto-filled from department catalog (${match.optString("course_code")})"
-                    autoSuggestHint.visibility = View.VISIBLE
-                } else {
-                    autoSuggestHint.visibility = View.GONE
+        // Do NOT auto-fill from previous batches' catalog — course codes/titles can differ per batch.
+        autoSuggestHint.visibility = View.GONE
+
+        val error = TextView(this).apply {
+            textSize = 12.5f
+            setTextColor(getColor(R.color.cm_error))
+            visibility = View.GONE
+            setPadding(dp(2), dp(2), dp(2), dp(8))
+        }
+        body.addView(error)
+        container.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        // Action row
+        val actionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        var btnDelete: MaterialButton? = null
+        if (current != null) {
+            btnDelete = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "Delete"
+                isAllCaps = false
+                cornerRadius = dp(14)
+                setTextColor(getColor(R.color.cm_error))
+                strokeColor = android.content.res.ColorStateList.valueOf(getColor(R.color.cm_error))
+                setOnClickListener {
+                    sheet.dismiss()
+                    deleteCourse(current)
                 }
             }
+            actionRow.addView(btnDelete, LinearLayout.LayoutParams(-2, dp(50)).apply { marginEnd = dp(10) })
         }
-        val error = f.status()
-        val builder = MaterialAlertDialogBuilder(this).setTitle(if (current == null) "Add course" else "Edit course").setView(f.scroll)
-            .setNegativeButton("Cancel", null).setPositiveButton(if (current == null) "Add course" else "Save", null)
-        if (current != null) {
-            builder.setNeutralButton("Delete") { _, _ -> deleteCourse(current) }
+        val btnSave = MaterialButton(this).apply {
+            text = if (current == null) "Add Course" else "Save Changes"
+            isAllCaps = false
+            cornerRadius = dp(14)
+            textSize = 15f
         }
-        val dialog = builder.create()
-        editor = dialog; dialog.show()
-        dialog.getButton(-1).setOnClickListener {
+        actionRow.addView(btnSave, LinearLayout.LayoutParams(0, dp(50), 1f))
+        container.addView(actionRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+
+        sheet.setContentView(container)
+        sheet.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.show()
+
+        btnSave.setOnClickListener {
+            if (busy) return@setOnClickListener
             val c = code.text.toString().trim()
             val n = name.text.toString().trim()
             val creditText = credit.text.toString().trim()
-            val chosenType = if (categoryDropdown.text.toString().startsWith("Practical")) "lab" else "theory"
+            val chosenType = if (isLabSelected) "lab" else "theory"
 
-            if (c.length !in 2..30 || n.length !in 2..200 || assignedTeachers.isEmpty()) {
+            if (c.length !in 2..30 || n.length !in 2..200) {
                 error.visibility = View.VISIBLE
-                error.text = if (assignedTeachers.isEmpty()) "Please select at least one instructor from the Teachers Directory." else "Check the course code and name."
+                error.text = "Enter a valid course code and title."
                 return@setOnClickListener
             }
-
             val creditNum = creditText.toDoubleOrNull()
             if (creditText.isNotBlank() && (creditNum == null || creditNum !in 0.5..10.0)) {
                 error.visibility = View.VISIBLE
                 error.text = "Credit must be between 0.5 and 10.0."
                 return@setOnClickListener
             }
+            if (!ClassMateAcademicCache.online(this)) {
+                error.visibility = View.VISIBLE
+                error.text = "Connect to save changes."
+                return@setOnClickListener
+            }
 
-            val primaryRecord = assignedTeachers.first().first
-            val primaryName = assignedTeachers.first().second
-            val recordsJson = JSONArray(assignedTeachers.map { it.first })
+            val primaryRecord = assignedTeachers.firstOrNull()?.first
+            val primaryName = assignedTeachers.firstOrNull()?.second
+            val recordsJson = if (assignedTeachers.isNotEmpty()) JSONArray(assignedTeachers.map { it.first }) else null
 
-            write(dialog, error, {
-                ClassMateAuthApi.rpc("save_batch_course", JSONObject()
-                    .put("target_batch", batch)
-                    .put("target_offering", current?.optString("offering_id") ?: JSONObject.NULL)
-                    .put("target_code", c)
-                    .put("target_title", n)
-                    .put("target_teacher_name", primaryName)
-                    .put("target_teacher_record", primaryRecord)
-                    .put("target_teacher_records", recordsJson)
-                    .put("target_course_type", chosenType)
-                    .put("target_credit", creditNum ?: JSONObject.NULL)
-                    .put("target_catalog_course", existing?.optString("id") ?: JSONObject.NULL)
-                )
-                current?.optString("offering_id")?.takeIf { it.isNotBlank() }?.let { offId ->
-                    ClassMateAcademicCache.renameCourse(this, setOf(offId), n, c)
+            busy = true; sheet.setCancelable(false)
+            btnSave.isEnabled = false; btnDelete?.isEnabled = false
+            btnSave.text = "Saving…"
+            error.visibility = View.GONE
+            lifecycleScope.launch {
+                try {
+                    ClassMateAuthApi.rpc("save_batch_course", JSONObject()
+                        .put("target_batch", batch)
+                        .put("target_offering", current?.optString("offering_id") ?: JSONObject.NULL)
+                        .put("target_code", c)
+                        .put("target_title", n)
+                        .put("target_teacher_name", primaryName ?: JSONObject.NULL)
+                        .put("target_teacher_record", primaryRecord ?: JSONObject.NULL)
+                        .put("target_teacher_records", recordsJson ?: JSONObject.NULL)
+                        .put("target_course_type", chosenType)
+                        .put("target_credit", creditNum ?: JSONObject.NULL)
+                        .put("target_catalog_course", existing?.optString("id") ?: JSONObject.NULL)
+                    )
+                    current?.optString("offering_id")?.takeIf { it.isNotBlank() }?.let { offId ->
+                        ClassMateAcademicCache.renameCourse(this@ClassMateConfigurationActivity, setOf(offId), n, c)
+                    }
+                    setResult(RESULT_OK)
+                    sheet.dismiss()
+                    load()
+                } catch (e: Exception) {
+                    error.visibility = View.VISIBLE
+                    error.text = e.message ?: "Could not save. Try again."
+                } finally {
+                    busy = false; sheet.setCancelable(true)
+                    btnSave.isEnabled = true; btnDelete?.isEnabled = true
+                    btnSave.text = if (current == null) "Add Course" else "Save Changes"
                 }
-            })
+            }
         }
     }
     private fun write(dialog: androidx.appcompat.app.AlertDialog,error: TextView,operation: suspend ()->Unit) {
@@ -935,7 +1342,7 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
         }
     }
     private fun teacherForm(t: JSONObject) {
-        if(role!="admin" || editor?.isShowing==true) return
+        if (role != "admin" && !isServerOwner || editor?.isShowing == true) return
         val f=ClassMateFormUi(this); val name=f.field("Teacher name").apply { setText(clean(t,"full_name")) }
         val email=f.field("University email or Gmail (optional)").apply { inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS; setText(clean(t,"email")) }
         f.label("${t.optInt("course_count")} courses · ${clean(t,"course_names")}")
@@ -1041,13 +1448,18 @@ class ClassMateConfigurationActivity : ClassMateScheduleEditor() {
                         .setMessage("${h.name.text} · ${clean(p,"batch_name")}").setNegativeButton("Cancel",null).setPositiveButton("Confirm") { _,_ ->
                             val id=p.getString("profile_id")
                             if(!pendingCRChanges.add(id)) return@setPositiveButton
-                            notifyDataSetChanged()
+                            val curPos = h.bindingAdapterPosition
+                            if (curPos != RecyclerView.NO_POSITION) notifyItemChanged(curPos)
                             lifecycleScope.launch {
                                 try {
                                     val updated=ClassMateAuthApi.rpc(if(checked) "assign_cr" else "revoke_cr",JSONObject().put("target_profile",p.getString("profile_id")).apply { if(checked) put("target_batch",p.getString("batch_id")) })
                                     p.put("is_cr",updated.optBoolean("is_cr")); setResult(RESULT_OK)
                                 } catch(e: Exception) { Toast.makeText(this@ClassMateConfigurationActivity,e.message,Toast.LENGTH_LONG).show() }
-                                finally { pendingCRChanges.remove(id); notifyDataSetChanged() }
+                                finally {
+                                    pendingCRChanges.remove(id)
+                                    val endPos = people.indexOfFirst { it.optString("profile_id") == id }
+                                    if (endPos >= 0) notifyItemChanged(endPos) else notifyDataSetChanged()
+                                }
                             }
                         }.show()
                 }

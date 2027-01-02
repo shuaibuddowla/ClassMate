@@ -603,7 +603,12 @@ internal class ClassMateFriendsScreen(private val activity: AppCompatActivity,pr
                 }
             }
             Glide.with(activity).load(member.optString("avatar_url").takeUnless { it=="null" || it.isBlank() }).circleCrop().placeholder(R.drawable.ic_default_avatar).error(R.drawable.ic_default_avatar).into(holder.avatar)
-            holder.itemView.setOnClickListener { if(member.optString("role")=="admin") ClassMateFeatureUi.developer(activity) else click(member) }
+            holder.itemView.setOnClickListener {
+                val isPrimaryDeveloper =
+                    member.optString("email").equals("ce25045@mbstu.ac.bd", ignoreCase = true) ||
+                        member.optString("student_id").equals("CE25045", ignoreCase = true)
+                if (isPrimaryDeveloper) ClassMateFeatureUi.developer(activity) else click(member)
+            }
             holder.itemView.contentDescription="${holder.name.text}, ${holder.studentId.text}. Open profile"
         }
     }

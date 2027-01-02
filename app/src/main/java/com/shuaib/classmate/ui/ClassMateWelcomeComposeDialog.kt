@@ -228,13 +228,14 @@ private fun WelcomeSemesterCard(
     val textPrimary = colorResource(id = R.color.cm_text_primary)
     val textSecondary = colorResource(id = R.color.cm_text_secondary)
     val primaryColor = colorResource(id = R.color.cm_primary)
+    val onPrimaryColor = colorResource(id = R.color.cm_on_primary)
     val borderColor = colorResource(id = R.color.cm_border_glass)
 
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
 
     var selected by remember {
-        mutableStateOf(activeSemester ?: availableSemesters.firstOrNull())
+        mutableStateOf(if (needsFirstCrSetup) null else activeSemester)
     }
     var busy by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -251,7 +252,7 @@ private fun WelcomeSemesterCard(
             ) {
                 if (!needsFirstCrSetup) onContinue()
             }
-            .padding(horizontal = 24.dp, vertical = 24.dp),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         contentAlignment = Alignment.Center
     ) {
         AnimatedVisibility(
@@ -263,7 +264,7 @@ private fun WelcomeSemesterCard(
                 shape = RoundedCornerShape(28.dp),
                 color = surfaceColor,
                 border = BorderStroke(1.dp, borderColor),
-                shadowElevation = 18.dp,
+                shadowElevation = 20.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(
@@ -273,205 +274,265 @@ private fun WelcomeSemesterCard(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 24.dp)
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp)
                 ) {
                     Surface(
                         shape = CircleShape,
                         color = primaryColor.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.14f)),
-                        modifier = Modifier.size(66.dp)
+                        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+                        modifier = Modifier.size(60.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Image(
                                 painter = painterResource(id = R.drawable.ic_classmate_logo_current),
                                 contentDescription = "ClassMate",
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(42.dp)
                                     .clip(CircleShape)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = if (firstName != null) "Welcome, $firstName" else "Welcome to ClassMate",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textPrimary,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                val metaText = listOf(batchLabel, departmentName)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · ")
-                if (metaText.isNotBlank()) {
                     Text(
-                        text = metaText,
-                        fontSize = 12.5.sp,
-                        color = textSecondary,
+                        text = if (firstName != null) "Welcome, $firstName" else "Welcome to ClassMate",
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = textPrimary,
                         textAlign = TextAlign.Center
                     )
-                }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (needsFirstCrSetup) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = bgColor,
-                        border = BorderStroke(1.dp, borderColor),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                    if (isFirstCr) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(99.dp),
+                            color = Color(0xFF10B981).copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f))
+                        ) {
                             Text(
-                                text = if (isFirstCr) {
-                                    "You're the first CR in your batch"
-                                } else {
-                                    "Select running semester"
-                                },
-                                fontSize = 13.5.sp,
+                                text = "★ Interim CR · 14 Days",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = primaryColor
+                                color = Color(0xFF059669),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Choose which semester is currently running for $batchLabel so ClassMate configures your routine and courses.",
-                                fontSize = 12.sp,
-                                color = textSecondary,
-                                lineHeight = 17.sp
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                availableSemesters.forEach { sem ->
-                                    val isSel = selected?.id == sem.id
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = if (isSel) primaryColor else surfaceColor,
-                                        border = BorderStroke(1.dp, if (isSel) primaryColor else borderColor),
-                                        modifier = Modifier.clickable(enabled = !busy) { selected = sem }
-                                    ) {
-                                        Text(
-                                            text = "Sem ${sem.number}",
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (isSel) Color.White else textPrimary,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
 
-                    if (!errorMsg.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
+
+                    val metaText = listOf(batchLabel, departmentName)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · ")
+                    if (metaText.isNotBlank()) {
                         Text(
-                            text = errorMsg!!,
+                            text = metaText,
                             fontSize = 12.sp,
-                            color = Color(0xFFDC2626),
+                            color = textSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(
-                        onClick = {
-                            val target = selected ?: return@Button
-                            busy = true
-                            errorMsg = null
-                            scope.launch {
-                                runCatching {
-                                    withContext(Dispatchers.IO) { onConfirmSetup(target) }
-                                }.onFailure { err ->
-                                    busy = false
-                                    errorMsg = err.message ?: "Could not activate semester."
-                                }
-                            }
-                        },
-                        enabled = !busy && selected != null,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                    ) {
-                        if (busy) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Activating…", fontWeight = FontWeight.Bold)
-                        } else {
-                            Text(
-                                text = selected?.let { "Activate Semester ${it.number}" } ?: "Activate Semester",
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                } else {
-                    // Clean Running Semester Card
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = bgColor,
-                        border = BorderStroke(1.dp, borderColor),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(14.dp)
+                    if (needsFirstCrSetup) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = bgColor,
+                            border = BorderStroke(1.dp, borderColor),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(RoundedCornerShape(99.dp))
-                                    .background(Color(0xFF10B981))
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
-                                    text = activeSemester?.let { "Semester ${it.number} · Running" }
-                                        ?: "Your workspace is ready",
+                                    text = if (isFirstCr) "You're first in your batch!" else "Select running semester",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = textPrimary
                                 )
+                                Spacer(modifier = Modifier.height(3.dp))
                                 Text(
-                                    text = if (activeSemester != null) {
-                                        "Routine, courses, and notices are synced to this semester."
-                                    } else {
-                                        "Your batch routine and notices will appear once a semester is active."
-                                    },
+                                    text = "Pick which year & semester is currently running so everyone in $batchLabel gets the right workspace.",
                                     fontSize = 12.sp,
-                                    color = textSecondary
+                                    color = textSecondary,
+                                    lineHeight = 16.5.sp
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                val grouped = availableSemesters
+                                    .sortedBy { it.number }
+                                    .groupBy { com.shuaib.classmate.activities.ClassMateSemesterLabel.yearNumber(it.number) }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    grouped.forEach { (yr, semsInYear) ->
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = com.shuaib.classmate.activities.ClassMateSemesterLabel.yearLabel((yr - 1) * 2 + 1),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = textSecondary,
+                                                modifier = Modifier.width(64.dp)
+                                            )
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                semsInYear.forEach { sem ->
+                                                    val isSel = selected?.id == sem.id
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = if (isSel) primaryColor else surfaceColor,
+                                                        border = BorderStroke(1.dp, if (isSel) primaryColor else borderColor),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clickable(enabled = !busy) { selected = sem }
+                                                    ) {
+                                                        Box(
+                                                            contentAlignment = Alignment.Center,
+                                                            modifier = Modifier.padding(vertical = 9.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = com.shuaib.classmate.activities.ClassMateSemesterLabel.termShort(sem.number),
+                                                                fontSize = 12.5.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = if (isSel) onPrimaryColor else textPrimary
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (selected != null) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "Next: add courses & routine from Batch Admin or the Timetable guide.",
+                                fontSize = 11.5.sp,
+                                color = textSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        if (!errorMsg.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = errorMsg!!,
+                                fontSize = 12.sp,
+                                color = Color(0xFFDC2626),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Button(
+                            onClick = {
+                                val target = selected ?: return@Button
+                                busy = true
+                                errorMsg = null
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) { onConfirmSetup(target) }
+                                    }.onFailure { err ->
+                                        busy = false
+                                        errorMsg = err.message ?: "Could not activate semester."
+                                    }
+                                }
+                            },
+                            enabled = !busy && selected != null,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = primaryColor,
+                                contentColor = onPrimaryColor
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            if (busy) {
+                                CircularProgressIndicator(
+                                    color = onPrimaryColor,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Activating…", fontWeight = FontWeight.Bold, color = onPrimaryColor)
+                            } else {
+                                Text(
+                                    text = selected?.let {
+                                        "Start ${com.shuaib.classmate.activities.ClassMateSemesterLabel.format(it.number)}"
+                                    } ?: "Choose Your Semester",
+                                    fontWeight = FontWeight.Bold,
+                                    color = onPrimaryColor
                                 )
                             }
                         }
-                    }
+                    } else {
+                        // Clean Running Semester Card
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = bgColor,
+                            border = BorderStroke(1.dp, borderColor),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(14.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .background(Color(0xFF10B981))
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = activeSemester?.let {
+                                            com.shuaib.classmate.activities.ClassMateSemesterLabel.format(it.number)
+                                        } ?: "Your workspace is ready",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = textPrimary
+                                    )
+                                    Text(
+                                        text = if (activeSemester != null) {
+                                            "Running now · Routine, courses & notices are synced."
+                                        } else {
+                                            "Your batch routine and notices will appear once a semester is active."
+                                        },
+                                        fontSize = 12.sp,
+                                        color = textSecondary
+                                    )
+                                }
+                            }
+                        }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                        Spacer(modifier = Modifier.height(18.dp))
 
-                    Button(
-                        onClick = onContinue,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                    ) {
-                        Text("Get Started", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Button(
+                            onClick = onContinue,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = primaryColor,
+                                contentColor = onPrimaryColor
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
+                            Text("Get Started", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = onPrimaryColor)
+                        }
                     }
                 }
             }
         }
-    }
     }
 }

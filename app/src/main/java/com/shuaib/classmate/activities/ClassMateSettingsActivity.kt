@@ -34,11 +34,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.shuaib.classmate.data.remote.supabase.ClassMateAuthApi
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,10 +85,29 @@ class ClassMateSettingsActivity : AppCompatActivity() {
         }
 
         val prefs = AppPreferences(this)
+        val initialIsAdmin = ClassMateAuthApi.notificationIdentity()?.optString("role") == "admin"
         com.shuaib.classmate.ui.design.ClassMateColorThemeManager.init(this)
         com.shuaib.classmate.ui.design.ClassMateColorThemeManager.applyToWindow(this)
 
         setContent {
+            var isAdminUser by remember { mutableStateOf(initialIsAdmin) }
+            var readReceiptsEnabled by remember { mutableStateOf(prefs.isNoticeReadReceiptsEnabled()) }
+            val scope = rememberCoroutineScope()
+
+            LaunchedEffect(Unit) {
+                runCatching {
+                    val isOwner = ClassMateAuthApi.rpcText("is_owner", org.json.JSONObject()).trim() == "true"
+                    if (isOwner) {
+                        isAdminUser = true
+                        val res = ClassMateAuthApi.rpc("owner_preferences", org.json.JSONObject())
+                        if (res.has("read_receipts_enabled")) {
+                            val enabled = res.optBoolean("read_receipts_enabled", true)
+                            readReceiptsEnabled = enabled
+                            prefs.setNoticeReadReceiptsEnabled(enabled)
+                        }
+                    }
+                }
+            }
             val activePal = com.shuaib.classmate.ui.design.ClassMateColorThemeManager.currentTheme.palette(isDark)
             val colors = if (isDark) {
                 darkColorScheme(
@@ -113,6 +136,26 @@ class ClassMateSettingsActivity : AppCompatActivity() {
                     initialUseTelegramNavBar = prefs.isTelegramBottomBarEnabled(),
                     initialNotificationsEnabled = prefs.isNotificationsEnabled() &&
                         NotificationManagerCompat.from(this).areNotificationsEnabled(),
+                    isAdminUser = isAdminUser,
+                    readReceiptsEnabled = readReceiptsEnabled,
+                    onToggleReadReceipts = { enabled ->
+                        readReceiptsEnabled = enabled
+                        prefs.setNoticeReadReceiptsEnabled(enabled)
+                        scope.launch {
+                            runCatching {
+                                ClassMateAuthApi.rpc(
+                                    "save_owner_preferences",
+                                    org.json.JSONObject().put("target_read_receipts", enabled)
+                                )
+                            }.onFailure { err ->
+                                Toast.makeText(
+                                    this@ClassMateSettingsActivity,
+                                    "Could not save privacy setting: ${com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(err)}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    },
                     initialAutoUpdates = prefs.isAutoUpdateEnabled(),
                     initialWifiOnly = prefs.isWifiOnlyUpdates(),
                     initialCacheBytes = remember { folderSize(cacheDir) },
@@ -203,6 +246,9 @@ private fun SettingsScreenContent(
     initialThemeMode: String,
     initialUseTelegramNavBar: Boolean,
     initialNotificationsEnabled: Boolean,
+    isAdminUser: Boolean,
+    readReceiptsEnabled: Boolean,
+    onToggleReadReceipts: (Boolean) -> Unit,
     initialAutoUpdates: Boolean,
     initialWifiOnly: Boolean,
     initialCacheBytes: Long,
@@ -463,6 +509,41 @@ private fun SettingsScreenContent(
                         )
                     }
                 )
+            }
+
+            // Privacy (Admin Only)
+            if (isAdminUser) {
+                TgGroupedSection(
+                    header = "Privacy",
+                    containerColor = cardBg
+                ) {
+                    TgCellRow(
+                        title = "Notice Read Receipts",
+                        subtitle = if (readReceiptsEnabled) {
+                            "Counts only in your home batch (hidden in other batches)"
+                        } else {
+                            "Silent mode — hidden across all batches"
+                        },
+                        showDivider = false,
+                        leading = {
+                            TgIconBadge(backgroundColor = Color(0xFF8B5CF6).copy(alpha = if (isDark) 0.22f else 0.12f)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_wa_eye),
+                                    contentDescription = null,
+                                    tint = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        },
+                        trailing = {
+                            Switch(
+                                checked = readReceiptsEnabled,
+                                onCheckedChange = onToggleReadReceipts,
+                                colors = SwitchDefaults.colors(checkedTrackColor = TgPalette.primary)
+                            )
+                        }
+                    )
+                }
             }
 
             // Data & Storage

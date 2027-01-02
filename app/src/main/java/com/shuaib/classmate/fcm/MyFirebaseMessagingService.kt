@@ -28,9 +28,21 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         Log.d("FCM", "From: ${remoteMessage.from}")
 
         if (BuildConfig.CLASSMATE_AUTH_ENABLED) {
+            // Wake the open Notices feed IMMEDIATELY (zero WorkManager scheduling delay!)
+            val kind = remoteMessage.data["kind"] ?: remoteMessage.data["type"] ?: "notice"
+            if (kind == "notice" || kind == "notice_updated" || kind == "notice_deleted") {
+                ClassMateInAppPush.notify(
+                    InAppNotificationEvent(
+                        title = remoteMessage.data["title"].orEmpty(),
+                        body = remoteMessage.data["body"].orEmpty(),
+                        kind = kind,
+                        recordId = remoteMessage.data["record_id"] ?: remoteMessage.data["notice_id"],
+                        openTab = "notices"
+                    )
+                )
+            }
             ClassMatePushWorker.enqueue(applicationContext, remoteMessage.data)
             return
-
         }
 
         // Check if user is logged in

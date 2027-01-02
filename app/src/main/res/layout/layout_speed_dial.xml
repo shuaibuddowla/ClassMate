@@ -70,6 +70,47 @@
             </FrameLayout>
         </LinearLayout>
 
+        <!-- Option: Add Period (Timetable) -->
+        <LinearLayout
+            android:id="@+id/btnSpeedDialAddPeriod"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_speed_dial_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="16dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="9dp"
+            android:elevation="6dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/plus_jakarta_sans_bold"
+                android:text="Add Period"
+                android:textColor="?attr/cmTextPrimary"
+                android:textSize="13.5sp"
+                android:layout_marginEnd="10dp" />
+
+            <FrameLayout
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_speed_dial_icon_assessment">
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_add"
+                    app:tint="#FFFFFF" />
+            </FrameLayout>
+        </LinearLayout>
+
         <!-- Option: Post Assessment -->
         <LinearLayout
             android:id="@+id/btnSpeedDialPostAssessment"
@@ -85,7 +126,8 @@
             android:paddingTop="9dp"
             android:paddingEnd="9dp"
             android:paddingBottom="9dp"
-            android:elevation="6dp">
+            android:elevation="6dp"
+            android:visibility="gone">
 
             <TextView
                 android:layout_width="wrap_content"

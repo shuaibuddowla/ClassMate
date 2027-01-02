@@ -141,10 +141,18 @@ class ClassMateArchiveActivity : AppCompatActivity() {
                         overrideCloseTransition()
                     },
                     onOpenUrl = { url ->
-                        runCatching {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        }.onFailure {
-                            Toast.makeText(this, "Could not open link", Toast.LENGTH_SHORT).show()
+                        val titleHint = url.substringAfterLast('/').substringBefore('?').ifBlank { "ClassMate file" }
+                        ClassMateFileActionSheet.show(
+                            context = this@ClassMateArchiveActivity,
+                            title = titleHint,
+                            fileUrl = url,
+                            fileName = titleHint
+                        ) {
+                            runCatching {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }.onFailure {
+                                Toast.makeText(this@ClassMateArchiveActivity, "Could not open link", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     },
                     onToast = { msg ->

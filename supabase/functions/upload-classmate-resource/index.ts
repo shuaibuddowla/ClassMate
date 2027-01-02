@@ -390,7 +390,25 @@ Deno.serve(request => withWebCors(request, async (request) => {
         headers: { "Content-Type": "application/json" }
       });
     }
-    return Response.json({ resource_id: resource.id, status: "active" });
+    // Return the auto-created notice row (if any) so the sender's feed updates instantly with zero polling
+    let createdNotice: Record<string, unknown> | null = null;
+    try {
+      const { data: noticeRow } = await admin
+        .from("notices")
+        .select("id,title,body,published_at,updated_at,semester_course_id,author_id,resource_id,class_change_id,poll_id")
+        .eq("resource_id", resource.id)
+        .order("published_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (noticeRow) createdNotice = noticeRow;
+    } catch {
+      // Non-fatal: client falls back to delta sync
+    }
+    return Response.json({
+      resource_id: resource.id,
+      status: "active",
+      notice: createdNotice,
+    });
   }
 
   if (body.action === "abort" && typeof body.resource_id === "string") {

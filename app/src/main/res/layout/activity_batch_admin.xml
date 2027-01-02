@@ -6,6 +6,7 @@
     android:background="?attr/cmBg"
     android:orientation="vertical">
 
+    <!-- Clean top toolbar -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
@@ -25,8 +26,9 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingHorizontal="18dp"
-            android:paddingTop="8dp"
+            android:fillViewport="true"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="4dp"
             android:paddingBottom="40dp">
 
             <LinearLayout
@@ -34,192 +36,235 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- Hero Batch Overview Summary Card -->
-                <LinearLayout
+                <!-- High-contrast Hero Batch Card -->
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/heroCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:layout_marginBottom="22dp"
-                    android:background="@drawable/bg_settings_card"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    app:cardBackgroundColor="?attr/cmPrimary"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical"
+                        android:padding="20dp">
 
-                        <FrameLayout
-                            android:layout_width="46dp"
-                            android:layout_height="46dp"
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:background="@drawable/bg_badge_green"
+                                android:backgroundTint="#24FFFFFF">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_academic_cap"
+                                    app:tint="?attr/cmOnPrimary" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvHeroBatchTitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                                    android:text="Active Batch"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="19sp" />
+
+                                <TextView
+                                    android:id="@+id/tvHeroBatchSubtitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:alpha="0.78"
+                                    android:text="Department · Academic Workspace"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="12.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Embedded 3-KPI strip -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
                             android:background="@drawable/bg_badge_green"
-                            android:backgroundTint="#1F3B82F6">
+                            android:backgroundTint="#18FFFFFF"
+                            android:orientation="horizontal"
+                            android:paddingVertical="12dp">
 
-                            <ImageView
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_academic_cap"
-                                app:tint="?attr/cmPrimary" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvHeroBatchTitle"
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="Active Batch"
-                                android:textColor="?attr/cmTextPrimary"
-                                android:textSize="17sp"
-                                android:textStyle="bold" />
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:id="@+id/tvHeroBatchSubtitle"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:id="@+id/tvStatSemester"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                                    android:text="—"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:alpha="0.7"
+                                    android:text="SEMESTER"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="9.5sp"
+                                    android:letterSpacing="0.08" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="1dp"
+                                android:layout_height="26dp"
+                                android:layout_gravity="center_vertical"
+                                android:alpha="0.22"
+                                android:background="?attr/cmOnPrimary" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Department • Academic Workspace"
-                                android:textColor="?attr/cmTextSecondary"
-                                android:textSize="12.5sp" />
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvStatStudents"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                                    android:text="—"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:alpha="0.7"
+                                    android:text="STUDENTS"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="9.5sp"
+                                    android:letterSpacing="0.08" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="1dp"
+                                android:layout_height="26dp"
+                                android:layout_gravity="center_vertical"
+                                android:alpha="0.22"
+                                android:background="?attr/cmOnPrimary" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvStatCourses"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/plus_jakarta_sans_bold"
+                                    android:text="—"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="16sp" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:alpha="0.7"
+                                    android:text="COURSES"
+                                    android:textColor="?attr/cmOnPrimary"
+                                    android:textSize="9.5sp"
+                                    android:letterSpacing="0.08" />
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="14dp"
-                        android:background="?attr/cmDivider" />
-
-                    <!-- 3 Stats Columns -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <!-- Stat 1: Semester -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvStatSemester"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="—"
-                                android:textColor="?attr/cmPrimary"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Semester"
-                                android:textColor="?attr/cmTextMuted"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="28dp"
-                            android:layout_gravity="center_vertical"
-                            android:background="?attr/cmDivider" />
-
-                        <!-- Stat 2: Students -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvStatStudents"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="—"
-                                android:textColor="?attr/cmTextPrimary"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Students"
-                                android:textColor="?attr/cmTextMuted"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="1dp"
-                            android:layout_height="28dp"
-                            android:layout_gravity="center_vertical"
-                            android:background="?attr/cmDivider" />
-
-                        <!-- Stat 3: Courses -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvStatCourses"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="—"
-                                android:textColor="?attr/cmTextPrimary"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Courses"
-                                android:textColor="?attr/cmTextMuted"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- SECTION 1: BATCH & ACADEMIC MANAGEMENT (CR & Admin) -->
+                <!-- SECTION 1: ACADEMIC -->
                 <TextView
                     android:id="@+id/headerBatchManagement"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
                     android:layout_marginBottom="8dp"
-                    android:letterSpacing="0.05"
-                    android:text="BATCH &amp; ACADEMIC MANAGEMENT"
+                    android:letterSpacing="0.08"
+                    android:text="ACADEMIC WORKSPACE"
                     android:textColor="?attr/cmTextSecondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
-                <include
-                    android:id="@+id/tileManageCourses"
-                    layout="@layout/item_admin_action_card" />
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="20dp"
+                    app:cardBackgroundColor="?attr/cmSurface"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/cmDivider"
+                    app:strokeWidth="1dp">
 
-                <include
-                    android:id="@+id/tileBatchOverrides"
-                    layout="@layout/item_admin_action_card" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
 
-                <include
-                    android:id="@+id/tileActiveSemester"
-                    layout="@layout/item_admin_action_card" />
+                        <include
+                            android:id="@+id/tileManageCourses"
+                            layout="@layout/item_admin_grouped_row" />
 
-                <!-- SECTION 2: SYSTEM & USER ACCESS (Admins & Owners only) -->
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="68dp"
+                            android:background="?attr/cmDivider" />
+
+                        <include
+                            android:id="@+id/tileBatchOverrides"
+                            layout="@layout/item_admin_grouped_row" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="68dp"
+                            android:background="?attr/cmDivider" />
+
+                        <include
+                            android:id="@+id/tileActiveSemester"
+                            layout="@layout/item_admin_grouped_row" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- SECTION 2: ACCESS & SYSTEM -->
                 <LinearLayout
                     android:id="@+id/layoutAdminSection"
                     android:layout_width="match_parent"
@@ -230,25 +275,63 @@
                         android:id="@+id/headerAdminSection"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginStart="6dp"
                         android:layout_marginBottom="8dp"
-                        android:letterSpacing="0.05"
-                        android:text="USER ACCESS &amp; SYSTEM ROLES"
+                        android:letterSpacing="0.08"
+                        android:text="ACCESS &amp; SYSTEM"
                         android:textColor="?attr/cmTextSecondary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
-                    <include
-                        android:id="@+id/tileAllUsersRoles"
-                        layout="@layout/item_admin_action_card" />
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardBackgroundColor="?attr/cmSurface"
+                        app:cardCornerRadius="18dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="?attr/cmDivider"
+                        app:strokeWidth="1dp">
 
-                    <include
-                        android:id="@+id/tileCourseCatalog"
-                        layout="@layout/item_admin_action_card" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
 
-                    <include
-                        android:id="@+id/tileSystemHealth"
-                        layout="@layout/item_admin_action_card" />
+                            <include
+                                android:id="@+id/tileAllUsersRoles"
+                                layout="@layout/item_admin_grouped_row" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="68dp"
+                                android:background="?attr/cmDivider" />
+
+                            <include
+                                android:id="@+id/tileManageAdmins"
+                                layout="@layout/item_admin_grouped_row" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="68dp"
+                                android:background="?attr/cmDivider" />
+
+                            <include
+                                android:id="@+id/tileCourseCatalog"
+                                layout="@layout/item_admin_grouped_row" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginStart="68dp"
+                                android:background="?attr/cmDivider" />
+
+                            <include
+                                android:id="@+id/tileSystemHealth"
+                                layout="@layout/item_admin_grouped_row" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
             </LinearLayout>

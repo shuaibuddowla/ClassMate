@@ -57,7 +57,7 @@ internal object ClassMateWelcomeDialogs {
                         setTextColor(activity.getColor(R.color.cm_primary))
                     })
                     infoCard.addView(TextView(activity).apply {
-                        text = "You've been given Interim CR access so you can activate your running semester, add courses, and set up the routine. You can transfer CR access anytime in Friends."
+                        text = "You've been given Interim CR access so you can activate your running semester, add courses, and set up the routine. You can transfer CR access anytime in Batchmates."
                         textSize = 12.5f
                         setPadding(0, (4*density).toInt(), 0, 0)
                         setTextColor(activity.getColor(R.color.cm_text_secondary))
@@ -68,7 +68,7 @@ internal object ClassMateWelcomeDialogs {
             }
             else -> {
                 builder.setTitle(if(notificationsAllowed) "Notifications are enabled" else "Stay in the loop")
-                form.label(if(notificationsAllowed) "You’re ready for your batch’s alerts and class updates." else "Allow alerts for new notices, attendance sessions, and class updates in your batch.").apply { textSize=15f }
+                form.label(if(notificationsAllowed) "You’re ready for your batch’s alerts and class updates." else "Allow alerts for new notices, tests, and class updates in your batch.").apply { textSize=15f }
                 builder.setPositiveButton(if(notificationsAllowed) "Continue" else "Enable notifications") { _,_ -> enable() }
                 if(!notificationsAllowed) builder.setNegativeButton("Not now") { _,_ -> skip() }
             }

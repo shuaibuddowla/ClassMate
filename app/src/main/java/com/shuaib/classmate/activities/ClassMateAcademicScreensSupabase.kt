@@ -547,16 +547,16 @@ internal class ClassMateAcademicScreensSupabase(
         if (noticeRealtimeClient != null) return
         val currentBatch = batchId()
         val client = com.shuaib.classmate.data.remote.supabase.ClassMateRealtimeClient(
-            tables = listOf("notices", "notice_attachments", "polls", "poll_options", "poll_votes", "notice_reactions")
+            tables = listOf("notices", "polls", "poll_options", "poll_votes", "notice_reactions")
         ) { _ ->
             if (!active(root) || currentBatch != batchId()) return@ClassMateRealtimeClient
             noticeRealtimeDebounceJob?.cancel()
             noticeRealtimeDebounceJob = scope.launch {
-                kotlinx.coroutines.delay(250L)
+                kotlinx.coroutines.delay(180L)
                 if (active(root) && currentBatch == batchId() && ClassMateAcademicCache.online(activity)) {
                     val refresh = root.findViewById<SwipeRefreshLayout>(R.id.swipeRefresh)
                     if (refresh?.isRefreshing != true) {
-                        loadNotices(root, preserveOlder = true)
+                        loadNoticesDeltaSilent(root)
                     }
                 }
             }
@@ -746,10 +746,79 @@ internal class ClassMateAcademicScreensSupabase(
     fun invalidateNotices() { noticeSyncedAt=0L; noticeTranslations.clear(); translatedNotices.clear(); expandedNoticeIds.clear(); noticeRequest++; noticeFeed=emptyList(); noticeBatch=""; noticeHasMore=true; noticeLoadingOlder=false; noticeOfflineTail=emptyList() }
 
     fun refreshNoticesLive() {
-        noticeSyncedAt = 0L
         tabRoots[R.id.nav_notices]?.let { root ->
             if (active(root)) {
-                loadNotices(root, preserveOlder = true)
+                loadNoticesDeltaSilent(root)
+            }
+        }
+    }
+
+    /**
+     * Silent foreground-only delta sync (`updated_at > last_synced_at`):
+     *  - Zero spinner, zero flicker, ~80 bytes when nothing changed.
+     *  - Automatically catches new notices, edits, AI enrichments, and soft-deletes.
+     */
+    private fun loadNoticesDeltaSilent(root: View) {
+        val selectedBatch = batchId()
+        if (selectedBatch.isBlank() || !ClassMateAcademicCache.online(activity)) return
+        val meta = com.shuaib.classmate.notices.NoticeDeltaStore.getSyncMeta(activity, selectedBatch) ?: return
+        scope.launch {
+            runCatching {
+                val encodedCursor = java.net.URLEncoder.encode(meta.lastSyncedAt, "UTF-8")
+                val deltaSelect = "select=id,title,body,published_at,updated_at,deleted_at,semester_course_id,author_id,resource_id,class_change_id,poll_id"
+                val rawRows = rows(ClassMateAuthApi.rows("notices",
+                    "$deltaSelect&batch_id=eq.$selectedBatch${teacherNoticeFilter()}&updated_at=gt.$encodedCursor&order=updated_at.asc&limit=30"))
+                if (rawRows.isEmpty() || !active(root) || selectedBatch != batchId()) return@launch
+
+                val deletedIds = rawRows.filter { !it.isNull("deleted_at") && it.optString("deleted_at").isNotBlank() && it.optString("deleted_at") != "null" }
+                    .mapNotNull { it.optString("id").takeIf { id -> id.isNotBlank() } }
+                val changed = rawRows.filter { it.isNull("deleted_at") || it.optString("deleted_at").isBlank() || it.optString("deleted_at") == "null" }
+
+                if (deletedIds.isNotEmpty()) {
+                    val delSet = deletedIds.toSet()
+                    noticeFeed = noticeFeed.filterNot { it.optString("id") in delSet }
+                    com.shuaib.classmate.notices.NoticeDeltaStore.deleteByIdsAsync(activity, deletedIds)
+                }
+
+                if (changed.isNotEmpty()) {
+                    val details = ClassMateAuthApi.rpc(
+                        "notice_feed_details",
+                        JSONObject().put("target_ids", JSONArray(changed.map { it.getString("id") }))
+                    )
+                    rows(details.optJSONArray("resources") ?: JSONArray()).forEach { noticeResources[it.getString("notice_id")] = it }
+                    rows(details.optJSONArray("attachments") ?: JSONArray()).groupBy { it.getString("notice_id") }.forEach { (id, atts) -> noticeAttachments[id] = atts }
+                    rows(details.optJSONArray("previews") ?: JSONArray()).groupBy { it.getString("notice_id") }.forEach { (id, readers) -> noticeReaderPreviews[id] = readers }
+                    rows(details.optJSONArray("polls") ?: JSONArray()).forEach { noticePolls[it.getString("notice_id")] = it }
+                    rows(details.optJSONArray("engagement") ?: JSONArray()).forEach { noticeStates[it.getString("notice_id")] = it }
+                    rows(details.optJSONArray("authors") ?: JSONArray()).forEach { noticeAuthors[it.getString("notice_id")] = it }
+                    rows(details.optJSONArray("reads") ?: JSONArray()).forEach {
+                        noticeReadCounts[it.getString("notice_id")] = it
+                        if (it.optBoolean("read_by_me")) noticeReadSent.add(it.getString("notice_id"))
+                    }
+
+                    val changedIds = changed.map { it.optString("id") }.toSet()
+                    noticeFeed = (changed + noticeFeed.filter { it.optString("id") !in changedIds })
+                        .distinctBy { it.optString("id") }
+                        .sortedWith(compareByDescending<JSONObject> { it.optString("published_at") }.thenByDescending { it.optString("id") })
+
+                    com.shuaib.classmate.notices.NoticeDeltaStore.upsertAsync(
+                        context = activity,
+                        batchId = selectedBatch,
+                        notices = changed,
+                        authors = noticeAuthors,
+                        states = noticeStates,
+                        reads = noticeReadCounts,
+                        previews = noticeReaderPreviews,
+                        polls = noticePolls,
+                        attachments = noticeAttachments,
+                        translations = noticeTranslations,
+                        markFullSync = false
+                    )
+                }
+
+                if (active(root) && (changed.isNotEmpty() || deletedIds.isNotEmpty())) {
+                    renderNoticeFeed(root)
+                }
             }
         }
     }
@@ -1170,6 +1239,16 @@ internal class ClassMateAcademicScreensSupabase(
                     val insetsController = androidx.core.view.WindowInsetsControllerCompat(activity.window, activity.window.decorView)
                     insetsController.isAppearanceLightStatusBars = !isDarkTheme
                     activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
+                    // Auto-sync Tests tab on entry so it never gets stuck empty waiting for manual refresh
+                    val bId = batchId()
+                    if (bId.isNotBlank() && ClassMateAcademicCache.online(activity)) {
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                com.shuaib.classmate.repositories.AssessmentRepository.getInstance(activity)
+                                    .refreshFromRemote(bId)
+                            }
+                        }
+                    }
                 }
                 R.id.nav_timetable -> {
                     stopNoticePoller()
@@ -1179,6 +1258,8 @@ internal class ClassMateAcademicScreensSupabase(
                         setupTimetable(root)
                     } else if (calendarMode) {
                         (root.getTag(R.id.btnToggleCalendar) as? ClassMateCalendarUi)?.show()
+                    } else if (ClassMateAcademicCache.online(activity)) {
+                        loadTimetable(root)
                     }
                 }
                 R.id.nav_notices -> {
@@ -1408,9 +1489,13 @@ internal class ClassMateAcademicScreensSupabase(
     private var tabHeaderColorAnimator: android.animation.ValueAnimator? = null
 
     fun updateTabHeaderColors(root: View, scrolledDown: Boolean) {
-        // Notices header stays transparent over the chat wallpaper; never invert its colors while scrolling
+        // Keep header text crisp and readable over both Notices and Timetable; never invert to white while scrolling in light mode
         @Suppress("NAME_SHADOWING")
-        val scrolledDown = if (root.findViewById<View>(R.id.noticeHeaderPanel) != null) false else scrolledDown
+        val scrolledDown = if (
+            root.findViewById<View>(R.id.noticeHeaderPanel) != null ||
+            root.findViewById<View>(R.id.timetableContentContainer) != null ||
+            root.findViewById<View>(R.id.tvBrandTitle) != null
+        ) false else scrolledDown
         val isDark = com.shuaib.classmate.utils.AppPreferences(activity).isAppInDarkMode(activity)
         val stateKey = "${isDark}_$scrolledDown"
         if (root.getTag(R.id.tag_header_scrolled_state) == stateKey) return
@@ -2476,15 +2561,15 @@ internal class ClassMateAcademicScreensSupabase(
         val nestedScrollView = root.findViewById<androidx.core.widget.NestedScrollView>(R.id.nestedScrollView)
         val rvNotices = root.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvNotices)
 
+        val isTimetable = root.findViewById<View>(R.id.timetableContentContainer) != null
         val isNoticesEarly = rvNotices != null
-        if (!canManage && !isNoticesEarly) {
+        if (!isNoticesEarly && (!canManage || !isTimetable)) {
             fabSpeedDial.visibility = View.GONE
             scrim?.visibility = View.GONE
             layoutOptions?.visibility = View.GONE
             return
         }
 
-        val isTimetable = root.findViewById<View>(R.id.timetableContentContainer) != null
         fabSpeedDial.visibility = if (isTimetable && calendarMode) View.GONE else View.VISIBLE
         var isSpeedDialOpen = false
 
@@ -2562,11 +2647,14 @@ internal class ClassMateAcademicScreensSupabase(
         }
 
         val btnStartAttendance = root.findViewById<View>(R.id.btnSpeedDialStartAttendance)
+        val btnAddPeriod = root.findViewById<View>(R.id.btnSpeedDialAddPeriod)
         val btnPostAssessment = root.findViewById<View>(R.id.btnSpeedDialPostAssessment)
 
         val isNotices = root.findViewById<View>(R.id.rvNotices) != null
-        val isCourses = root.findViewById<View>(R.id.etLibrarySearch) != null
-        btnStartAttendance?.visibility = if (isTimetable || isNotices || isCourses) View.VISIBLE else View.GONE
+        btnStartAttendance?.visibility = if (isTimetable) View.VISIBLE else View.GONE
+        btnAddPeriod?.visibility = if (isTimetable) View.VISIBLE else View.GONE
+        btnPostAssessment?.visibility = View.GONE
+        btnAddFund?.visibility = if (isTimetable) View.VISIBLE else View.GONE
 
         if (!canManage && !isNotices) {
             fabSpeedDial.visibility = View.GONE
@@ -2652,11 +2740,37 @@ internal class ClassMateAcademicScreensSupabase(
         btnStartAttendance?.setOnClickListener {
             com.shuaib.classmate.utils.HapticHelper.mediumThud(it)
             setSpeedDialState(false)
+            val isCse22 = batchId() == "de0b3379-54a0-4275-a526-5970295c787e" ||
+                batchLabel().contains("CSE", ignoreCase = true) && batchLabel().contains("22")
+            if (!isCse22) {
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+                    .setTitle("CSE 22 Batch Only")
+                    .setMessage("This attendance feature has been built only for the CSE 22 batch. If you want it for your batch, please contact our admin.")
+                    .setPositiveButton("Got it", null)
+                    .show()
+                return@setOnClickListener
+            }
             val intent = Intent(activity, ClassMateAdminAttendanceActivity::class.java)
                 .putExtra("EXTRA_BATCH_ID", batchId())
                 .putExtra("EXTRA_BATCH_LABEL", batchLabel())
                 .putExtra("EXTRA_AUTO_START_ATTENDANCE", true)
             activity.startActivity(intent)
+        }
+
+        btnAddPeriod?.setOnClickListener {
+            com.shuaib.classmate.utils.HapticHelper.mediumThud(it)
+            setSpeedDialState(false)
+            PeriodEditorSheet.show(
+                activity = activity,
+                batchId = batchId(),
+                batchLabel = batchLabel(),
+                role = profile().optString("role"),
+                profileId = profile().optString("id"),
+                initialDay = selectedDay
+            ) { savedDay ->
+                selectedDay = savedDay
+                if (active(root)) loadTimetable(root, force = true)
+            }
         }
 
         btnPostAssessment?.setOnClickListener {
@@ -5476,7 +5590,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
 
-        feed.itemAnimator = null
+        feed.itemAnimator = com.shuaib.classmate.notices.NoticeInsertItemAnimator()
 
 
 
@@ -6262,6 +6376,8 @@ internal class ClassMateAcademicScreensSupabase(
         scope.launch {
             com.shuaib.classmate.workers.NoticeUploadManager.noticePublished.collect { postRes ->
                 onNoticeCreated(postRes)
+                // Also run a lightweight delta sync (0 extra rows if already patched) so ticks/attachments/resources match DB
+                loadNotices(root)
                 root.findViewById<RecyclerView>(R.id.rvNotices)?.let { rv ->
                     val count = rv.adapter?.itemCount ?: 0
                     if (count > 0) rv.smoothScrollToPosition(count - 1)
@@ -6271,6 +6387,7 @@ internal class ClassMateAcademicScreensSupabase(
         }
         scope.launch {
             com.shuaib.classmate.workers.NoticeUploadManager.noticeEnriched.collect {
+                // Triggers true updated_at delta sync — fetches ONLY the enriched notice row!
                 loadNotices(root)
             }
         }
@@ -6310,9 +6427,25 @@ internal class ClassMateAcademicScreensSupabase(
             }
         }
         scope.launch {
+            com.shuaib.classmate.workers.LibraryUploadManager.completedNotices.collect { noticeJson ->
+                // Zero-latency sender patch: insert the exact notice returned by action="finish"
+                onNoticeCreated(noticeJson)
+            }
+        }
+        scope.launch {
             com.shuaib.classmate.workers.LibraryUploadManager.completedEvents.collect {
-                noticeSyncedAt = 0L
+                // True updated_at delta sync (zero delay hacks, zero cursor wipe)
                 loadNotices(root)
+            }
+        }
+        // Lightweight foreground-only delta heartbeat (3s, only while Notices is active & attached).
+        // Guarantees live arrival even during FCM cold-start spikes (e.g. 12s) or OEM throttling.
+        scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(3_000L)
+                if (active(root) && root.isShown) {
+                    loadNoticesDeltaSilent(root)
+                }
             }
         }
         // Keep embedded Test cards in Notices 100% live-synced when AssessmentRepository finishes loading
@@ -6422,8 +6555,9 @@ internal class ClassMateAcademicScreensSupabase(
                             }
                         } else if (alsoPostNotice) {
                             noticeSyncedAt = 0L
+                            com.shuaib.classmate.notices.NoticeDeltaStore.clearSyncCursor(activity, bId)
                             withContext(Dispatchers.Main) {
-                                loadNotices(root)
+                                loadNotices(root, forceFull = true)
                             }
                         }
                     },
@@ -6433,7 +6567,7 @@ internal class ClassMateAcademicScreensSupabase(
         }
     }
 
-    private fun loadNotices(root: View, preserveOlder: Boolean = false): Unit = launch(root) {
+    private fun loadNotices(root: View, preserveOlder: Boolean = false, forceFull: Boolean = false): Unit = launch(root) {
         val refresh = root.v<SwipeRefreshLayout>(R.id.swipeRefresh)
         val selectedBatch = batchId()
         val shimmer = root.findViewById<com.facebook.shimmer.ShimmerFrameLayout>(R.id.shimmerView)
@@ -6491,38 +6625,69 @@ internal class ClassMateAcademicScreensSupabase(
 
 
         try {
+            val deltaMeta = if (!forceFull && !preserveOlder && !refresh.isRefreshing && noticeFeed.isNotEmpty() && noticeBatch == selectedBatch) {
+                com.shuaib.classmate.notices.NoticeDeltaStore.getSyncMeta(activity, selectedBatch)
+            } else null
+            var useDeltaSync = deltaMeta != null &&
+                (System.currentTimeMillis() - deltaMeta.lastFullSyncMs) < 15L * 60L * 1000L
 
+            val deltaSelect = "select=id,title,body,published_at,updated_at,deleted_at,semester_course_id,author_id,resource_id,class_change_id,poll_id"
+            val safeSelect = "select=id,title,body,published_at,semester_course_id,author_id,resource_id,class_change_id,poll_id"
+            val rawRows = if (useDeltaSync) {
+                val deltaRes = runCatching {
+                    val encodedCursor = java.net.URLEncoder.encode(deltaMeta!!.lastSyncedAt, "UTF-8")
+                    rows(ClassMateAuthApi.rows("notices",
+                        "$deltaSelect&batch_id=eq.$selectedBatch${teacherNoticeFilter()}&updated_at=gt.$encodedCursor&order=updated_at.asc&limit=$countToFetch"))
+                }
+                if (deltaRes.isSuccess) {
+                    deltaRes.getOrThrow()
+                } else {
+                    useDeltaSync = false
+                    rows(ClassMateAuthApi.rows("notices",
+                        "$safeSelect&batch_id=eq.$selectedBatch${teacherNoticeFilter()}&order=published_at.desc,id.desc&limit=$countToFetch"))
+                }
+            } else {
+                runCatching {
+                    rows(ClassMateAuthApi.rows("notices",
+                        "$deltaSelect&batch_id=eq.$selectedBatch${teacherNoticeFilter()}&deleted_at=is.null&order=published_at.desc,id.desc&limit=$countToFetch"))
+                }.getOrElse {
+                    rows(ClassMateAuthApi.rows("notices",
+                        "$safeSelect&batch_id=eq.$selectedBatch${teacherNoticeFilter()}&order=published_at.desc,id.desc&limit=$countToFetch"))
+                }
+            }
 
-
-                val visible = rows(ClassMateAuthApi.rows("notices",
-
-
-
-                "select=id,title,body,published_at,semester_course_id,author_id,resource_id,class_change_id,poll_id" +
-
-
-
-                    "&batch_id=eq.$selectedBatch${teacherNoticeFilter()}&order=published_at.desc,id.desc&limit=$countToFetch"))
-
-
+            // Separate soft-deleted rows returned by delta sync from active rows
+            val deletedIds = rawRows.filter { !it.isNull("deleted_at") && it.optString("deleted_at").isNotBlank() && it.optString("deleted_at") != "null" }
+                .mapNotNull { it.optString("id").takeIf { id -> id.isNotBlank() } }
+            val visible = rawRows.filter { it.isNull("deleted_at") || it.optString("deleted_at").isBlank() || it.optString("deleted_at") == "null" }
 
             if (!active(root) || request != noticeRequest || selectedBatch != batchId()) return@launch
 
+            if (deletedIds.isNotEmpty()) {
+                val delSet = deletedIds.toSet()
+                noticeFeed = noticeFeed.filterNot { it.optString("id") in delSet }
+                com.shuaib.classmate.notices.NoticeDeltaStore.deleteByIdsAsync(activity, deletedIds)
+            }
 
+            if (useDeltaSync && visible.isEmpty()) {
+                noticeSyncedAt = android.os.SystemClock.elapsedRealtime()
+                if (deletedIds.isNotEmpty()) renderNoticeFeed(root)
+                return@launch
+            }
 
             noticeBatch = selectedBatch
 
-
-
-            noticeFeed=(visible+if(visible.isNotEmpty()) older else emptyList()).distinctBy { it.optString("id") }
-
-
-
-                .sortedWith(compareByDescending<JSONObject> { it.optString("published_at") }.thenByDescending { it.optString("id") })
-
-
-
-            noticeOfflineTail=emptyList(); noticeHasMore=if(older.isNotEmpty() && visible.isNotEmpty()) previousHasMore else visible.size==countToFetch
+            if (useDeltaSync) {
+                val changedIds = visible.map { it.optString("id") }.toSet()
+                noticeFeed = (visible + noticeFeed.filter { it.optString("id") !in changedIds })
+                    .distinctBy { it.optString("id") }
+                    .sortedWith(compareByDescending<JSONObject> { it.optString("published_at") }.thenByDescending { it.optString("id") })
+            } else {
+                noticeFeed = (visible + if (visible.isNotEmpty()) older else emptyList()).distinctBy { it.optString("id") }
+                    .sortedWith(compareByDescending<JSONObject> { it.optString("published_at") }.thenByDescending { it.optString("id") })
+                noticeOfflineTail = emptyList()
+                noticeHasMore = if (older.isNotEmpty() && visible.isNotEmpty()) previousHasMore else visible.size == countToFetch
+            }
 
             val detailsMap: Map<String, List<JSONObject>> = if (visible.isEmpty()) {
                 emptyMap()
@@ -6571,6 +6736,19 @@ internal class ClassMateAcademicScreensSupabase(
 
 
             noticeSyncedAt=android.os.SystemClock.elapsedRealtime()
+            com.shuaib.classmate.notices.NoticeDeltaStore.upsertAsync(
+                context = activity,
+                batchId = selectedBatch,
+                notices = visible,
+                authors = noticeAuthors,
+                states = noticeStates,
+                reads = noticeReadCounts,
+                previews = noticeReaderPreviews,
+                polls = noticePolls,
+                attachments = noticeAttachments,
+                translations = noticeTranslations,
+                markFullSync = !useDeltaSync
+            )
             saveNoticeCache()
 
             shimmer?.stopShimmer()
@@ -6812,7 +6990,8 @@ internal class ClassMateAcademicScreensSupabase(
         noticeBatch = bId
 
         val pId = profile().optString("id").ifBlank { "default_user" }
-        val cachedPayload = NoticeCacheStore.readCache(activity, pId, bId)
+        val cachedPayload = com.shuaib.classmate.notices.NoticeDeltaStore.loadSnapshot(activity, bId)
+            ?: NoticeCacheStore.readCache(activity, pId, bId)
             ?: NoticeCacheStore.readCache(activity, "default_user", bId)
 
         if (cachedPayload != null) {

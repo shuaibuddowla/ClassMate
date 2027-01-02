@@ -1295,39 +1295,7 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
-    private val periodEditorLauncher = registerForActivityResult(
 
-
-
-        ActivityResultContracts.StartActivityForResult()
-
-
-
-    ) { result ->
-
-
-
-        if (result.resultCode == RESULT_OK) {
-
-
-
-            if(homeShown) academicScreens.invalidateLibrary()
-
-
-
-            ClassMateAcademicCache.invalidateSchedules(this, userId, selectedBatchId)
-
-
-
-            if (homeShown) renderHomeTab(selectedTab)
-
-
-
-        }
-
-
-
-    }
 
 
 
@@ -1336,57 +1304,21 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
     private fun openPeriodEditor(slot: JSONObject? = null, selectedDayOverride: Int? = null) {
-
-
-
-        val intent = Intent(this, ClassMatePeriodEditorActivity::class.java)
-
-
-
-            .putExtra("batch_id", selectedBatchId)
-
-
-
-            .putExtra("batch_label", selectedBatchLabel)
-
-
-
-            .putExtra("role", profile?.optString("role"))
-
-
-
-            .putExtra("profile_id", profile?.optString("id"))
-
-
-
-            .putExtra("day", slot?.optInt("day_of_week") ?: selectedDayOverride ?: selectedDay)
-
-
-
-        slot?.let {
-
-
-
-            intent.putExtra("edit_id", it.optString("id"))
-
-
-
-                .putExtra("start", it.optString("start_time"))
-
-
-
-                .putExtra("end", it.optString("end_time"))
-
-
-
+        val targetDay = slot?.optInt("day_of_week") ?: selectedDayOverride ?: selectedDay
+        PeriodEditorSheet.show(
+            activity = this,
+            batchId = selectedBatchId,
+            batchLabel = selectedBatchLabel,
+            role = profile?.optString("role").orEmpty(),
+            profileId = profile?.optString("id").orEmpty(),
+            initialDay = targetDay,
+            slot = slot
+        ) { savedDay ->
+            selectedDay = savedDay
+            if (homeShown) academicScreens.invalidateLibrary()
+            ClassMateAcademicCache.invalidateSchedules(this, userId, selectedBatchId)
+            if (homeShown) renderHomeTab(selectedTab)
         }
-
-
-
-        periodEditorLauncher.launch(intent)
-
-
-
     }
 
 
@@ -1423,18 +1355,22 @@ class ClassMateAuthActivity : AppCompatActivity() {
 
 
 
-    private fun openConfiguration(mode: String="courses", editTarget: String="") {
-
-
-
-        configurationLauncher.launch(ClassMateCourses.intent(this,selectedBatchId,selectedBatchLabel,
-
-
-
-            profile?.optString("role").orEmpty(),userId,mode).putExtra("edit_target",editTarget))
-
-
-
+    private fun openConfiguration(mode: String = "courses", editTarget: String = "") {
+        val p = profile
+        val isServerOwner = p?.optBoolean("is_server_owner") == true
+        val isCr = p?.optBoolean("is_cr") == true
+        configurationLauncher.launch(
+            ClassMateCourses.intent(
+                this,
+                selectedBatchId,
+                selectedBatchLabel,
+                p?.optString("role").orEmpty(),
+                userId,
+                mode,
+                isServerOwner = isServerOwner,
+                isCr = isCr
+            ).putExtra("edit_target", editTarget)
+        )
     }
 
 
@@ -4121,49 +4057,13 @@ class ClassMateAuthActivity : AppCompatActivity() {
             lifecycleScope.launch {
 
             com.shuaib.classmate.workers.LibraryUploadManager.uploadState.collect { prog ->
-
-                if (uploadChip == null) return@collect
-
-                if (prog != null && (prog.status == com.shuaib.classmate.workers.LibraryUploadManager.Status.UPLOADING ||
-
-                            prog.status == com.shuaib.classmate.workers.LibraryUploadManager.Status.QUEUED ||
-
-                            prog.status == com.shuaib.classmate.workers.LibraryUploadManager.Status.WAITING_FOR_NETWORK)) {
-
-                    uploadChip.visibility = View.VISIBLE
-
-                    uploadChipText?.text = "${prog.title} · ${prog.percent}%"
-
-                    uploadChipProgress?.progress = prog.percent
-
-                    uploadChipProgress?.isIndeterminate = (prog.status != com.shuaib.classmate.workers.LibraryUploadManager.Status.UPLOADING)
-
-                } else if (prog?.status == com.shuaib.classmate.workers.LibraryUploadManager.Status.COMPLETED) {
-
-                    uploadChip.visibility = View.VISIBLE
-
-                    uploadChipText?.text = "Upload complete!"
-
-                    uploadChipProgress?.isIndeterminate = false
-
-                    uploadChipProgress?.progress = 100
-
+                // Dark floating upload pill hidden: live cyclic progress ring renders inside the Notices bubble directly.
+                uploadChip?.visibility = View.GONE
+                if (prog?.status == com.shuaib.classmate.workers.LibraryUploadManager.Status.COMPLETED) {
                     academicScreens.invalidateLibrary()
-
-                    kotlinx.coroutines.delay(2500)
-
-                    uploadChip.visibility = View.GONE
-
                     com.shuaib.classmate.workers.LibraryUploadManager.clearState()
-
-                } else {
-
-                    uploadChip.visibility = View.GONE
-
                 }
-
             }
-
         }
 
         lifecycleScope.launch {

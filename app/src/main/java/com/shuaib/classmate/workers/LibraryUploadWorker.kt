@@ -95,6 +95,9 @@ class LibraryUploadWorker(
                                     val pct = if (phase == "Finishing…") 100 else 0
                                     LibraryUploadManager.notifyPhase(task.id, task.title, phase, pct)
                                 },
+                                onNoticeCreated = { noticeJson ->
+                                    LibraryUploadManager.emitCompletedNotice(noticeJson)
+                                },
                                 onProgress = { uploaded, total ->
                                     if (LibraryUploadManager.isCancelled(task.id)) {
                                         throw CancellationException("Upload cancelled by user")

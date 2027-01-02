@@ -189,23 +189,31 @@ internal object ClassMateNoticeText {
         }
 
         if (query.isNotBlank()) {
-            var from = 0
-            while (from < textStr.length) {
-                val found = textStr.indexOf(query, from, ignoreCase = true)
-                if (found < 0) break
-                result.setSpan(
-                    BackgroundColorSpan(view.context.getColor(R.color.cm_search_highlight)),
-                    found,
-                    found + query.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                result.setSpan(
-                    ForegroundColorSpan(view.context.getColor(R.color.cm_search_highlight_text)),
-                    found,
-                    found + query.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                from = found + query.length
+            val highlightBg = 0xFFFDE047.toInt() // Crisp yellow highlighter ink
+            val highlightText = 0xFF111827.toInt() // High-contrast dark ink on yellow
+            val tokens = query.trim().split(Regex("\\s+"))
+                .filter { it.isNotBlank() }
+                .distinctBy { it.lowercase() }
+                .sortedByDescending { it.length }
+            for (token in tokens) {
+                var from = 0
+                while (from < textStr.length) {
+                    val found = textStr.indexOf(token, from, ignoreCase = true)
+                    if (found < 0) break
+                    result.setSpan(
+                        BackgroundColorSpan(highlightBg),
+                        found,
+                        found + token.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    result.setSpan(
+                        ForegroundColorSpan(highlightText),
+                        found,
+                        found + token.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    from = found + token.length
+                }
             }
         }
         return result

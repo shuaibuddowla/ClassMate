@@ -105,6 +105,18 @@ class ClassMateAdminAttendanceActivity : AppCompatActivity() {
         batchLabel = intent.getStringExtra("EXTRA_BATCH_LABEL") ?: "Batch Attendance"
         pendingAutoStartAttendance = intent.getBooleanExtra("EXTRA_AUTO_START_ATTENDANCE", false)
 
+        val isCse22 = batchId == "de0b3379-54a0-4275-a526-5970295c787e" ||
+            (batchLabel.contains("CSE", ignoreCase = true) && batchLabel.contains("22"))
+        if (!isCse22) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("CSE 22 Batch Only")
+                .setMessage("This attendance feature has been built only for the CSE 22 batch. If you want it for your batch, please contact our admin.")
+                .setCancelable(false)
+                .setPositiveButton("Got it") { _, _ -> finish() }
+                .show()
+            return
+        }
+
         bindViews()
         applySafeInsets()
         setupListeners()

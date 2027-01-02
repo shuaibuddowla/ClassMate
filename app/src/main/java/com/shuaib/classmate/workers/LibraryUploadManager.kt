@@ -65,6 +65,13 @@ object LibraryUploadManager {
     private val _completedEvents = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val completedEvents: SharedFlow<String> = _completedEvents.asSharedFlow()
 
+    private val _completedNotices = MutableSharedFlow<JSONObject>(extraBufferCapacity = 16)
+    val completedNotices: SharedFlow<JSONObject> = _completedNotices.asSharedFlow()
+
+    fun emitCompletedNotice(noticeJson: JSONObject) {
+        _completedNotices.tryEmit(noticeJson)
+    }
+
     private val _queueSignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     internal fun queueSignal(): kotlinx.coroutines.channels.ReceiveChannel<Unit> = _queueSignal
     internal fun pokeWorker() { _queueSignal.trySend(Unit) }

@@ -143,7 +143,7 @@ internal class ClassMateCalendarUi(
             val message = when {
                 data.snapshot(month.year) == null -> if (ClassMateAcademicCache.online(activity)) "${if (error == null) "Syncing" else "Could not sync"} calendar" else "Connect to sync this calendar"
                 selected != null && selectedClosure != null -> "Weekly holiday · no classes"
-                events.isEmpty() && data.snapshot(month.year)?.optJSONObject("publication") == null -> "Calendar not published for ${month.year}"
+                events.isEmpty() && data.snapshot(month.year)?.optJSONObject("publication") == null -> "Official ${month.year} academic calendar has not been published yet. It will update automatically once added."
                 else -> if (selected == null) "No events this month" else "No events on this day"
             }
             panel.addView(surface().apply { addView(label(message, 14f).apply { setTextColor(color(R.color.cm_text_disabled)); setPadding(dp(18), dp(22), dp(18), dp(22)) }) }, LinearLayout.LayoutParams(-1, -2))

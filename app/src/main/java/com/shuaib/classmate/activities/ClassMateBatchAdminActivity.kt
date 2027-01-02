@@ -48,6 +48,7 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
     private lateinit var tileActiveSemester: View
     private lateinit var layoutAdminSection: View
     private lateinit var tileAllUsersRoles: View
+    private lateinit var tileManageAdmins: View
     private lateinit var tileCourseCatalog: View
     private lateinit var tileSystemHealth: View
 
@@ -91,6 +92,7 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
         tileActiveSemester = findViewById(R.id.tileActiveSemester)
         layoutAdminSection = findViewById(R.id.layoutAdminSection)
         tileAllUsersRoles = findViewById(R.id.tileAllUsersRoles)
+        tileManageAdmins = findViewById(R.id.tileManageAdmins)
         tileCourseCatalog = findViewById(R.id.tileCourseCatalog)
         tileSystemHealth = findViewById(R.id.tileSystemHealth)
 
@@ -155,6 +157,19 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
             ) {
                 val intent = ClassMateCourses.intent(this, batchId, batchLabel, role, profileId, "people", isServerOwner, isCr)
                 startActivity(intent)
+            }
+
+            tileManageAdmins.visibility = if (isServerOwner) View.VISIBLE else View.GONE
+            if (isServerOwner) {
+                bindActionCard(
+                    cardView = tileManageAdmins,
+                    title = "Manage Admins",
+                    subtitle = "Grant or revoke full admin access across all of ClassMate",
+                    iconRes = R.drawable.ic_fund_shield_check,
+                    accentColor = Color.parseColor("#8B5CF6")
+                ) {
+                    showManageAdminsSheet()
+                }
             }
 
             bindActionCard(
@@ -239,9 +254,9 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
                 val activeSemId = activeSemObj?.optString("id").orEmpty()
 
                 if (activeSemNum != null && activeSemNum > 0) {
-                    tvStatSemester.text = "Sem $activeSemNum"
+                    tvStatSemester.text = ClassMateSemesterLabel.compact(activeSemNum)
                     tileActiveSemester.findViewById<TextView>(R.id.tvActionSubtitle).text =
-                        "Active: Semester $activeSemNum · Tap to switch or publish"
+                        "Active: ${ClassMateSemesterLabel.format(activeSemNum)} · Tap to switch"
                 } else {
                     tvStatSemester.text = "None"
                     tileActiveSemester.findViewById<TextView>(R.id.tvActionSubtitle).text =
@@ -293,15 +308,21 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
                 val d = resources.displayMetrics.density
                 val rootLayout = android.widget.LinearLayout(this@ClassMateBatchAdminActivity).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
-                    setPadding((20 * d).toInt(), (16 * d).toInt(), (20 * d).toInt(), (24 * d).toInt())
-                    setBackgroundColor(getColor(R.color.cm_surface))
+                    setPadding((20 * d).toInt(), (12 * d).toInt(), (20 * d).toInt(), (24 * d).toInt())
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(getColor(R.color.cm_surface))
+                        cornerRadii = floatArrayOf(24 * d, 24 * d, 24 * d, 24 * d, 0f, 0f, 0f, 0f)
+                    }
                 }
                 rootLayout.addView(View(this@ClassMateBatchAdminActivity).apply {
                     layoutParams = android.widget.LinearLayout.LayoutParams((40 * d).toInt(), (4 * d).toInt()).apply {
                         gravity = android.view.Gravity.CENTER_HORIZONTAL
                         bottomMargin = (14 * d).toInt()
                     }
-                    setBackgroundColor(getColor(R.color.cm_border))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(getColor(R.color.cm_divider))
+                        cornerRadius = 2 * d
+                    }
                 })
                 rootLayout.addView(TextView(this@ClassMateBatchAdminActivity).apply {
                     text = "Switch Active Semester"
@@ -349,9 +370,10 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
                             }
                             sheet.dismiss()
                             val actionText = if (status == "completed") "Reactivate" else "Switch to"
-                            val messageText = "This switches the whole batch to Semester $semNum. Previous semester courses, routine, files, and assessments will be hidden, while all batch notices remain intact."
+                            val semLabel = ClassMateSemesterLabel.format(semNum)
+                            val messageText = "This switches the whole batch to $semLabel. Previous semester courses, routine, files, and assessments will be hidden, while all batch notices remain intact."
                             MaterialAlertDialogBuilder(this@ClassMateBatchAdminActivity)
-                                .setTitle("$actionText Semester $semNum?")
+                                .setTitle("$actionText $semLabel?")
                                 .setMessage(messageText)
                                 .setPositiveButton("Confirm Switch") { _, _ ->
                                     lifecycleScope.launch {
@@ -378,8 +400,8 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
                         setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
                     }
                     row.addView(TextView(this@ClassMateBatchAdminActivity).apply {
-                        text = "Semester $semNum"
-                        textSize = 15f
+                        text = ClassMateSemesterLabel.format(semNum)
+                        textSize = 14.5f
                         setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(getColor(R.color.cm_text_primary))
                     }, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
@@ -421,5 +443,208 @@ class ClassMateBatchAdminActivity : AppCompatActivity() {
                 Toast.makeText(this@ClassMateBatchAdminActivity, "Could not load semesters: ${e.message}", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun showManageAdminsSheet() {
+        val d = resources.displayMetrics.density
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val rootLayout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding((20 * d).toInt(), (12 * d).toInt(), (20 * d).toInt(), (24 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.cm_surface))
+                cornerRadii = floatArrayOf(24 * d, 24 * d, 24 * d, 24 * d, 0f, 0f, 0f, 0f)
+            }
+        }
+        rootLayout.addView(View(this).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams((40 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * d).toInt()
+            }
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.cm_divider))
+                cornerRadius = 2 * d
+            }
+        })
+        rootLayout.addView(TextView(this).apply {
+            text = "Manage Admins"
+            textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(R.color.cm_text_primary))
+        })
+        rootLayout.addView(TextView(this).apply {
+            text = "Admins get full owner permissions across all batches, courses, notices, and user management."
+            textSize = 13f
+            setTextColor(getColor(R.color.cm_text_muted))
+            setPadding(0, (4 * d).toInt(), 0, (14 * d).toInt())
+        })
+
+        val inputRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = (16 * d).toInt()
+            }
+        }
+        val etEmail = android.widget.EditText(this).apply {
+            hint = "email@mbstu.ac.bd"
+            inputType = android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true)
+            setTextColor(getColor(R.color.cm_text_primary))
+            setHintTextColor(getColor(R.color.cm_text_muted))
+            setBackgroundResource(R.drawable.bg_cm_search_pill)
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+        }
+        inputRow.addView(etEmail, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply {
+            marginEnd = (8 * d).toInt()
+        })
+        val btnAdd = com.google.android.material.button.MaterialButton(this).apply {
+            text = "Add"
+            isAllCaps = false
+        }
+        inputRow.addView(btnAdd)
+        rootLayout.addView(inputRow)
+
+        val listLayout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+        }
+        val scroll = android.widget.ScrollView(this).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2)
+            addView(listLayout)
+        }
+        rootLayout.addView(scroll)
+
+        fun loadAdmins() {
+            lifecycleScope.launch {
+                try {
+                    val raw = ClassMateAuthApi.rpcText("list_app_owners", JSONObject())
+                    val arr = org.json.JSONArray(raw)
+                    listLayout.removeAllViews()
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.optJSONObject(i) ?: continue
+                        val email = obj.optString("email")
+                        val active = obj.optBoolean("active", true)
+                        val name = obj.optString("full_name").ifBlank { email }
+                        val isSelf = obj.optBoolean("is_self", false)
+                        val isPrimary = email.equals("ce25045@mbstu.ac.bd", ignoreCase = true)
+
+                        val card = com.google.android.material.card.MaterialCardView(this@ClassMateBatchAdminActivity).apply {
+                            radius = 12 * d
+                            cardElevation = 0f
+                            strokeWidth = (1 * d).toInt()
+                            strokeColor = getColor(R.color.cm_divider)
+                            setCardBackgroundColor(getColor(R.color.cm_card))
+                            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+                                bottomMargin = (8 * d).toInt()
+                            }
+                        }
+                        val row = android.widget.LinearLayout(this@ClassMateBatchAdminActivity).apply {
+                            orientation = android.widget.LinearLayout.HORIZONTAL
+                            gravity = android.view.Gravity.CENTER_VERTICAL
+                            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+                        }
+                        val textCol = android.widget.LinearLayout(this@ClassMateBatchAdminActivity).apply {
+                            orientation = android.widget.LinearLayout.VERTICAL
+                        }
+                        textCol.addView(TextView(this@ClassMateBatchAdminActivity).apply {
+                            text = name
+                            textSize = 14.5f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setTextColor(getColor(R.color.cm_text_primary))
+                        })
+                        textCol.addView(TextView(this@ClassMateBatchAdminActivity).apply {
+                            text = if (active) email else "$email · Revoked"
+                            textSize = 12f
+                            setTextColor(getColor(R.color.cm_text_muted))
+                        })
+                        row.addView(textCol, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+
+                        if (isPrimary || isSelf) {
+                            row.addView(TextView(this@ClassMateBatchAdminActivity).apply {
+                                text = if (isPrimary) "PRIMARY" else "YOU"
+                                textSize = 11f
+                                setTypeface(null, android.graphics.Typeface.BOLD)
+                                setTextColor(getColor(R.color.cm_primary))
+                                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                                setBackgroundResource(R.drawable.bg_badge_blue)
+                            })
+                        } else {
+                            val actionBtn = com.google.android.material.button.MaterialButton(
+                                this@ClassMateBatchAdminActivity,
+                                null,
+                                com.google.android.material.R.attr.materialButtonOutlinedStyle
+                            ).apply {
+                                text = if (active) "Remove" else "Restore"
+                                isAllCaps = false
+                                textSize = 12f
+                                setOnClickListener {
+                                    lifecycleScope.launch {
+                                        try {
+                                            ClassMateAuthApi.rpc(
+                                                "set_app_owner",
+                                                JSONObject().put("target_email", email).put("make_active", !active)
+                                            )
+                                            Toast.makeText(
+                                                this@ClassMateBatchAdminActivity,
+                                                if (active) "Admin removed" else "Admin restored",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            loadAdmins()
+                                        } catch (e: Exception) {
+                                            Toast.makeText(
+                                                this@ClassMateBatchAdminActivity,
+                                                com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(e),
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            }
+                            row.addView(actionBtn)
+                        }
+                        card.addView(row)
+                        listLayout.addView(card)
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this@ClassMateBatchAdminActivity,
+                        "Could not load admins: ${com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(e)}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+
+        btnAdd.setOnClickListener {
+            val email = etEmail.text?.toString()?.trim()?.lowercase().orEmpty()
+            if (email.isBlank() || !email.contains("@")) {
+                Toast.makeText(this, "Enter a valid email address", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            btnAdd.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    ClassMateAuthApi.rpc(
+                        "set_app_owner",
+                        JSONObject().put("target_email", email).put("make_active", true)
+                    )
+                    etEmail.setText("")
+                    Toast.makeText(this@ClassMateBatchAdminActivity, "$email is now an Admin!", Toast.LENGTH_SHORT).show()
+                    loadAdmins()
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this@ClassMateBatchAdminActivity,
+                        com.shuaib.classmate.utils.NetworkErrorSanitizer.sanitize(e),
+                        Toast.LENGTH_LONG
+                    ).show()
+                } finally {
+                    btnAdd.isEnabled = true
+                }
+            }
+        }
+
+        sheet.setContentView(rootLayout)
+        sheet.show()
+        loadAdmins()
     }
 }
