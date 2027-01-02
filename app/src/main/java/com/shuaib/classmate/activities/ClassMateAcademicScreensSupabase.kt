@@ -7135,10 +7135,12 @@ internal class ClassMateAcademicScreensSupabase(
 
 
         val isShimmering = root.findViewById<View>(R.id.shimmerView)?.visibility == View.VISIBLE
-        root.v<View>(R.id.emptyNoticeState).visibility = if (!isShimmering && filtered.isEmpty() && !noticeHasMore && !noticeLoadingOlder) View.VISIBLE else View.GONE
+        val showEmpty = !isShimmering && filtered.isEmpty() && !noticeHasMore && !noticeLoadingOlder
+        root.v<View>(R.id.emptyNoticeState).visibility = if (showEmpty) View.VISIBLE else View.GONE
 
         val list = root.v<RecyclerView>(R.id.rvNotices)
-        list.visibility = if (isShimmering && filtered.isEmpty()) View.GONE else View.VISIBLE
+        // NEVER show the empty-state card overlaid on top of RecyclerView notice bubbles
+        list.visibility = if (showEmpty || (isShimmering && filtered.isEmpty())) View.GONE else View.VISIBLE
 
         list.setItemViewCacheSize(32)
         list.recycledViewPool.setMaxRecycledViews(NoticeFeedAdapter.VIEW_TYPE_NOTICE, 32)
@@ -9247,9 +9249,7 @@ internal class ClassMateAcademicScreensSupabase(
 
 
                     ClassMateAuthApi.rpcText("delete_notice", JSONObject().put("target_id", id))
-
-
-
+                    com.shuaib.classmate.notices.NoticeDeltaStore.deleteByIdsAsync(activity, listOf(id))
                     noticeFeed = noticeFeed.filterNot { it.optString("id") == id }
 
 
