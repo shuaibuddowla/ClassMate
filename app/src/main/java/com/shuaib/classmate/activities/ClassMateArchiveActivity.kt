@@ -140,13 +140,14 @@ class ClassMateArchiveActivity : AppCompatActivity() {
                         finish()
                         overrideCloseTransition()
                     },
-                    onOpenUrl = { url ->
-                        val titleHint = url.substringAfterLast('/').substringBefore('?').ifBlank { "ClassMate file" }
+                    onOpenUrl = { url, title ->
+                        val displayTitle = title.trim().ifBlank { "ClassMate file" }
                         ClassMateFileActionSheet.show(
                             context = this@ClassMateArchiveActivity,
-                            title = titleHint,
+                            title = displayTitle,
+                            subtitle = if (isQuestionsMode) "Question Bank" else "CSE Archive",
                             fileUrl = url,
-                            fileName = titleHint
+                            fileName = displayTitle
                         ) {
                             runCatching {
                                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -219,7 +220,7 @@ private fun ArchiveScreenContent(
     isQuestionsMode: Boolean,
     canManage: Boolean,
     onBack: () -> Unit,
-    onOpenUrl: (String) -> Unit,
+    onOpenUrl: (String, String) -> Unit,
     onToast: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -406,7 +407,7 @@ private fun ArchiveScreenContent(
 
     fun openFileItem(item: ArchiveFileItem) {
         if (item.fileUrl.isNotBlank() && item.fileUrl.startsWith("http")) {
-            onOpenUrl(item.fileUrl)
+            onOpenUrl(item.fileUrl, item.title)
             return
         }
         scope.launch {
@@ -415,7 +416,7 @@ private fun ArchiveScreenContent(
                     ClassMateAuthApi.signedResource(item.id)
                 }
                 if (signed.startsWith("http")) {
-                    onOpenUrl(signed)
+                    onOpenUrl(signed, item.title)
                 } else {
                     onToast("File link unavailable")
                 }

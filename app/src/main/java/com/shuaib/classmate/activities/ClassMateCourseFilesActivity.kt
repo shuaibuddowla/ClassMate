@@ -316,24 +316,33 @@ class ClassMateCourseFilesActivity : AppCompatActivity() {
         runCatching { ClassMateAuthApi.signedResource(file.getString("id")) }
             .onSuccess { signedUrl ->
                 if (signedUrl.isNotBlank()) {
-                    val uri = Uri.parse(signedUrl)
-                    val opened = runCatching {
-                        CustomTabsIntent.Builder()
-                            .setShowTitle(true)
-                            .build()
-                            .apply {
-                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val fileTitle = file.optString("title").trim().ifBlank { "Course Material" }
+                    ClassMateFileActionSheet.show(
+                        context = this@ClassMateCourseFilesActivity,
+                        title = fileTitle,
+                        subtitle = "Course Material",
+                        fileUrl = signedUrl,
+                        fileName = fileTitle
+                    ) {
+                        val uri = Uri.parse(signedUrl)
+                        val opened = runCatching {
+                            CustomTabsIntent.Builder()
+                                .setShowTitle(true)
+                                .build()
+                                .apply {
+                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                .launchUrl(this@ClassMateCourseFilesActivity, uri)
+                            true
+                        }.getOrElse { false }
+                        if (!opened) {
+                            runCatching {
+                                startActivity(Intent(Intent.ACTION_VIEW, uri).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                })
+                            }.onFailure {
+                                Toast.makeText(this@ClassMateCourseFilesActivity, "Unable to open file: ${it.message}", Toast.LENGTH_LONG).show()
                             }
-                            .launchUrl(this@ClassMateCourseFilesActivity, uri)
-                        true
-                    }.getOrElse { false }
-                    if (!opened) {
-                        runCatching {
-                            startActivity(Intent(Intent.ACTION_VIEW, uri).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            })
-                        }.onFailure {
-                            Toast.makeText(this@ClassMateCourseFilesActivity, "Unable to open file: ${it.message}", Toast.LENGTH_LONG).show()
                         }
                     }
                 }

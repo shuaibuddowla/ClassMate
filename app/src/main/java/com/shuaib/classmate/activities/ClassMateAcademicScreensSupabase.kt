@@ -12798,55 +12798,31 @@ fun openDirectNotice(noticeId: String) = launch(activity.window.decorView) {
         val url = ClassMateAuthApi.signedResource(file.getString("id"))
 
         if (url.isNotBlank()) {
-            val downloadedOk = runCatching {
-                com.shuaib.classmate.notices.NoticeFileDownloader.downloadAndOpen(
-                    context = activity,
-                    downloadUrl = url,
-                    suggestedFileName = suggestedName,
-                    declaredMime = file.optString("mime_type").ifBlank { cachedRes?.optString("mime_type").orEmpty() },
-                    logicalKey = fileId.takeIf { it.isNotBlank() }
-                )
-                true
-            }.getOrElse { false }
-
-            if (downloadedOk) return@launch
-
-            val uri = Uri.parse(url)
-            val opened = runCatching {
-                CustomTabsIntent.Builder()
-                    .setShowTitle(true)
-                    .build()
-                    .apply {
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ClassMateFileActionSheet.show(
+                context = activity,
+                title = rawTitle,
+                subtitle = "Course Material",
+                fileUrl = url,
+                fileName = suggestedName
+            ) {
+                val uri = Uri.parse(url)
+                val opened = runCatching {
+                    CustomTabsIntent.Builder()
+                        .setShowTitle(true)
+                        .build()
+                        .apply { intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                        .launchUrl(activity, uri)
+                    true
+                }.getOrElse { false }
+                if (!opened) {
+                    runCatching {
+                        activity.startActivity(Intent(Intent.ACTION_VIEW, uri).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        })
                     }
-                    .launchUrl(activity, uri)
-                true
-            }.getOrElse { false }
-
-            if (!opened) {
-
-
-
-                runCatching {
-
-
-
-                    activity.startActivity(Intent(Intent.ACTION_VIEW, uri).apply {
-
-
-
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-
-
-                    })
-
-
-
-                }.onFailure {
-                    Toast.makeText(activity, "Unable to open file: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
             }
+            return@launch
         }
         } finally {
             onDone?.invoke()
