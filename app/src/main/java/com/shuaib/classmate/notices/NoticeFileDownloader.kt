@@ -326,7 +326,8 @@ object NoticeFileDownloader {
         downloadUrl: String,
         suggestedFileName: String,
         declaredMime: String? = null,
-        logicalKey: String? = null
+        logicalKey: String? = null,
+        onProgress: (Int) -> Unit = {}
     ) {
         if (tryOpenExistingLocal(context, suggestedFileName, declaredMime, logicalKey)) {
             return
@@ -363,9 +364,25 @@ object NoticeFileDownloader {
                 val finalFile = File(targetDir, resolvedName)
                 tmpFile = File(targetDir, "$resolvedName.part")
 
+                val contentLength = conn.contentLengthLong
+                var downloadedBytes = 0L
+                var lastPct = -1
                 conn.inputStream.use { input ->
                     FileOutputStream(tmpFile).use { output ->
-                        input.copyTo(output, bufferSize = 8192)
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            downloadedBytes += read
+                            if (contentLength > 0L) {
+                                val pct = ((downloadedBytes * 100L) / contentLength).toInt().coerceIn(0, 100)
+                                if (pct == 100 || pct - lastPct >= 2) {
+                                    lastPct = pct
+                                    onProgress(pct)
+                                }
+                            }
+                        }
                     }
                 }
                 if (tmpFile.exists() && tmpFile.length() > 0L) {

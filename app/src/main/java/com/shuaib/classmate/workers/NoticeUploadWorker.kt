@@ -70,6 +70,8 @@ class NoticeUploadWorker(
                     } else {
                         hasTransientError = true
                         val online = NoticeUploadManager.isOnline(applicationContext)
+                        val waitLabel = if (online) "Retrying…" else "Waiting for internet"
+                        NoticeUploadManager.setTaskProgress(task.id, 0, waitLabel, waiting = !online)
                         NoticeUploadManager.setStatus(
                             activeCount = remainingCount,
                             message = if (online) "Upload failed, retrying…" else "Waiting for internet to post notice…",
@@ -120,6 +122,7 @@ class NoticeUploadWorker(
                 throw IllegalStateException("Selected attachment file is no longer available.")
             }
 
+            NoticeUploadManager.setTaskProgress(task.id, 5, "Preparing…")
             NoticeUploadManager.setStatus(
                 remainingCount,
                 if (pendingAtts.size == 1) "Preparing ${pendingAtts.first().fileName}…"
@@ -164,6 +167,7 @@ class NoticeUploadWorker(
                             val avg = (progressMap.values.sum() / totalAtts).coerceIn(0, 100)
                             val label = if (totalAtts == 1) "Uploading ${att.fileName} $pct%"
                             else "Uploading $totalAtts attachments… $avg%"
+                            NoticeUploadManager.setTaskProgress(task.id, avg, "Uploading $avg%")
                             NoticeUploadManager.setStatus(remainingCount, label)
                         }
 
@@ -176,6 +180,29 @@ class NoticeUploadWorker(
                             resolvedFileName = resolvedName,
                             resolvedMimeType = resolvedMime
                         )
+
+                        // Cache uploaded PDF locally & pre-render Page-1 preview so sender sees instant preview + Open state
+                        if (resolvedMime.equals("application/pdf", ignoreCase = true) || resolvedName.endsWith(".pdf", ignoreCase = true)) {
+                            runCatching {
+                                val cacheDir = File(applicationContext.cacheDir, "notice_files").apply { mkdirs() }
+                                val cachedPdf = File(cacheDir, com.shuaib.classmate.notices.NoticeFileDownloader.safeFileName(resolvedName, "pdf"))
+                                if (file.exists() && file.length() > 0L) {
+                                    file.copyTo(cachedPdf, overwrite = true)
+                                    com.shuaib.classmate.notices.NoticeFileDownloader.recordDownloadedFile(
+                                        context = applicationContext,
+                                        logicalKey = null,
+                                        suggestedFileName = resolvedName,
+                                        actualFileName = cachedPdf.name
+                                    )
+                                    com.shuaib.classmate.notices.PdfPreviewRenderer.loadOrRender(
+                                        context = applicationContext,
+                                        logicalKey = publicUrl.ifBlank { resolvedName },
+                                        suggestedFileName = cachedPdf.name,
+                                        declaredMime = "application/pdf"
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }.awaitAll()
@@ -216,6 +243,7 @@ class NoticeUploadWorker(
                 )
             }
 
+            NoticeUploadManager.setTaskProgress(task.id, 98, "Posting…")
             NoticeUploadManager.setStatus(remainingCount, "Posting notice…")
             val postRes = ClassMateAuthApi.rpc(
                 "post_notice",

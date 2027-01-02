@@ -4,8 +4,11 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -50,6 +53,16 @@ object LibraryUploadManager {
 
     private val _uploadState = MutableStateFlow<Progress?>(null)
     val uploadState: StateFlow<Progress?> = _uploadState.asStateFlow()
+
+    // Telegram-style multi-file reactive state: tracks EVERY active Course Material upload simultaneously
+    private val _pendingTasks = MutableStateFlow<List<Task>>(emptyList())
+    val pendingTasks: StateFlow<List<Task>> = _pendingTasks.asStateFlow()
+
+    private val _taskProgress = MutableStateFlow<Map<String, Progress>>(emptyMap())
+    val taskProgress: StateFlow<Map<String, Progress>> = _taskProgress.asStateFlow()
+
+    private val _completedEvents = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val completedEvents: SharedFlow<String> = _completedEvents.asSharedFlow()
 
     private const val QUEUE_FILE = "pending_library_uploads/queue.json"
 
@@ -110,6 +123,7 @@ object LibraryUploadManager {
             })
         }
         file.writeText(arr.toString())
+        _pendingTasks.value = tasks
     }
 
     fun hasPendingTasks(context: Context): Boolean {
@@ -187,7 +201,7 @@ object LibraryUploadManager {
             saveTasks(context, tasks)
         }
 
-        _uploadState.value = Progress(
+        val queuedProg = Progress(
             taskId = taskId,
             title = title,
             percent = 0,
@@ -195,13 +209,15 @@ object LibraryUploadManager {
             totalBytes = actualSize,
             status = Status.QUEUED
         )
+        _uploadState.value = queuedProg
+        _taskProgress.value = _taskProgress.value + (taskId to queuedProg)
 
         LibraryUploadWorker.enqueue(context, immediate = true)
         return taskId
     }
 
     fun notifyProgress(taskId: String, title: String, percent: Int, uploadedBytes: Long, totalBytes: Long) {
-        _uploadState.value = Progress(
+        val prog = Progress(
             taskId = taskId,
             title = title,
             percent = percent,
@@ -209,11 +225,13 @@ object LibraryUploadManager {
             totalBytes = totalBytes,
             status = Status.UPLOADING
         )
+        _uploadState.value = prog
+        _taskProgress.value = _taskProgress.value + (taskId to prog)
     }
 
     fun notifyWaitingForNetwork(taskId: String, title: String) {
-        val current = _uploadState.value
-        _uploadState.value = Progress(
+        val current = _taskProgress.value[taskId] ?: _uploadState.value
+        val prog = Progress(
             taskId = taskId,
             title = title,
             percent = current?.percent ?: 0,
@@ -221,6 +239,8 @@ object LibraryUploadManager {
             totalBytes = current?.totalBytes ?: 0L,
             status = Status.WAITING_FOR_NETWORK
         )
+        _uploadState.value = prog
+        _taskProgress.value = _taskProgress.value + (taskId to prog)
     }
 
     fun completeTask(context: Context, taskId: String) {
@@ -234,7 +254,8 @@ object LibraryUploadManager {
             }
             target
         }
-        val current = _uploadState.value
+        val current = _taskProgress.value[taskId] ?: _uploadState.value
+        _taskProgress.value = _taskProgress.value - taskId
         _uploadState.value = Progress(
             taskId = taskId,
             title = task?.title ?: current?.title.orEmpty(),
@@ -243,6 +264,7 @@ object LibraryUploadManager {
             totalBytes = current?.totalBytes ?: 0L,
             status = Status.COMPLETED
         )
+        _completedEvents.tryEmit(taskId)
     }
 
     fun failTask(context: Context, taskId: String, error: String?) {
@@ -256,6 +278,7 @@ object LibraryUploadManager {
             }
             target
         }
+        _taskProgress.value = _taskProgress.value - taskId
         _uploadState.value = Progress(
             taskId = taskId,
             title = task?.title.orEmpty(),
@@ -269,5 +292,22 @@ object LibraryUploadManager {
 
     fun clearState() {
         _uploadState.value = null
+    }
+
+    /** Cancels a queued or active Course Material upload immediately and removes its optimistic bubble. */
+    fun cancelTask(context: Context, taskId: String) {
+        synchronized(this) {
+            val tasks = getPendingTasks(context).toMutableList()
+            val target = tasks.firstOrNull { it.id == taskId }
+            if (target != null) {
+                tasks.remove(target)
+                saveTasks(context, tasks)
+                runCatching { File(target.filePath).delete() }
+            }
+        }
+        _taskProgress.value = _taskProgress.value - taskId
+        if (_uploadState.value?.taskId == taskId) {
+            _uploadState.value = null
+        }
     }
 }

@@ -54,8 +54,30 @@ object NoticeUploadManager {
         val isWaitingForNetwork: Boolean = false
     )
 
+    data class LiveTaskProgress(
+        val pct: Int,
+        val label: String,
+        val isWaiting: Boolean = false
+    )
+
     private val _status = MutableStateFlow<StatusUpdate?>(null)
     val status: StateFlow<StatusUpdate?> = _status.asStateFlow()
+
+    private val _pendingTasks = MutableStateFlow<List<Task>>(emptyList())
+    val pendingTasks: StateFlow<List<Task>> = _pendingTasks.asStateFlow()
+
+    private val _taskProgress = MutableStateFlow<Map<String, LiveTaskProgress>>(emptyMap())
+    val taskProgress: StateFlow<Map<String, LiveTaskProgress>> = _taskProgress.asStateFlow()
+
+    fun setTaskProgress(taskId: String, pct: Int, label: String, waiting: Boolean = false) {
+        _taskProgress.value = _taskProgress.value + (taskId to LiveTaskProgress(pct.coerceIn(0, 100), label, waiting))
+    }
+
+    private fun clearTaskProgress(taskId: String) {
+        if (_taskProgress.value.containsKey(taskId)) {
+            _taskProgress.value = _taskProgress.value - taskId
+        }
+    }
 
     private val _noticePublished = MutableSharedFlow<JSONObject>(extraBufferCapacity = 8)
     val noticePublished: SharedFlow<JSONObject> = _noticePublished.asSharedFlow()
@@ -186,6 +208,7 @@ object NoticeUploadManager {
             )
         }
         queueFile(context).writeText(arr.toString())
+        _pendingTasks.value = tasks
     }
 
     @Synchronized
@@ -246,11 +269,18 @@ object NoticeUploadManager {
             }
         }
         saveTasks(context, remaining)
+        clearTaskProgress(taskId)
         filesToDelete.forEach { path -> runCatching { File(path).delete() } }
     }
 
     @Synchronized
     fun failTask(context: Context, taskId: String) {
+        completeTask(context, taskId)
+    }
+
+    /** Cancels an active or queued notice upload immediately and removes its optimistic bubble. */
+    @Synchronized
+    fun cancelTask(context: Context, taskId: String) {
         completeTask(context, taskId)
     }
 

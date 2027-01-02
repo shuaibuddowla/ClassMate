@@ -111,44 +111,181 @@ object ThemeColors {
         val outgoingFill: Int,
         val incomingFill: Int,
         val outgoingStroke: Int,
-        val incomingStroke: Int
+        val incomingStroke: Int,
+        val wallpaperTop: Int,
+        val wallpaperBottom: Int
     )
 
-    /** Curated light & dark chat bubble palettes matching all 6 ClassMate color themes. */
+    /**
+     * Telegram-calibrated bubble + ambient gradient wallpaper harmony palettes
+     * for all 6 ClassMate color themes (light & dark).
+     *
+     * Key Telegram principle: keep the canvas subtly cooler/darker than incoming bubbles
+     * (soft ambient gradient, zero neon), so white/elevated incoming bubbles feel airy
+     * and tinted outgoing bubbles blend naturally without ever clashing with text.
+     */
     fun noticeBubbleColors(context: Context): NoticeBubbleColors {
         val dark = isDark(context)
         val themeId = AppPreferences(context).getColorTheme().lowercase()
         return when (themeId) {
             "monochrome", "ink", "bw" -> if (dark) {
-                NoticeBubbleColors(0xFF2B2B30.toInt(), 0xFF18181B.toInt(), 0x26FFFFFF, 0x1EFFFFFF)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFF2B2C32.toInt(),
+                    incomingFill = 0xFF191A1F.toInt(),
+                    outgoingStroke = 0x1EFFFFFF,
+                    incomingStroke = 0x16FFFFFF,
+                    wallpaperTop = 0xFF0C0D10.toInt(),
+                    wallpaperBottom = 0xFF111216.toInt()
+                )
             } else {
-                NoticeBubbleColors(0xFFEAECEF.toInt(), 0xFFFFFFFF.toInt(), 0x14000000, 0x18000000)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFFE6E9EE.toInt(),
+                    incomingFill = 0xFFFFFFFF.toInt(),
+                    outgoingStroke = 0x100F172A,
+                    incomingStroke = 0x120F172A,
+                    wallpaperTop = 0xFFECEFF3.toInt(),
+                    wallpaperBottom = 0xFFE3E7EC.toInt()
+                )
             }
             "telegram" -> if (dark) {
-                NoticeBubbleColors(0xFF1D3E5E.toInt(), 0xFF162230.toInt(), 0x2652B8F2, 0x1FFFFFFF)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFF1F4266.toInt(),
+                    incomingFill = 0xFF17212B.toInt(),
+                    outgoingStroke = 0x245EB5F7,
+                    incomingStroke = 0x16FFFFFF,
+                    wallpaperTop = 0xFF0D141C.toInt(),
+                    wallpaperBottom = 0xFF121C26.toInt()
+                )
             } else {
-                NoticeBubbleColors(0xFFE1F2FE.toInt(), 0xFFFFFFFF.toInt(), 0x1F0284C7, 0x160F172A)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFFE1F3FF.toInt(),
+                    incomingFill = 0xFFFFFFFF.toInt(),
+                    outgoingStroke = 0x1A0284C7,
+                    incomingStroke = 0x120F172A,
+                    wallpaperTop = 0xFFE4EEF5.toInt(),
+                    wallpaperBottom = 0xFFD9E6F0.toInt()
+                )
             }
             "emerald" -> if (dark) {
-                NoticeBubbleColors(0xFF133A2B.toInt(), 0xFF14201C.toInt(), 0x2610B981, 0x1FFFFFFF)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFF164030.toInt(),
+                    incomingFill = 0xFF14211D.toInt(),
+                    outgoingStroke = 0x2410B981,
+                    incomingStroke = 0x16FFFFFF,
+                    wallpaperTop = 0xFF0B1411.toInt(),
+                    wallpaperBottom = 0xFF101C17.toInt()
+                )
             } else {
-                NoticeBubbleColors(0xFFD9F7E8.toInt(), 0xFFFFFFFF.toInt(), 0x1F059669, 0x160F172A)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFFDFF7EA.toInt(),
+                    incomingFill = 0xFFFFFFFF.toInt(),
+                    outgoingStroke = 0x1A059669,
+                    incomingStroke = 0x120F172A,
+                    wallpaperTop = 0xFFE5F0EB.toInt(),
+                    wallpaperBottom = 0xFFDAE8E1.toInt()
+                )
             }
             "midnight" -> if (dark) {
-                NoticeBubbleColors(0xFF272252.toInt(), 0xFF18182C.toInt(), 0x288B5CF6, 0x1FFFFFFF)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFF2D275B.toInt(),
+                    incomingFill = 0xFF1A192E.toInt(),
+                    outgoingStroke = 0x24A78BFA,
+                    incomingStroke = 0x16FFFFFF,
+                    wallpaperTop = 0xFF0E0D1B.toInt(),
+                    wallpaperBottom = 0xFF141326.toInt()
+                )
             } else {
-                NoticeBubbleColors(0xFFECE9FF.toInt(), 0xFFFFFFFF.toInt(), 0x1F6D28D9, 0x160F172A)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFFECE9FF.toInt(),
+                    incomingFill = 0xFFFFFFFF.toInt(),
+                    outgoingStroke = 0x1A6D28D9,
+                    incomingStroke = 0x120F172A,
+                    wallpaperTop = 0xFFECEAF6.toInt(),
+                    wallpaperBottom = 0xFFE2DFEF.toInt()
+                )
             }
             "amber", "sunset" -> if (dark) {
-                NoticeBubbleColors(0xFF3E2918.toInt(), 0xFF1F1915.toInt(), 0x28F59E0B, 0x1FFFFFFF)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFF452D19.toInt(),
+                    incomingFill = 0xFF201A15.toInt(),
+                    outgoingStroke = 0x24F59E0B,
+                    incomingStroke = 0x16FFFFFF,
+                    wallpaperTop = 0xFF130F0C.toInt(),
+                    wallpaperBottom = 0xFF1A1410.toInt()
+                )
             } else {
-                NoticeBubbleColors(0xFFFEF0DA.toInt(), 0xFFFFFFFF.toInt(), 0x22D97706, 0x160F172A)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFFFFF1DB.toInt(),
+                    incomingFill = 0xFFFFFFFF.toInt(),
+                    outgoingStroke = 0x1AD97706,
+                    incomingStroke = 0x120F172A,
+                    wallpaperTop = 0xFFF3ECE4.toInt(),
+                    wallpaperBottom = 0xFFEAE1D6.toInt()
+                )
             }
             else -> if (dark) { // classic
-                NoticeBubbleColors(0xFF1B3358.toInt(), 0xFF171E2E.toInt(), 0x263B82F6, 0x1FFFFFFF)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFF1E375C.toInt(),
+                    incomingFill = 0xFF171F2E.toInt(),
+                    outgoingStroke = 0x243B82F6,
+                    incomingStroke = 0x16FFFFFF,
+                    wallpaperTop = 0xFF0B1019.toInt(),
+                    wallpaperBottom = 0xFF101724.toInt()
+                )
             } else {
-                NoticeBubbleColors(0xFFE3EDFF.toInt(), 0xFFFFFFFF.toInt(), 0x1F2563EB, 0x160F172A)
+                NoticeBubbleColors(
+                    outgoingFill = 0xFFE4EEFF.toInt(),
+                    incomingFill = 0xFFFFFFFF.toInt(),
+                    outgoingStroke = 0x1A2563EB,
+                    incomingStroke = 0x120F172A,
+                    wallpaperTop = 0xFFE7EDF5.toInt(),
+                    wallpaperBottom = 0xFFDDE5F0.toInt()
+                )
             }
         }
+    }
+
+    /**
+     * Builds ClassMate's Notices wallpaper:
+     * `bg_doodle_tile_light` / `bg_doodle_tile_dark` are opaque tile bitmaps (NOT alpha-masked PNGs),
+     * so we blend them with `MULTIPLY` (light mode) or `SCREEN` (dark mode) against a clean
+     * theme-matched tint — keeping 100% of the doodle artwork razor-sharp while harmonizing
+     * cleanly with every single one of the 6 themes.
+     */
+    fun buildNoticeWallpaperDrawable(context: Context): android.graphics.drawable.Drawable {
+        val dark = isDark(context)
+        val themeId = AppPreferences(context).getColorTheme().lowercase()
+        val canvasColor = bg(context)
+        // Light mode MULTIPLY tint (white stays soft theme tint, dark doodle strokes stay crisp & visible)
+        // Dark mode SCREEN tint (black stays dark theme canvas, light doodle strokes stay crisp & visible)
+        val blendTint = when (themeId) {
+            "monochrome", "ink", "bw" -> if (dark) 0xFF141518.toInt() else 0xFFF2F3F5.toInt()
+            "telegram" -> if (dark) 0xFF0E1B28.toInt() else 0xFFEAF4FB.toInt()
+            "emerald" -> if (dark) 0xFF0D1F18.toInt() else 0xFFE9F6EF.toInt()
+            "midnight" -> if (dark) 0xFF151228.toInt() else 0xFFF1EEFB.toInt()
+            "amber", "sunset" -> if (dark) 0xFF20150D.toInt() else 0xFFFBF2E6.toInt()
+            else -> if (dark) 0xFF0F1726.toInt() else 0xFFEDF2FA.toInt() // classic
+        }
+        val blendMode = if (dark) android.graphics.PorterDuff.Mode.SCREEN else android.graphics.PorterDuff.Mode.MULTIPLY
+        val base = android.graphics.drawable.ColorDrawable(canvasColor)
+        val tileRes = if (dark) R.drawable.bg_doodle_tile_dark else R.drawable.bg_doodle_tile_light
+        val opts = android.graphics.BitmapFactory.Options().apply {
+            inScaled = false
+            inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+        }
+        val tileBitmap = runCatching {
+            android.graphics.BitmapFactory.decodeResource(context.resources, tileRes, opts)
+        }.getOrNull() ?: return base
+        tileBitmap.density = context.resources.displayMetrics.densityDpi
+        val pattern = android.graphics.drawable.BitmapDrawable(context.resources, tileBitmap).apply {
+            setTargetDensity(context.resources.displayMetrics)
+            setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT)
+            colorFilter = android.graphics.PorterDuffColorFilter(blendTint, blendMode)
+            alpha = 255
+            isFilterBitmap = false
+            setAntiAlias(false)
+            setDither(false)
+        }
+        return android.graphics.drawable.LayerDrawable(arrayOf(base, pattern))
     }
 }

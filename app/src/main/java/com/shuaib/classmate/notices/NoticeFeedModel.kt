@@ -107,6 +107,9 @@ data class NoticePresentationModel(
     val isTranslating: Boolean,
     val isExpanded: Boolean,
     val isHighlighted: Boolean = false,
+    val isUploading: Boolean = false,
+    val uploadProgressPct: Int = 0,
+    val uploadStatusLabel: String? = null,
     val poll: PollPresentationModel?,
     val attachments: List<NoticeAttachmentItem>,
     val rawJson: JSONObject

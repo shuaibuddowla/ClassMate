@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -292,7 +293,7 @@ fun NoticeIntegratedComposer(
             val imageAttachments = attachments.filter { it.isImage }
             val fileAttachments = attachments.filter { !it.isImage }
 
-            // Selected FILE chips remain OUTSIDE/above the message box
+            // Selected FILE chips: Telegram-compact cards (max 168dp wide) so multiple selected files are ALWAYS visible side-by-side
             if (fileAttachments.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -303,32 +304,64 @@ fun NoticeIntegratedComposer(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     fileAttachments.forEach { att ->
+                        val ext = att.name.substringAfterLast('.', "").uppercase().takeIf { it.length in 2..4 } ?: "FILE"
+                        val badgeColor = when (ext) {
+                            "PDF" -> Color(0xFFDC2626)
+                            "DOC", "DOCX", "TXT", "RTF" -> Color(0xFF2563EB)
+                            "PPT", "PPTX" -> Color(0xFFEA580C)
+                            "XLS", "XLSX", "CSV" -> Color(0xFF059669)
+                            "ZIP", "RAR", "7Z" -> Color(0xFFD97706)
+                            else -> accent
+                        }
+                        val sizeText = when {
+                            att.sizeBytes >= 1024L * 1024L -> String.format(java.util.Locale.ENGLISH, "%.1f MB", att.sizeBytes / (1024.0 * 1024.0))
+                            att.sizeBytes > 0L -> "${(att.sizeBytes / 1024L).coerceAtLeast(1L)} KB"
+                            else -> ext
+                        }
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = surfaceColor,
-                            border = BorderStroke(0.8.dp, borderColor)
+                            border = BorderStroke(0.8.dp, borderColor),
+                            modifier = Modifier.widthIn(min = 128.dp, max = 168.dp)
                         ) {
                             Box {
                                 Row(
                                     modifier = Modifier
-                                        .padding(start = 10.dp, end = 26.dp, top = 9.dp, bottom = 9.dp),
+                                        .padding(start = 8.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_composer_doc_chip),
-                                        contentDescription = null,
-                                        tint = accent,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = att.name,
-                                        fontSize = 12.sp,
-                                        color = textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.heightIn(max = 20.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(badgeColor.copy(alpha = if (isDark) 0.22f else 0.12f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = ext,
+                                            color = badgeColor,
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(7.dp))
+                                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                                        Text(
+                                            text = att.name,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "$ext · $sizeText",
+                                            fontSize = 10.sp,
+                                            color = textMuted,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                                 Box(
                                     modifier = Modifier
@@ -530,6 +563,22 @@ fun NoticeIntegratedComposer(
                                     .size(22.dp)
                                     .rotate(plusRotation)
                             )
+                        }
+
+                        if (messageText.isNotBlank() && !isRecording && !isTranscribing) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = accent.copy(alpha = if (isDark) 0.16f else 0.10f)
+                            ) {
+                                Text(
+                                    text = "Draft saved",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = accent,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.weight(1f))

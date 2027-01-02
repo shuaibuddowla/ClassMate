@@ -630,7 +630,7 @@ object ClassMateAuthApi {
         val srcH = bounds.outHeight
         if (srcW <= 0 || srcH <= 0) return null
 
-        val maxDim = 1920
+        val maxDim = 1600
         var sampleSize = 1
         while (srcW / sampleSize > maxDim * 2 || srcH / sampleSize > maxDim * 2) {
             sampleSize *= 2
@@ -668,7 +668,7 @@ object ClassMateAuthApi {
 
         val outFile = java.io.File.createTempFile("notice_cmp_", ".jpg", context.cacheDir)
         outFile.outputStream().use { out ->
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out)
         }
         bitmap.recycle()
         CompressedImageResult(outFile, "image/jpeg")

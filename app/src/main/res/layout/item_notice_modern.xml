@@ -300,6 +300,13 @@
                                         android:src="@drawable/ic_download_outline"
                                         app:tint="@color/cm_notice_premium_resource" />
 
+                                    <com.shuaib.classmate.notices.RadialProgressRingView
+                                        android:id="@+id/radialFileProgress"
+                                        android:layout_width="28dp"
+                                        android:layout_height="28dp"
+                                        android:layout_gravity="center"
+                                        android:visibility="gone" />
+
                                     <ProgressBar
                                         android:id="@+id/pbFileDownload"
                                         style="?android:attr/progressBarStyleSmall"

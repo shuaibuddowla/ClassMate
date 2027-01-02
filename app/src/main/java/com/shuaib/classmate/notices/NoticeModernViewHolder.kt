@@ -58,6 +58,7 @@ interface NoticeCardCallbacks {
     fun onPinClick(model: NoticePresentationModel) {}
     fun onDeleteClick(model: NoticePresentationModel) {}
     fun onReminderClick(model: NoticePresentationModel, anchor: View) {}
+    fun onCancelUploadClick(model: NoticePresentationModel) {}
 }
 
 class NoticeModernViewHolder(
@@ -154,6 +155,7 @@ class NoticeModernViewHolder(
     val tvFileSize: TextView = itemView.findViewById(R.id.tvFileSize)
     val btnOpenFile: ImageView = itemView.findViewById(R.id.btnOpenFile)
     val pbFileDownload: android.widget.ProgressBar = itemView.findViewById(R.id.pbFileDownload)
+    val radialFileProgress: RadialProgressRingView? = itemView.findViewById(R.id.radialFileProgress)
 
     // Metadata
     val tvMeta: TextView = itemView.findViewById(R.id.tvMeta)
@@ -228,12 +230,11 @@ class NoticeModernViewHolder(
         val density = itemView.resources.displayMetrics.density
         val dp = { n: Float -> (n * density).toInt() }
         if (selected && style != null) {
-            // Guaranteed edge-to-edge WhatsApp row selection overlay drawn directly over the row & bubble
+            // Clean full-width WhatsApp/Telegram row highlight overlay ONLY (zero awkward bubble border!)
             itemView.foreground = android.graphics.drawable.ColorDrawable(style.selectionRowOverlay)
             waSelectionOverlay.setBackgroundColor(Color.TRANSPARENT)
             waSelectionOverlay.visibility = View.INVISIBLE
-            cardRoot.strokeColor = style.selectionBubbleStroke
-            cardRoot.strokeWidth = dp(1.5f).coerceAtLeast(2)
+            cardRoot.strokeWidth = 0
         } else {
             itemView.foreground = null
             waSelectionOverlay.visibility = View.INVISIBLE
@@ -1113,25 +1114,52 @@ class NoticeModernViewHolder(
             extraFilesContainer?.visibility = View.GONE
         }
 
-        // Metadata (WhatsApp short time + clickable Eye Icon & Seen Count + Outgoing Check Ticks)
-        tvMeta.text = formatWhatsAppTime(model.rawPublishedAt, model.publishedAtText)
-        tvPinnedBadge.visibility = if (model.isPinned) View.VISIBLE else View.GONE
-        tvWaTicks.visibility = View.GONE
-        if (isOutgoing) {
-            ivWaTicks.visibility = View.VISIBLE
-            val tickColor = ContextCompat.getColor(
-                context,
-                if (model.readCount > 0) R.color.wa_double_check_blue else R.color.wa_time_text
-            )
-            ivWaTicks.setColorFilter(tickColor, PorterDuff.Mode.SRC_IN)
-        } else {
+        // Metadata (WhatsApp short time + clickable Eye Icon & Seen Count + Outgoing Check Ticks OR live upload %)
+        if (model.isUploading) {
+            noticeCardSurface.alpha = 0.88f
+            tvMeta.text = model.uploadStatusLabel?.takeIf { it.isNotBlank() }
+                ?: if (model.uploadProgressPct in 1..99) "Uploading ${model.uploadProgressPct}%" else "Sending…"
+            tvPinnedBadge.visibility = View.GONE
             ivWaTicks.visibility = View.GONE
-        }
-        if (model.readCount > 0) {
-            waSeenCluster.visibility = View.VISIBLE
-            tvWaSeenCount.text = NoticePresentationMapper.compactCount(model.readCount.toLong())
-        } else {
             waSeenCluster.visibility = View.GONE
+            if (fileAttachmentContainer.visibility == View.VISIBLE) {
+                tvFileSize.text = model.uploadStatusLabel?.takeIf { it.isNotBlank() } ?: "Uploading…"
+                btnOpenFile.visibility = View.INVISIBLE
+                pbFileDownload.visibility = View.GONE
+                radialFileProgress?.let { ring ->
+                    ring.visibility = View.VISIBLE
+                    ring.progress = model.uploadProgressPct
+                    ring.showCancelCross = true
+                    ring.setOnClickListener { callbacks.onCancelUploadClick(model) }
+                } ?: run {
+                    pbFileDownload.visibility = View.VISIBLE
+                }
+                fileAttachmentContainer.isEnabled = true
+                fileAttachmentContainer.setOnClickListener { callbacks.onCancelUploadClick(model) }
+            }
+        } else {
+            radialFileProgress?.visibility = View.GONE
+            radialFileProgress?.setOnClickListener(null)
+            noticeCardSurface.alpha = 1.0f
+            tvMeta.text = formatWhatsAppTime(model.rawPublishedAt, model.publishedAtText)
+            tvPinnedBadge.visibility = if (model.isPinned) View.VISIBLE else View.GONE
+            tvWaTicks.visibility = View.GONE
+            if (isOutgoing) {
+                ivWaTicks.visibility = View.VISIBLE
+                val tickColor = ContextCompat.getColor(
+                    context,
+                    if (model.readCount > 0) R.color.wa_double_check_blue else R.color.wa_time_text
+                )
+                ivWaTicks.setColorFilter(tickColor, PorterDuff.Mode.SRC_IN)
+            } else {
+                ivWaTicks.visibility = View.GONE
+            }
+            if (model.readCount > 0) {
+                waSeenCluster.visibility = View.VISIBLE
+                tvWaSeenCount.text = NoticePresentationMapper.compactCount(model.readCount.toLong())
+            } else {
+                waSeenCluster.visibility = View.GONE
+            }
         }
 
         applyTranslation(
